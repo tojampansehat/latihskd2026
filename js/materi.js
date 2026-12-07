@@ -3,7 +3,7 @@
 window.MATERI = {
   penalaran_induktif: {
     judul: "Penalaran induktif",
-    baru: "Materi baru di SKD 2026, menggantikan analogi kata.",
+    baru: "Materi baru di kisi-kisi SKD 2026. Analogi kata tidak lagi tercantum.",
     inti: "Penalaran induktif menarik kesimpulan umum dari beberapa contoh atau data. Kesimpulannya bersifat \"kemungkinan besar benar\", bukan pasti. Soalnya menguji apakah kamu bisa menemukan pola yang sama di semua data, lalu merumuskan kesimpulan yang tidak melampaui data itu.",
     bentuk: [
       "Kesimpulan yang paling didukung oleh data atau pengamatan.",
@@ -26,7 +26,7 @@ window.MATERI = {
       ["Benar di dunia nyata, tapi tidak ada di data", "Pilihan seperti ini tetap salah, karena soal menanyakan apa yang didukung data."]
     ],
     tips: [
-      { tip: "Waspadai kata mutlak: semua, pasti, satu-satunya, selalu (untuk masa depan).", batas: "Tanda bahaya, bukan aturan mati. \"Semua kota yang diamati\" bisa benar kalau datanya memang mencakup semua kota itu." },
+      { tip: "Waspadai kata mutlak: semua, pasti, satu-satunya, selalu (untuk masa depan).", batas: "Berlaku untuk soal \"kesimpulan yang paling didukung\". Di soal KECUALI atau \"TIDAK dapat ditarik\", jawabannya justru sering pilihan berkata mutlak, karena yang dicari kesimpulan yang berlebihan. Di soal memperkuat/melemahkan, kata seperti \"hanya\" atau \"hampir semua\" bisa muncul di jawaban benar, karena isinya fakta tambahan, bukan kesimpulan. \"Semua kota yang diamati\" juga bisa benar kalau datanya memang mencakup semua kota itu." },
       { tip: "Pilihan yang paling \"sederhana dan hati-hati\" sering yang paling didukung.", batas: "Tetap cek: pilihan yang terlalu lemah atau tidak menyentuh pertanyaan juga salah." },
       { tip: "Pada soal KECUALI, cari satu pilihan yang menambahkan hal baru di luar data.", batas: "Biasanya empat pilihan lain hanya menyusun ulang isi data." }
     ]
@@ -324,11 +324,14 @@ window.MATERI = {
     langkah: [
       ["Cek baris dulu, lalu kolom", "Untuk setiap unsur, tanyakan: sama dalam satu baris? sama dalam satu kolom? atau setiap baris memuat ketiga variasinya masing-masing sekali?", "", ""],
       ["Aturan \"masing-masing sekali\"", "Kalau baris pertama berisi lingkaran, persegi, segilima, dan baris kedua juga memuat ketiganya dalam urutan lain, baris ketiga pasti juga memuat ketiganya. Kotak kosong diisi bentuk yang belum muncul di baris itu.", "", ""],
-      ["Aturan bertambah", "Jumlah titik atau putaran panah bisa bertambah tetap ke kanan dan ke bawah. Hitung selisih ke kanan dan ke bawah dari kotak yang lengkap.", "", ""]
+      ["Aturan bertambah", "Jumlah titik atau putaran panah bisa bertambah tetap ke kanan dan ke bawah. Hitung selisih ke kanan dan ke bawah dari kotak yang lengkap.", "", ""],
+      ["Kotak kosong bisa di mana saja", "Tanda tanya tidak selalu di kanan bawah. Ambil aturannya dari baris dan kolom yang lengkap, lalu terapkan ke kotak kosong dari dua arah: baris dan kolomnya.", "", ""],
+      ["Operasi antar-kolom (gambar garis)", "Gambar ketiga tiap baris bisa hasil operasi gambar pertama dan kedua: digabung semua; garis yang sama hilang dan sisanya digabung; hanya garis yang sama yang tersisa; atau gambar pertama dikurangi garis yang ada di gambar kedua. Uji keempatnya pada baris 1 dan 2, lalu pakai yang cocok untuk baris 3.", "", ""]
     ],
     bentukCatatan: "BKN belum merilis contoh soal resmi penalaran matriks. Pola di aplikasi ini mengikuti bentuk umum tes matriks (seperti tes penalaran Raven) yang sesuai definisi resmi: memahami pola dari berbagai sudut pandang dalam susunan matriks.",
     jebakan: [
-      ["Hanya melihat baris terakhir", "Dua gambar di baris terakhir tidak cukup untuk menentukan aturan. Ambil aturannya dari baris dan kolom yang lengkap."]
+      ["Hanya melihat baris terakhir", "Dua gambar di baris terakhir tidak cukup untuk menentukan aturan. Ambil aturannya dari baris dan kolom yang lengkap."],
+      ["Langsung menggabungkan semua garis", "Pada soal operasi antar-kolom, pengecoh paling umum adalah gabungan semua garis. Cek dulu di baris 1: apakah garis yang ada di kedua gambar tetap muncul, atau justru hilang?"]
     ],
     tips: [
       { tip: "Kerjakan per unsur dan coret pilihan setiap kali satu unsur sudah pasti.", batas: "Kalau setelah semua unsur dicek masih tersisa dua pilihan, kemungkinan ada unsur yang belum kamu perhatikan (misalnya isi arsir)." }
@@ -363,6 +366,7 @@ window.MATERI = {
 
   perbandingan_kuantitatif: {
     judul: "Perbandingan kuantitatif",
+    format: "Kisi-kisi 2026 menyebut dua atau tiga data kuantitatif. Soal tiga data (P, Q, R) diberi label Format 2026.",
     inti: "Soal ini meminta kamu membandingkan dua atau tiga besaran. Kalau nilainya bisa dihitung pasti, hitung saja. Kalau ada variabel dengan beberapa kemungkinan nilai, periksa semua kemungkinan sebelum memilih.",
     langkah: [
       ["Hitung kalau nilainya pasti", "Sederhanakan P dan Q menjadi angka, lalu bandingkan.", "P = 3/8 × 64, Q = 15% × 160", "P = 24 dan Q = 24, jadi P = Q."],
@@ -371,9 +375,13 @@ window.MATERI = {
       ["Pecahan yang sangat dekat: kali silang", "Untuk a/b dan c/d, bandingkan a × d dengan c × b.", "P = 31/32, Q = 25/26", "31 × 26 = 806 dan 25 × 32 = 800, jadi P > Q. Cara cepat: keduanya kurang dari 1 sebesar 1/32 dan 1/26. Kekurangan yang lebih kecil berarti nilainya lebih besar."],
       ["Luas dan keliling", "Untuk keliling yang sama, persegi punya luas terbesar. Untuk luas yang sama, persegi punya keliling terkecil.", "Persegi panjang 12 cm × 8 cm dan persegi yang kelilingnya sama", "Kelilingnya 2 × (12 + 8) = 40 cm, jadi sisi persegi 10 cm. Luas 96 cm² dibanding 100 cm²: persegi lebih luas."],
       ["Samakan bentuk untuk mengurutkan", "Ubah pecahan dan persen ke desimal, lalu bandingkan digit demi digit.", "P = 3/8, Q = 36%, R = 0,37", "P = 0,375, Q = 0,36, R = 0,37. Urutan dari terkecil: Q < R < P."]
+      ["Tiga data: hitung, urutkan, lalu cek yang sama", "Hitung P, Q, dan R satu per satu, lalu tulis urutannya dari yang terkecil. Kalau ada dua nilai sama, tulis dengan tanda =.", "P = 25% dari 72, Q = 3/4 × 24, R = 0,6 × 30", "P = 18, Q = 18, R = 18, jadi P = Q = R. Pilihan P < Q < R salah walaupun urutan hurufnya sama."],
+      ["Tiga data dengan x: uji semua nilai x", "Kalau x hanya boleh beberapa bilangan bulat, hitung P, Q, R untuk setiap nilai x. Hubungannya bisa ditentukan hanya kalau urutannya sama untuk semua x.", "x bulat, 1 < x < 5; P = x², Q = 2x, R = 3x + 4", "x = 2: P = Q < R. x = 3: Q < P < R. Urutannya berubah, jadi tidak dapat ditentukan."],
     ],
     jebakan: [
       ["Menguji satu angka saja", "Satu contoh hanya membuktikan satu kemungkinan. Untuk memilih \"P > Q\", hubungan itu harus berlaku untuk semua nilai yang mungkin."],
+      ["Memaksa tanda < pada nilai yang sama", "Di soal tiga data, nilai yang sama sengaja dibuat. Kalau P = 18 dan R = 18, pilihan yang menulis P < R salah."],
+      ["Memilih urutan yang benar untuk satu nilai x saja", "Kalau urutannya berubah untuk nilai x lain, jawabannya \"tidak dapat ditentukan\"."],
       ["Naik lalu turun dengan persen yang sama", "Naik 10% lalu turun 10% tidak kembali ke harga awal: 1,1 × 0,9 = 0,99, jadi 1% lebih rendah."],
       ["Lupa ½ pada luas segitiga", "Luas segitiga = ½ × alas × tinggi. Alas 10 cm dan tinggi 8 cm memberi 40 cm², bukan 80 cm²."],
       ["Keliling persegi panjang tanpa dikali 2", "Keliling = 2 × (p + l). Persegi panjang 12 cm × 8 cm kelilingnya 40 cm, bukan 20 cm."]
@@ -430,7 +438,7 @@ window.MATERI = {
       ["Deret huruf dihitung dalam angka", "Jangan menebak dari bentuk huruf. Tulis nomor urutnya (A = 1), cari polanya seperti deret angka, lalu ubah kembali ke huruf."]
     ],
     tips: [
-      { tip: "Rata-rata waktu di SKD sekitar 55 detik per soal (100 menit untuk 110 soal).", batas: "Kalau setelah sekitar 40 detik polanya belum terlihat, tandai ragu-ragu, pilih jawaban yang paling masuk akal, lalu lanjut." },
+      { tip: "Rata-rata waktu di SKD sekitar 55 detik per soal (100 menit untuk 110 soal).", batas: "Kalau setelah sekitar 40 detik polanya belum terlihat, pilih jawaban yang paling masuk akal, simpan, lalu lanjut. Bisa juga tekan Lewatkan soal ini dan kembali lewat kotak merah. CAT BKN tidak punya tanda ragu-ragu, dan Selesai Ujian baru aktif setelah semua soal dijawab." },
       { tip: "Jangan pernah mengosongkan jawaban.", batas: "SKD tidak mengurangi nilai untuk jawaban salah, jadi menebak tetap lebih baik daripada kosong." }
     ]
   }

@@ -544,11 +544,121 @@
     return { id: "GPK2_" + fam.id + "_" + s.kode, tes: "TIU", sub: "perbandingan_kuantitatif", level: fam.level, gen: true, pola: fam.id,
       stem: s.data + "\n\nHubungan yang tepat antara P dan Q adalah …", opsi: REL.concat([pick(r, fill)]), kunci: s.k, jawab: REL[s.k], cek: { t: fam.id }, bahas: s.expl + " Jadi " + REL[s.k] + "." };
   }
-  function makePKAll(seed) { return pakaiBaru(seed) ? makePK2(seed) : makePK(seed); }
+  /* ================= v1.5 (seed ≥ 2e9): perbandingan kuantitatif tiga data =================
+     Kisi-kisi 2026 menyebut "dua atau tiga data kuantitatif". Pilihan berupa urutan P, Q, R yang memperhitungkan
+     kemungkinan nilainya sama, ditambah "tidak dapat ditentukan" bila nilainya bergantung pada bilangan yang belum pasti. */
+  var TDD3 = "Hubungan P, Q, dan R tidak dapat ditentukan";
+  function urutan3(v) {                                  // [vP, vQ, vR] → "Q < P = R" (naik, nilai sama ditulis dengan =)
+    var N = ["P", "Q", "R"], idx = [0, 1, 2].sort(function (a, b) { return v[a] - v[b] || a - b; }), grup = [];
+    idx.forEach(function (i) { var g = grup[grup.length - 1]; if (g && v[g[0]] === v[i]) g.push(i); else grup.push([i]); });
+    return grup.map(function (g) { return g.map(function (i) { return N[i]; }).join(" = "); }).join(" < ");
+  }
+  var SEMUA_URUTAN = (function () {                     // 13 kemungkinan urutan lemah untuk tiga besaran
+    var out = {}; for (var a = 0; a < 3; a++) for (var b = 0; b < 3; b++) for (var c = 0; c < 3; c++) out[urutan3([a, b, c])] = 1;
+    return Object.keys(out);
+  })();
+  function jarakUrutan(x, y) {                          // banyak pasangan yang hubungannya berbeda
+    var pos = function (s) { var o = {}; s.split(" < ").forEach(function (g, k) { g.split(" = ").forEach(function (n) { o[n] = k; }); }); return o; };
+    var a = pos(x), b = pos(y), d = 0;
+    [["P", "Q"], ["P", "R"], ["Q", "R"]].forEach(function (p) { if (Math.sign(a[p[0]] - a[p[1]]) !== Math.sign(b[p[0]] - b[p[1]])) d++; });
+    return d;
+  }
+  function bentukNilai(r, v) {                           // tulis nilai bulat v dalam salah satu bentuk hitung
+    var cara = shuffle([0, 1, 2, 3, 4], r);
+    for (var k = 0; k < cara.length; k++) {
+      var c = cara[k], t, b;
+      if (c === 0) { var ps = shuffle([10, 20, 25, 30, 40, 50, 60, 75, 80, 120, 125, 150], r); for (t = 0; t < ps.length; t++) { b = v * 100 / ps[t]; if (b === Math.round(b) && b > v / 2 && b <= 600 && b !== v) return { teks: ps[t] + "% dari " + num(b), hitung: ps[t] + "% × " + num(b) + " = " + num(v) }; } }
+      if (c === 1) { var fs = shuffle(FRS.filter(function (f) { return f[0] < f[1]; }), r); for (t = 0; t < fs.length; t++) { b = v * fs[t][1] / fs[t][0]; if (b === Math.round(b) && b <= 600) return { teks: fs[t][0] + "/" + fs[t][1] + " × " + num(b), hitung: num(b) + " ÷ " + fs[t][1] + (fs[t][0] > 1 ? " × " + fs[t][0] : "") + " = " + num(v) }; } }
+      if (c === 2) { var ds = shuffle([0.2, 0.25, 0.4, 0.5, 0.6, 0.75, 0.8, 1.5, 2.5], r); for (t = 0; t < ds.length; t++) { b = Math.round(v / ds[t] * 1000) / 1000; if (b === Math.round(b) && b <= 600 && Math.abs(b * ds[t] - v) < 1e-9) return { teks: dec(ds[t]) + " × " + num(b), hitung: dec(ds[t]) + " × " + num(b) + " = " + num(v) }; } }
+      if (c === 3) { var a = ri(r, 4, 15), s = a * a - v; if (s > 0 && s < 150) return { teks: a + "² − " + s, hitung: a * a + " − " + s + " = " + num(v) }; }
+      if (c === 4) { var dv = ri(r, 3, 12); if (v * dv <= 999) return { teks: num(v * dv) + " ÷ " + dv, hitung: num(v * dv) + " ÷ " + dv + " = " + num(v) }; }
+    }
+    return null;
+  }
+  function nilaiTiga(r) {                                // pola nilai: semua beda tipis, dua sama, atau tiga sama
+    var base = ri(r, 12, 90), u = r(), v;
+    if (u < 0.15) v = [base, base, base];
+    else if (u < 0.55) { var d = pick(r, [-3, -2, -1, 1, 2, 3]), sm = ri(r, 0, 2); v = [base, base, base]; v[(sm + 1) % 3] = base; v[(sm + 2) % 3] = base + d; v[sm] = base; }
+    else { var ds2 = shuffle([0, pick(r, [1, 2]), pick(r, [-1, -2]) ], r); v = ds2.map(function (x) { return base + x; }); }
+    return v;
+  }
+  var PK3 = [
+    { id: "tiga_nilai", level: 2, make: function (r) {
+        var v = nilaiTiga(r), f = v.map(function (x) { return bentukNilai(r, x); });
+        if (f.some(function (x) { return !x; })) return null;
+        var teks = f.map(function (x) { return x.teks; }); if (teks[0].split(" ")[1] === teks[1].split(" ")[1] && teks[1].split(" ")[1] === teks[2].split(" ")[1]) return null;   // jangan tiga bentuk yang sama persis
+        return { lines: ["P = " + teks[0], "Q = " + teks[1], "R = " + teks[2]], v: v, kasus: null,
+          expl: "Hitung satu per satu: P = " + f[0].hitung + "; Q = " + f[1].hitung + "; R = " + f[2].hitung + "." };
+      } },
+    { id: "tiga_bangun", level: 2, make: function (r) {
+        var v = nilaiTiga(r), out = [], hit = [];
+        for (var k = 0; k < 3; k++) {
+          var L = v[k], opsi = [];
+          var s = Math.round(Math.sqrt(L)); if (s * s === L) opsi.push(["persegi dengan sisi " + s + " cm", s + "² = " + L]);
+          for (var p = 3; p <= 20; p++) if (L % p === 0 && L / p !== p && L / p >= 2 && L / p < p) opsi.push(["persegi panjang " + p + " cm × " + L / p + " cm", p + " × " + L / p + " = " + L]);
+          for (var a = 3; a <= 24; a++) if ((2 * L) % a === 0 && 2 * L / a >= 3 && 2 * L / a <= 24) opsi.push(["segitiga dengan alas " + a + " cm dan tinggi " + 2 * L / a + " cm", "½ × " + a + " × " + 2 * L / a + " = " + L]);
+          if (!opsi.length) return null;
+          var o = pick(r, opsi); out.push(o[0]); hit.push(o[1]);
+        }
+        if (out[0].split(" ")[0] === out[1].split(" ")[0] && out[1].split(" ")[0] === out[2].split(" ")[0]) return null;
+        return { lines: ["P = luas " + out[0], "Q = luas " + out[1], "R = luas " + out[2]], v: v, kasus: null,
+          expl: "Luas P = " + hit[0] + " cm²; luas Q = " + hit[1] + " cm²; luas R = " + hit[2] + " cm²." };
+      } },
+    { id: "tiga_x", level: 3, make: function (r) {
+        var lo = ri(r, -1, 4), hi = lo + pick(r, [3, 3, 4]), xs = []; for (var x = lo + 1; x < hi; x++) xs.push(x);
+        var lin = function () { var a = pick(r, [1, 2, 3]), b = ri(r, -4, 8); return { t: (a === 1 ? "" : a) + "x" + (b > 0 ? " + " + b : b < 0 ? " − " + (-b) : ""), f: function (x) { return a * x + b; } }; };
+        var kons = function () { var c = ri(r, 2, 14); return { t: String(c), f: function () { return c; } }; };
+        var kuad = function () { return { t: "x²", f: function (x) { return x * x; } }; };
+        var E = shuffle([lin(), lin(), pick(r, [kons(), kuad(), lin()])], r);
+        if (E[0].t === E[1].t || E[0].t === E[2].t || E[1].t === E[2].t) return null;
+        var kasus = xs.map(function (x) { return { x: x, v: E.map(function (e) { return e.f(x); }) }; }), urut = kasus.map(function (k) { return urutan3(k.v); });
+        var beda = urut.filter(function (u, i) { return urut.indexOf(u) === i; });
+        if (beda.length > 3 || (PK3_SEIMBANG && beda.length > 1 && r() < 0.45)) return null;   // v1.6: jaga agar "tidak dapat ditentukan" tidak terlalu sering jadi kunci
+        var fmtx = function (x) { return x < 0 ? "−" + (-x) : String(x); };
+        return { lines: ["x adalah bilangan bulat dengan " + fmtx(lo) + " < x < " + fmtx(hi) + ".", "P = " + E[0].t, "Q = " + E[1].t, "R = " + E[2].t], v: beda.length === 1 ? kasus[0].v : null, kasus: kasus, mungkin: beda,
+          expl: "Nilai x yang mungkin: " + xs.map(fmtx).join(", ") + ". " + kasus.map(function (k) { return "Untuk x = " + fmtx(k.x) + ": P = " + num(k.v[0]) + ", Q = " + num(k.v[1]) + ", R = " + num(k.v[2]) + " → " + urutan3(k.v); }).join("; ") + "." };
+      } }
+  ];
+  // Ruang seed 2e9 (v1.5) tetap seperti semula agar riwayat lama terbaca; ruang 3e9 (v1.6) memakai pengecoh seimbang.
+  var PK3_SEIMBANG = false;
+  function makePK3(seed) {
+    var baru = seed >= 3e9; PK3_SEIMBANG = baru;
+    try { return buatPK3(seed, baru); } finally { PK3_SEIMBANG = false; }
+  }
+  function buatPK3(seed, baru) {
+    var r = baru ? rng((seed - 3e9) * 130379 + 61) : rng((seed - 2e9) * 130369 + 47), fam = PK3[Math.floor(r() * PK3.length)], s = fam.make(r);
+    if (!s) return null;
+    var key = s.v ? urutan3(s.v) : TDD3, pilihan;
+    if (s.v && !baru) {                                   // v1.5: pengecoh = urutan yang paling dekat dengan kunci (kunci jadi "paling tengah")
+      var dekat = shuffle(SEMUA_URUTAN.filter(function (u) { return u !== key; }), r).sort(function (a, b) { return jarakUrutan(a, key) - jarakUrutan(b, key); });
+      pilihan = [key].concat(dekat.slice(0, 3));
+    } else if (s.v) {                                     // v1.6: kunci tidak boleh selalu jadi urutan "paling tengah"; peringkatnya diacak
+      var lain = SEMUA_URUTAN.filter(function (u) { return u !== key; }), target = Math.floor(r() * 4), best = null, gapB = 99;
+      for (var t = 0; t < 400 && gapB > 0; t++) {
+        var tiga = shuffle(lain.slice(), r).slice(0, 3), semua = tiga.concat([key]);
+        if (!tiga.some(function (u) { return jarakUrutan(u, key) === 1; })) continue;      // minimal satu pengecoh yang hanya beda satu hubungan
+        var sc = semua.map(function (x) { return semua.reduce(function (z, y) { return z + jarakUrutan(x, y); }, 0); });
+        var rank = sc.filter(function (v) { return v < sc[3]; }).length, seri = sc.slice(0, 3).filter(function (v) { return v === sc[3]; }).length, gap = Math.abs(rank - target) + (seri ? 0.5 : 0);
+        if (gap < gapB) { gapB = gap; best = tiga; }
+      }
+      if (!best) return null;
+      pilihan = [key].concat(best);
+    } else {
+      var lain = shuffle(SEMUA_URUTAN.filter(function (u) { return s.mungkin.indexOf(u) < 0; }), r);
+      pilihan = s.mungkin.concat(lain).slice(0, 4);
+      if (pilihan.length < 4) return null;
+    }
+    shuffle(pilihan, r); var opsi = pilihan.concat([TDD3]), kunci = opsi.indexOf(key);
+    var bahas = s.expl + " " + (s.v ? "Urutan dari yang terkecil: " + key + "." + (key.indexOf("=") >= 0 ? " Jebakan: ada nilai yang sama besar, jadi jangan dipaksa memakai tanda <." : "") + (fam.id === "tiga_x" ? " Untuk semua nilai x yang mungkin urutannya sama, jadi hubungannya bisa ditentukan." : "")
+      : "Urutannya berubah bergantung pada nilai x (" + s.mungkin.join(" atau ") + "), jadi hubungannya tidak dapat ditentukan. Jebakan: memilih urutan yang benar hanya untuk satu nilai x.");
+    return { id: (baru ? "GPK4_" : "GPK3_") + fam.id + "_" + s.lines.join("_").replace(/[^A-Za-z0-9]+/g, "_").slice(0, 200), tes: "TIU", sub: "perbandingan_kuantitatif", level: fam.level, gen: true, pola: fam.id,
+      stem: s.lines.join("\n") + "\n\nHubungan yang tepat antara P, Q, dan R adalah …", opsi: opsi, kunci: kunci, jawab: key, cek: { t: fam.id }, bahas: bahas };
+  }
+  function makePKAll(seed) { return seed >= 2e9 ? makePK3(seed) : pakaiBaru(seed) ? makePK2(seed) : makePK(seed); }
 
   root.GEN_NUMERIK = {
     berhitung: { make: makeBHAll, v2: 1e9, families: BH.map(function (f) { return f.id; }).concat(BH2.map(function (f) { return f.id; })) },
-    perbandingan_kuantitatif: { make: makePKAll, v2: 1e9, families: PK.map(function (f) { return f.id; }).concat(["urutan"]).concat(PK2.map(function (f) { return f.id; })) },
+    perbandingan_kuantitatif: { make: makePKAll, v2: 1e9, v3: 3e9, v3lama: 2e9, families: PK.map(function (f) { return f.id; }).concat(["urutan"]).concat(PK2.map(function (f) { return f.id; })).concat(PK3.map(function (f) { return f.id; })) },
     soal_cerita: { make: makeSC, v2: 1e9, families: SC.concat(SC2).map(function (f) { return f.id; }) }
   };
 })(typeof window !== "undefined" ? window : globalThis);

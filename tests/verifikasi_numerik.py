@@ -68,6 +68,25 @@ def simbol_eval(stem, ex):
         return v
     v = expr(); assert pos[0] == len(tok); return v
 
+def nilai_teks(t):
+    """Nilai satu besaran tiga data: bentuk hitung atau luas bangun datar, dibaca dari teks soal."""
+    t = t.strip()
+    m = re.fullmatch(r'luas persegi dengan sisi (\d+) cm', t)
+    if m: return Fr(int(m[1])) ** 2
+    m = re.fullmatch(r'luas persegi panjang (\d+) cm × (\d+) cm', t)
+    if m: return Fr(int(m[1]) * int(m[2]))
+    m = re.fullmatch(r'luas segitiga dengan alas (\d+) cm dan tinggi (\d+) cm', t)
+    if m: return Fr(int(m[1]) * int(m[2]), 2)
+    m = re.fullmatch(r'(\d+)% dari ([\d.]+)', t)
+    if m: return Fr(int(m[1]), 100) * int(m[2].replace('.', ''))
+    return expr_eval(t)
+def urutan3(v):
+    idx = sorted(range(3), key=lambda i: (v[i], i)); grup = []
+    for i in idx:
+        if grup and v[grup[-1][0]] == v[i]: grup[-1].append(i)
+        else: grup.append([i])
+    return ' < '.join(' = '.join('PQR'[i] for i in g) for g in grup)
+TDD3 = 'Hubungan P, Q, dan R tidak dapat ditentukan'
 def bangun(st):
     """Luas dan keliling dari kalimat bangun datar pada soal perbandingan kuantitatif."""
     L, K = {}, {}
@@ -127,6 +146,22 @@ for it in items:
                 if sum(1 for o in it['opsi'] if o == order) != 1: bad(it, 'urutan benar tidak tepat satu')
                 continue
             pairs = None
+            if it['pola'].startswith('tiga_'):
+                L = dict(re.findall(r'^([PQR]) = (.+)$', st, re.M)); assert set(L) == {'P', 'Q', 'R'}
+                m = re.search(r'x adalah bilangan bulat dengan (−?\d+) < x < (−?\d+)\.', st)
+                if m:
+                    lo, hi = (int(z.replace('−', '-')) for z in m.groups())
+                    def ev(t, x):
+                        py = t.replace('−', '-').replace('²', '**2'); py = re.sub(r'(\d)x', r'\1*x', py)
+                        return eval(py, {'x': Fr(x)})
+                    urut = {urutan3([ev(L[k], x) for k in 'PQR']) for x in range(lo + 1, hi)}
+                    benar = urut.pop() if len(urut) == 1 else TDD3
+                else:
+                    benar = urutan3([nilai_teks(L[k]) for k in 'PQR'])
+                cocok = [i for i, o in enumerate(it['opsi']) if o == benar]
+                if cocok != [it['kunci']]: bad(it, 'tiga data: benar %s, kunci %s' % (benar, it['opsi'][it['kunci']]))
+                if len(set(it['opsi'])) != 5 or it['opsi'][4] != TDD3: bad(it, 'pilihan tiga data tidak lengkap')
+                continue
             if it['pola'] == 'luas_keliling':
                 pairs = [bangun(st)]
             elif it['pola'] in ('nilai', 'pecahan_dekat'):

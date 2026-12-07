@@ -20,7 +20,10 @@ async def main():
         s = await st(pg); R = s["run"]; n = len(R["ids"]); menit = R["menit"]
         cek("diagnostik 32 soal, 29 menit", n == 32 and menit == 29, f"{n} soal {menit} menit")
         cek("diagnostik memakai soal dari bank latihan, bukan tryout", not any("-T" in i for i in R["ids"]), "")
-        await pg.click('aside [data-act="to-selesai"]'); await pg.click('#modal [data-k="2"]'); await pg.wait_for_selector("text=Perkiraan kasar")
+        cek("diagnostik: Selesai Ujian nonaktif sebelum semua soal dijawab (seperti CAT)", await pg.locator('aside [data-act="to-selesai"][disabled]').count() == 1, "")
+        await pg.evaluate("""() => { const S = JSON.parse(localStorage.getItem('latihskd26.v1')); S.run.ids.forEach((_, i) => S.run.pilih[i] = i % 5); localStorage.setItem('latihskd26.v1', JSON.stringify(S)); }""")
+        await pg.reload(); await pg.wait_for_selector(".nums")
+        await pg.click('aside [data-act="to-selesai"]'); await pg.click('#modal [data-k="1"]'); await pg.wait_for_selector("text=Perkiraan kasar")
         await pg.screenshot(path="/tmp/hasil-diag.png", full_page=True)
         for p_ in ["to1", "to2", "to3", "to4", "to5", "to6"]:
             await pg.goto(U + "#tryout"); await pg.wait_for_selector(".g3")
@@ -33,14 +36,17 @@ async def main():
             ids_all[p_] = set(ids)
             hand = await pg.evaluate("ids => ids.map(id => SKD_BANK.get(id)).filter(Boolean).map(it => it.pool)", ids)
             cek(f"{p_}: soal tulisan tangan semuanya dari pool {p_} (79 soal)", len(hand) == 79 and set(hand) == {p_}, f"{len(hand)} {set(hand)}")
+            cek(f"{p_}: format kisi-kisi 2026 (matriks operasi antar-kolom, kotak kosong berpindah, PK tiga data)", any(i.startswith("GFM4_matriks_operasi") for i in ids) and any(i.startswith("GFM4_matriks_kosong") for i in ids) and any(i.startswith("GPK4_") for i in ids), "")
+            fig = [i for i in ids if i[:3] in ("GFS", "GFA", "GFM")]
+            cek(f"{p_}: semua soal gambar memakai pengecoh seimbang (v1.6)", len(fig) == 9 and all(i[:4] in ("GFS4", "GFA4", "GFM4") for i in fig), str(len(fig)))
             if p_ in ("to4", "to5", "to6"):
-                baru = [i for i in ids if any(i.startswith(x) for x in ("GDH_", "GD2_", "GFS2", "GFA2", "GSC2_", "GBH2_", "GPK2_", "GAN2_"))]
+                baru = [i for i in ids if any(i.startswith(x) for x in ("GDH_", "GD2_", "GFS4", "GFA4", "GSC2_", "GBH2_", "GPK2_", "GAN2_"))]
                 cek(f"{p_}: memuat tipe soal tambahan v1.2/v1.4", len(baru) >= 6, f"{len(baru)} soal: " + ", ".join(sorted({i.split('_')[0] for i in baru})))
                 baru_all.extend(baru)
             # jawab acak semua soal lewat keyboard pada beberapa nomor, sisanya lewat state
             await pg.evaluate("""() => { const S = JSON.parse(localStorage.getItem('latihskd26.v1')); S.run.ids.forEach((_, i) => S.run.pilih[i] = (i * 7) % 5); localStorage.setItem('latihskd26.v1', JSON.stringify(S)); }""")
             await pg.reload(); await pg.wait_for_selector(".nums")
-            await pg.click('aside [data-act="to-selesai"]'); await pg.click('#modal [data-k="2"]'); await pg.wait_for_selector("text=Per sub-materi")
+            await pg.click('aside [data-act="to-selesai"]'); await pg.click('#modal [data-k="1"]'); await pg.wait_for_selector("text=Per sub-materi")
             s = await st(pg); ses = s["sesi"][-1]; sk = ses["skor"]
             ok = 0 <= sk["TWK"] <= 150 and 0 <= sk["TIU"] <= 175 and 45 <= sk["TKP"] <= 225 and sk["total"] == sk["TWK"] + sk["TIU"] + sk["TKP"] and sk["TWK"] % 5 == 0 and sk["TIU"] % 5 == 0
             cek(f"{p_}: nilai dalam batas resmi dan kelipatan 5 (TWK/TIU)", ok, json.dumps(sk))
@@ -52,8 +58,14 @@ async def main():
         cek("soal tulisan tangan di latihan tidak ada yang dipakai di tryout", not (set(lat) & set().union(*ids_all.values())), f"{len(lat)} soal latihan")
         # hasil tryout: label tipe baru 2026 pada soal dan baris ringkasan
         await pg.goto(U + "#hasil"); await pg.wait_for_selector("text=Per sub-materi"); th = await pg.inner_text("#view")
-        cek("hasil TO menampilkan Peluang Lolos SKD (3 lapis, persen)", "Peluang Lolos SKD" in th and "Lolos ambang batas" in th and "Masuk zona SKB 2024" in th and "Capai target formasimu" in th and "%" in th, "")
+        cek("hasil TO menampilkan Peluang Lolos SKD (3 lapis, persen)", "Peluang Lolos SKD" in th and "Lolos ambang batas" in th and "Masuk zona SKB 2024" in th and "Capai targetmu" in th and "%" in th, "")
+        nplan = await pg.locator("ol.plan > li").count(); plan_ok = "Rencana belajar sampai tryout berikutnya" in th and "Tryout berikutnya:" in th and 1 <= nplan <= 3 and await pg.locator('ol.plan [data-act="latih"]').count() == nplan
+        cek("hasil TO terbaru memuat rencana belajar (maks. 3 sub-materi, tombol Latihan, saran tryout berikutnya)", plan_ok, f"{nplan} sub-materi")
+        await pg.goto(U + "#tryout"); await pg.wait_for_selector(".g3"); await pg.click('.g3 [data-act="hasil"] >> nth=0'); await pg.wait_for_selector("text=Per sub-materi")
+        cek("hasil tryout lama tidak memuat rencana (rencana hanya di tryout terbaru)", await pg.locator("ol.plan").count() == 0, "")
+        await pg.goto(U + "#hasil"); await pg.wait_for_selector("text=Per sub-materi")
         cek("hasil TO menandai tipe baru 2026", "Tipe baru 2026 (penalaran induktif dan penalaran matriks)" in th and await pg.locator(".qhead .chip.new").count() > 0, "")
+        cek("hasil TO merangkum Format 2026 (PK tiga data) dan memberi label di pembahasan", "Format 2026 (perbandingan kuantitatif tiga data)" in th and await pg.locator(".qhead .chip.new:has-text('Format 2026')").count() >= 1, "")
         # laporan bercakupan: tryout 2 saja
         await pg.goto(U + "#laporan"); await pg.wait_for_selector("#lap-cak")
         opts = await pg.eval_on_selector_all("#lap-cak option", "os => os.map(o => [o.value, o.textContent])")

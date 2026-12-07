@@ -2,7 +2,7 @@
    Semua angka di file ini berasal dari dokumen yang dicantumkan di SUMBER.
    Kalau ada aturan baru, cukup ubah file ini. */
 window.KETENTUAN = {
-  diperbarui: "6 Desember 2026",
+  diperbarui: "7 Desember 2026",
 
   skd: {
     soal: { TWK: 30, TIU: 35, TKP: 45, total: 110 },
@@ -41,7 +41,7 @@ window.KETENTUAN = {
       { id: "analitis", nama: "Analitis", kelompok: "Verbal", ket: "Mengurai informasi kompleks dan memetakan hubungan antarvariabel." },
       { id: "berhitung", nama: "Berhitung", kelompok: "Numerik", ket: "Kemampuan hitung sederhana." },
       { id: "deret_angka", nama: "Deret angka", kelompok: "Numerik", ket: "Melihat pola hubungan angka." },
-      { id: "perbandingan_kuantitatif", nama: "Perbandingan kuantitatif", kelompok: "Numerik", ket: "Menarik kesimpulan dari dua atau tiga data kuantitatif." },
+      { id: "perbandingan_kuantitatif", nama: "Perbandingan kuantitatif", kelompok: "Numerik", ket: "Menarik kesimpulan dari dua atau tiga data kuantitatif.", format: "Soal dengan tiga data (P, Q, R), termasuk kemungkinan nilainya sama, diberi label Format 2026." },
       { id: "soal_cerita", nama: "Soal cerita", kelompok: "Numerik", ket: "Analisis kuantitatif dari informasi dalam cerita." },
       { id: "serial", nama: "Serial", kelompok: "Figural", ket: "Melihat pola hubungan dalam bentuk gambar." },
       { id: "analogi_gambar", nama: "Analogi gambar", kelompok: "Figural", ket: "Bernalar lewat perbandingan dua gambar yang memiliki hubungan." },

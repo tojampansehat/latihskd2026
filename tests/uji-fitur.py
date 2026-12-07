@@ -14,24 +14,46 @@ async def main():
     await pg.route("**/fonts.g*/**",lambda r: r.abort())
     await pg.goto(U); await pg.wait_for_selector("#fprofil")
     # 1. target sendiri: validasi dan pembagian
-    await pg.select_option("#p-mode","custom"); await pg.fill("#p-custom","200"); await pg.click("#fprofil button[type=submit]")
+    awal=await pg.eval_on_selector("#p-custom","e=>e.value"); pgt=await pg.inner_text("#p-pg"); tnh=await pg.eval_on_selector("#p-tn-wrap","e=>e.hidden")
+    await pg.select_option("#p-jenis","cumlaude"); pgc=await pg.inner_text("#p-pg"); await pg.select_option("#p-jenis","disabilitas"); tnv=await pg.eval_on_selector("#p-tn-wrap","e=>e.hidden"); await pg.select_option("#p-jenis","umum")
+    cek("formulir v1.7: isian awal 400, ambang batas tampil dan ikut jenis kebutuhan, pilihan tunanetra hanya untuk formasi disabilitas", awal=="400" and "TWK 65" in pgt and "TIU minimal 85" in pgc and tnh and not tnv and await pg.locator("#p-formasi, #p-mode").count()==0, f"{awal} | {pgt[:40]} | {pgc[:40]}")
+    await pg.fill("#p-custom","200"); await pg.click("#fprofil button[type=submit]")
     cek("target sendiri di bawah 311 ditolak", (await st(pg)) is None or (await st(pg)).get("profil") is None)
     await pg.fill("#p-custom","420"); await pg.click("#fprofil button[type=submit]"); await pg.wait_for_selector("#scale")
     h1=await pg.inner_text("h1"); bigs=await pg.locator(".g3 .big").all_inner_texts()
     cek("target sendiri 420 dibagi ke tes", "420" in h1 and sum(int(x) for x in bigs)==420, f"{h1} {bigs}")
+    beranda=await pg.inner_text("#view")
+    cek("Beranda selalu menampilkan ambang batas yang wajib dilampaui", "Wajib lolos ambang batas" in beranda and "TKP 166" in beranda, "")
+    # 1b. v1.7: target 450 dibagi dengan TKP paling tinggi 200
+    await pg.click('[data-act="edit-profil"]'); isi=await pg.eval_on_selector("#p-custom","e=>e.value"); await pg.fill("#p-custom","450")
+    await pg.click("#fprofil button[type=submit]"); await pg.wait_for_selector("#scale"); h1=await pg.inner_text("h1"); bigs=await pg.locator(".g3 .big").all_inner_texts()
+    cek("formulir memuat target tersimpan; target 450 dibagi 100/150/200", isi=="420" and "450" in h1 and bigs==["100","150","200"], f"{isi} {h1} {bigs}")
+    # 1c. v1.6: profil lama (jenis target saran, angka sendiri tersimpan) diberi tombol pemulihan
+    s=await st(pg); s["profil"].update({"mode":"saran","custom":"450","formasi":"perencana-kemdikbud"}); await setst(pg,s); await pg.reload(); await pg.wait_for_selector("#scale")
+    h1=await pg.inner_text("h1"); ada=await pg.locator('[data-act="pakai-custom"]').count()
+    await pg.click('[data-act="pakai-custom"]'); await pg.wait_for_selector("#scale"); h1b=await pg.inner_text("h1"); s=await st(pg)
+    cek("profil lama: target 418 diberi tombol 'Pakai 450' yang berfungsi", "418" in h1 and ada==1 and "450" in h1b and s["profil"]["mode"]=="custom" and await pg.locator('[data-act="pakai-custom"]').count()==0, f"{h1} → {h1b}")
     # 2. jenis cum laude + ambang batas saja
-    await pg.click('[data-act="edit-profil"]'); await pg.select_option("#p-jenis","cumlaude"); await pg.select_option("#p-mode","pg"); await pg.click("#fprofil button[type=submit]")
+    await pg.click('[data-act="edit-profil"]'); await pg.select_option("#p-jenis","cumlaude"); await pg.fill("#p-custom","311"); await pg.click("#fprofil button[type=submit]")
     await pg.wait_for_selector("#scale"); txt=await pg.inner_text("#view")
     cek("cum laude: target 311, TIU ≥85", "Targetmu: 311" in txt and "≥85" in txt, txt[:160].replace("\n"," | "))
     # 3. tunanetra: waktu tryout 130 menit (cek dialog)
-    await pg.click('[data-act="edit-profil"]'); await pg.select_option("#p-jenis","umum"); await pg.select_option("#p-mode","saran"); await pg.check("#p-tn"); await pg.click("#fprofil button[type=submit]")
+    await pg.click('[data-act="edit-profil"]'); await pg.select_option("#p-jenis","disabilitas"); await pg.fill("#p-custom","401"); await pg.check("#p-tn"); await pg.click("#fprofil button[type=submit]")
     await pg.goto(U+"#tryout"); await pg.wait_for_selector(".g3")
     # 4. waktu habis: mulai demo lalu majukan jam akhir
     await pg.click('[data-act="to-mulai"][data-p="demo"]'); await pg.click('#modal [data-k="1"]'); await pg.wait_for_selector(".nums")
-    await pg.click('[data-act="to-pilih"][data-i="0"]')
+    # 4a. v1.7: alur seperti CAT BKN
+    await pg.click('[data-act="to-pilih"][data-i="0"]'); s=await st(pg); belum=len(s["run"]["pilih"])==0 and await pg.locator("text=belum tersimpan").count()==1
+    await pg.click('[data-act="to-simpan"]'); s=await st(pg); simpan=s["run"]["pilih"].get("0")==0 and s["run"]["cur"]==1
+    await pg.click('[data-act="to-lewati"]'); s=await st(pg); lewat=s["run"]["cur"]==2 and "1" not in s["run"]["pilih"]
+    await pg.keyboard.press("b"); await pg.keyboard.press("Enter"); s=await st(pg); kb=s["run"]["pilih"].get("2")==1 and s["run"]["cur"]==3
+    warna=await pg.locator(".nums.cat button.cat-y").count()==2 and await pg.locator(".nums.cat button.cat-n").count()==8
+    nonaktif=await pg.locator('aside [data-act="to-selesai"][disabled]').count()==1
+    cek("layar tryout seperti CAT: pilih belum tersimpan, Simpan dan Lanjutkan, Lewatkan, keyboard, kotak merah/hijau, Selesai Ujian nonaktif", all([belum,simpan,lewat,kb,warna,nonaktif]), str([belum,simpan,lewat,kb,warna,nonaktif]))
+    await pg.click('[data-act="to-pilih"][data-i="4"]')
     s=await st(pg); s["run"]["akhir"]=int(time.time()*1000)-1000; await setst(pg,s); await pg.reload()
     await pg.wait_for_selector("text=dari 10 benar", timeout=8000); s=await st(pg)
-    cek("waktu habis → dinilai otomatis", s["run"] is None and s["sesi"][-1]["mode"]=="demo", "")
+    cek("waktu habis → dinilai otomatis, hanya jawaban yang tersimpan", s["run"] is None and s["sesi"][-1]["mode"]=="demo" and sum(1 for d in s["sesi"][-1]["det"] if d["p"] is not None)==2, "")
     # 5. antrean ulasan: majukan tanggal jatuh tempo, ulas, cek langkah
     rv=s["review"]; ids=list(rv.keys()); cek("salah di tryout masuk antrean", len(ids)>=1, f"{len(ids)} soal")
     for k in ids: rv[k]["due"]=0
@@ -67,6 +89,8 @@ async def main():
     await pg.goto(U+"#tryout"); await pg.click('[data-act="to-mulai"][data-p="demo"]'); body=await pg.inner_text("#modal-body")
     await pg.click('#modal [data-k="0"]')
     s=await st(pg); cek("profil tunanetra tersimpan", s["profil"]["tunanetra"] is True, "")
+    await pg.goto(U); await pg.click('.nav a[data-v="beranda"]'); await pg.click('[data-act="edit-profil"]'); await pg.select_option("#p-jenis","umum"); await pg.click("#fprofil button[type=submit]"); await pg.wait_for_selector("#scale")
+    s=await st(pg); cek("tunanetra otomatis nonaktif bila jenis kebutuhan bukan disabilitas", s["profil"]["tunanetra"] is False and s["profil"]["jenis"]=="umum", "")
     # 11. v1.1: baca materi dari pembahasan + laporkan soal + salin & kosongkan laporan
     await pg.goto(U+"#latihan"); await pg.wait_for_selector('[data-act="latih"][data-sub="nasionalisme"]')
     await pg.click('[data-act="latih"][data-sub="nasionalisme"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
@@ -100,20 +124,36 @@ async def main():
     await pg.goto(U+"#latihan"); await pg.click('.nav a[data-v="latihan"]'); await pg.wait_for_selector('[data-act="latih"][data-sub="serial"]')
     await pg.click('[data-act="latih"][data-sub="serial"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
     await pg.click('[data-act="l-pilih"][data-i="0"]'); await pg.wait_for_selector('[data-act="l-next"]'); await pg.click('[data-act="l-next"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
-    mk=await pg.locator(".figbox .mk").count()
-    s=await st(pg); cek("latihan serial memuat tipe posisi baru (v2)", mk>0 and s["seeds"].get("serial_v2",1)>1, f"{mk} penanda")
+    s=await st(pg); ids=[k for k in s["gen"] if k.startswith("GFS")]
+    cek("latihan serial hanya memakai soal berpengecoh seimbang (v1.6)", s["seeds"].get("serial_v4",1)>1 and ids and all(k.startswith("GFS4") for k in ids), f"{len(ids)} soal")
     await pg.click('.nav a[data-v="latihan"]')
     # 13. v1.4: latihan berhitung, perbandingan kuantitatif, dan analitis memakai ruang seed tipe tambahan
-    for sub in ["berhitung", "perbandingan_kuantitatif", "analitis"]:
+    for sub in ["berhitung", "perbandingan_kuantitatif", "analitis", "penalaran_matriks"]:
       await pg.goto(U+"#latihan"); await pg.click('.nav a[data-v="latihan"]'); await pg.wait_for_selector(f'[data-act="latih"][data-sub="{sub}"]')
       await pg.click(f'[data-act="latih"][data-sub="{sub}"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
-      s=await st(pg); cek(f"latihan {sub} mengambil soal dari tipe tambahan v1.4", s["seeds"].get(sub+"_v2",1)>1, str(s["seeds"].get(sub+"_v2")))
+      ruang = "_v4" if sub=="penalaran_matriks" else "_v2"
+      s=await st(pg); cek(f"latihan {sub} mengambil soal dari ruang seed {ruang}", s["seeds"].get(sub+ruang,1)>1, str(s["seeds"].get(sub+ruang)))
+      if sub=="perbandingan_kuantitatif": ids=await pg.evaluate("(function(n){var G=GEN_NUMERIK.perbandingan_kuantitatif,o=[];for(var k=1;k<n;k++){var it=G.make(G.v3+k);if(it)o.push(it.id)}return o})("+str(s["seeds"].get(sub+"_v3",1))+")"); cek("latihan PK mengambil soal tiga data versi v1.6 (GPK4)", s["seeds"].get(sub+"_v3",1)>1 and ids and all(k.startswith("GPK4_") for k in ids), str(ids[:2]))
     await pg.click('.nav a[data-v="latihan"]')
     # 14. v1.4: unduh laporan (.json) untuk satu tryout dan untuk semua data
     await pg.goto(U+"#tryout"); await pg.wait_for_selector(".g3")
     await pg.click('[data-act="to-mulai"][data-p="to1"]'); await pg.click('#modal [data-k="1"]'); await pg.wait_for_selector(".nums")
     await pg.evaluate("""() => { const S = JSON.parse(localStorage.getItem('latihskd26.v1')); S.run.ids.forEach((_, i) => S.run.pilih[i] = (i * 3) % 5); localStorage.setItem('latihskd26.v1', JSON.stringify(S)); }""")
-    await pg.reload(); await pg.wait_for_selector(".nums"); await pg.click('aside [data-act="to-selesai"]'); await pg.click('#modal [data-k="2"]'); await pg.wait_for_selector("text=Per sub-materi")
+    await pg.reload(); await pg.wait_for_selector(".nums"); await pg.click('aside [data-act="to-selesai"]'); await pg.click('#modal [data-k="1"]'); await pg.wait_for_selector("text=Per sub-materi")
+    # 19. v1.7: tryout hanya dinilai sekali; ulangi soal yang salah tidak mengubah statistik
+    await pg.goto(U+"#tryout"); await pg.click('.nav a[data-v="tryout"]'); await pg.wait_for_selector(".g3")
+    kartu=await pg.inner_text(".g3 .card >> nth=0"); mulai=await pg.locator('[data-act="to-mulai"][data-p="to1"]').count(); ulang=await pg.locator('.g3 [data-act="to-ulang"]').count()
+    cek("tryout 1 sesudah dikerjakan: tombol Mulai hilang, ada Pembahasan dan Ulangi yang salah", mulai==0 and ulang==1 and "Dikerjakan" in kartu, kartu.replace("\n"," | ")[:120])
+    s=await st(pg); stat0=json.dumps(s["stat"],sort_keys=True); n_salah=int((await pg.inner_text('.g3 [data-act="to-ulang"]')).split()[1])
+    await pg.click('.g3 [data-act="to-ulang"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
+    await pg.click('[data-act="l-pilih"] >> nth=0'); await pg.wait_for_timeout(200); s=await st(pg)
+    cek("ulangi yang salah: memuat soal salah tryout, statistik sub-materi tidak berubah", json.dumps(s["stat"],sort_keys=True)==stat0 and n_salah>0, f"{n_salah} soal")
+    await pg.click('[data-act="l-out"]') if await pg.locator('[data-act="l-out"]').count() else None
+    s=await st(pg); x=[y for y in s["sesi"] if y.get("mode")=="to" and y.get("paket")=="to1"][0]; y=json.loads(json.dumps(x)); y["id"]="s9"+x["id"][1:]; y["selesai"]=x["selesai"]+3600000; y["skor"]={"TWK":150,"TIU":175,"TKP":225,"total":550}; s["sesi"].append(y); await setst(pg,s)
+    await pg.goto(U+"#tryout"); await pg.reload(); await pg.wait_for_selector(".g3"); riw=await pg.inner_text("table.stack")
+    await pg.goto(U); await pg.reload(); await pg.wait_for_selector("#scale"); beranda=await pg.inner_text("#view")
+    cek("pengerjaan ulang dari versi lama ditandai dan tidak dipakai sebagai tryout terakhir", "ulangan, tidak dihitung" in riw and "terakhir 175" not in beranda and "terakhir "+str(x["skor"]["TWK"]) in beranda, "")
+    s=await st(pg); s["sesi"]=[z for z in s["sesi"] if z["id"]!=y["id"]]; await setst(pg,s); await pg.reload()
     await pg.goto(U+"#laporan"); await pg.wait_for_selector("#lap-cak")
     opts=await pg.eval_on_selector_all("#lap-cak option","os => os.map(o => [o.value, o.textContent])")
     await pg.select_option("#lap-cak",[o for o in opts if o[1].startswith("Tryout 1")][0][0]); await pg.wait_for_selector("h1:has-text('Laporan Tryout 1')")

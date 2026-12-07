@@ -15,6 +15,14 @@
   var ARAH = { 0: "atas", 45: "kanan atas", 90: "kanan", 135: "kanan bawah", 180: "bawah", 225: "kiri bawah", 270: "kiri", 315: "kiri atas" };
   var POJOK = ["kiri atas", "kanan atas", "kanan bawah", "kiri bawah"], POJOK_XY = [[6, 6], [82, 6], [82, 82], [6, 82]];   // urutan searah jarum jam
   var uid = 0;
+  /* sel garis untuk matriks operasi antar-kolom (v1.5): setiap sel berisi beberapa garis dari 9 unsur tetap */
+  var GARIS = ["garis mendatar tengah", "garis tegak tengah", "diagonal kiri atas ke kanan bawah", "diagonal kanan atas ke kiri bawah", "sisi atas", "sisi kanan", "sisi bawah", "sisi kiri", "titik tengah"];
+  var GARIS_XY = [[16, 50, 84, 50], [50, 16, 50, 84], [20, 20, 80, 80], [80, 20, 20, 80], [16, 16, 84, 16], [84, 16, 84, 84], [16, 84, 84, 84], [16, 16, 16, 84]];
+  function garisSVG(a, x, y, s) {
+    var b = "";
+    a.g.forEach(function (k) { b += k === 8 ? '<circle class="gr" data-e="8" cx="50" cy="50" r="8" fill="currentColor"/>' : '<line class="gr" data-e="' + k + '" x1="' + GARIS_XY[k][0] + '" y1="' + GARIS_XY[k][1] + '" x2="' + GARIS_XY[k][2] + '" y2="' + GARIS_XY[k][3] + '" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>'; });
+    return '<g class="sel" transform="translate(' + x + " " + y + ") scale(" + (s / 100) + ')"><rect x="16" y="16" width="68" height="68" fill="none" stroke="currentColor" stroke-opacity=".12" stroke-width="1.5"/>' + b + "</g>";
+  }
   function mod(a, m) { return ((a % m) + m) % m; }
 
   /* ---------- gambar satu sel (koordinat 0–100) ---------- */
@@ -39,10 +47,10 @@
   }
   function qBox(x, y, s) { return '<g transform="translate(' + x + " " + y + ") scale(" + (s / 100) + ')"><rect x="6" y="6" width="88" height="88" rx="8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="7 6"/><text x="50" y="66" text-anchor="middle" font-size="46" font-weight="700" fill="currentColor" font-family="Archivo,Arial,sans-serif">?</text></g>'; }
   function wrap(w, h, body, label) { return '<svg class="fig" viewBox="0 0 ' + w + " " + h + '" role="img" aria-label="' + label + '" xmlns="http://www.w3.org/2000/svg">' + body + "</svg>"; }
-  function optSVG(a) { return wrap(100, 100, cellSVG(a, 0, 0, 100), desc(a)); }
-  function desc(a) { return BENTUK[a.b] + " " + ISI[a.i] + (a.j ? ", " + a.j + " titik" : "") + (a.r != null ? ", panah ke " + ARAH[a.r] : "") + (a.p != null ? ", kotak kecil di pojok " + POJOK[a.p] : ""); }
-  function same(a, b) { return a.b === b.b && a.i === b.i && a.j === b.j && a.r === b.r && a.p === b.p; }
-  function clone(a) { var c = { b: a.b, i: a.i, j: a.j, r: a.r }; if (a.p != null) c.p = a.p; return c; }
+  function optSVG(a) { return wrap(100, 100, a.g ? garisSVG(a, 0, 0, 100) : cellSVG(a, 0, 0, 100), desc(a)); }
+  function desc(a) { if (a.g) return a.g.length ? "garis: " + a.g.map(function (k) { return GARIS[k]; }).join(", ") : "kosong"; return BENTUK[a.b] + " " + ISI[a.i] + (a.j ? ", " + a.j + " titik" : "") + (a.r != null ? ", panah ke " + ARAH[a.r] : "") + (a.p != null ? ", kotak kecil di pojok " + POJOK[a.p] : ""); }
+  function same(a, b) { if (a.g || b.g) return !!(a.g && b.g) && a.g.join() === b.g.join(); return a.b === b.b && a.i === b.i && a.j === b.j && a.r === b.r && a.p === b.p; }
+  function clone(a) { if (a.g) return { g: a.g.slice() }; var c = { b: a.b, i: a.i, j: a.j, r: a.r }; if (a.p != null) c.p = a.p; return c; }
 
   /* pengecoh: kunci dengan satu atribut diubah */
   function variants(key, attrs, r, extraVals) {
@@ -54,7 +62,37 @@
     });
     return out;
   }
+  /* ---------- v1.6: pengecoh seimbang ----------
+     Masalah lama: setiap pengecoh = kunci dengan satu unsur diubah, sehingga kunci selalu pilihan yang paling mirip
+     dengan pilihan lain (tebakan "paling mirip" benar 84–100%). Di ruang seed 3e9, pengecoh dipilih dari perubahan satu
+     dan dua unsur sehingga peringkat kemiripan kunci di antara lima pilihan acak (0 = paling mirip … 4 = paling beda). */
+  var SEIMBANG = false, ATR = ["b", "i", "j", "r", "p"];
+  function simAtr(x, y) { if (x.g || y.g) { var A = x.g || [], B2 = y.g || [], I = A.filter(function (k) { return B2.indexOf(k) >= 0; }).length, U = A.length + B2.length - I; return U ? I / U : 1; } return ATR.filter(function (a) { return x[a] === y[a]; }).length; }
+  function kandidatGanda(r, key, singles) {          // singles: [{a, at}] → tambahkan gabungan dua perubahan pada unsur berbeda
+    var out = singles.map(function (c) { return c.a; }), sh = shuffle(singles.filter(function (c) { return ATR.indexOf(c.at) >= 0; }), r);
+    for (var i = 0; i < sh.length && out.length < 90; i++) for (var j = i + 1; j < sh.length && out.length < 90; j++) {
+      if (sh[i].at === sh[j].at) continue;
+      var c = clone(key); c[sh[i].at] = sh[i].a[sh[i].at]; c[sh[j].at] = sh[j].a[sh[j].at]; out.push(c);
+    }
+    return out;
+  }
+  function pilihSeimbang(r, key, cands, ok) {
+    var pool = [];
+    cands.forEach(function (c) { if (c && !same(c, key) && (!ok || ok(c)) && !pool.some(function (p) { return same(p, c); })) pool.push(c); });
+    if (pool.length < 4) return null;
+    var target = Math.floor(r() * 5), best = null, bestGap = 99;
+    for (var t = 0; t < 500 && bestGap > 0; t++) {
+      var four = shuffle(pool.slice(), r).slice(0, 4), all = four.concat([key]);
+      var sc = all.map(function (x) { return all.reduce(function (s, y) { return s + (x === y ? 0 : simAtr(x, y)); }, 0); });
+      var ks = sc[4], rank = sc.filter(function (v) { return v > ks + 1e-9; }).length, seri = sc.slice(0, 4).filter(function (v) { return Math.abs(v - ks) < 1e-9; }).length;
+      var gap = Math.abs(rank - target) + (seri ? 0.5 : 0);
+      if (gap < bestGap) { bestGap = gap; best = four; }
+    }
+    var o = shuffle(best.concat([key]), r);
+    return { opsi: o, kunci: o.findIndex(function (x) { return same(x, key); }) };
+  }
   function chooseOpts(r, key, cand, prefer) {
+    if (SEIMBANG) return pilihSeimbang(r, key, kandidatGanda(r, key, cand));
     var pool = [], seen = [key];
     // utamakan pengecoh dari atribut yang diatur pola, lalu sisanya; satu per atribut dulu supaya beragam
     var byAt = {}; cand.forEach(function (c) { (byAt[c.at] = byAt[c.at] || []).push(c); });
@@ -127,10 +165,11 @@
     if (T.i) { var x4 = clone(D); x4.i = C.i; cand.push({ a: x4, at: "i" }); }
     cand.push({ a: clone(B), at: "x" }, { a: clone(C), at: "y" });
     variants(D, ["b", "i", tipe === "r" ? "r" : "j"], r).forEach(function (v) { cand.push(v); });
-    var opts = [D], k;
-    for (k = 0; k < cand.length && opts.length < 5; k++) { var c = cand[k].a; if ((tipe === "j" ? c.j >= 1 && c.j <= 6 : true) && c.b <= 4 && !opts.some(function (o) { return same(o, c); })) opts.push(c); }
+    var opts = [D], k, okA = function (c) { return (tipe === "j" ? c.j >= 1 && c.j <= 6 : true) && c.b <= 4; };
+    for (k = 0; k < cand.length && opts.length < 5; k++) { var c = cand[k].a; if (okA(c) && !opts.some(function (o) { return same(o, c); })) opts.push(c); }
     if (opts.length < 5) return null;
     shuffle(opts, r);
+    if (SEIMBANG) { var oS = pilihSeimbang(r, D, kandidatGanda(r, D, cand), okA); if (!oS) return null; opts = oS.opsi; }
     var body = cellSVG(A, 0, 0, 100) + arrow(110) + cellSVG(B, 160, 0, 100) + '<line x1="285" y1="20" x2="285" y2="80" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"/>' + cellSVG(C, 310, 0, 100) + arrow(420) + qBox(470, 0, 100);
     var ex = [];
     ex.push(tipe === "r" ? "panah berputar " + Math.abs(T.r) + "° " + (T.r > 0 ? "searah" : "berlawanan arah") + " jarum jam" : "jumlah titik " + (T.j > 0 ? "bertambah " + T.j : "berkurang " + (-T.j)));
@@ -169,7 +208,7 @@
     var nm = { latin: "setiap baris dan setiap kolom memuat ketiga " , row: "sama dalam satu baris", col: "sama dalam satu kolom", "const": "sama di semua kotak" };
     var ex = ["Bentuk: " + (ruleB === "latin" ? "setiap baris dan kolom memuat " + shapes.map(function (b) { return BENTUK[b]; }).join(", ") + " masing-masing sekali" : nm[ruleB])];
     ex.push("isi: " + (ruleI === "latin" ? "setiap baris dan kolom memuat kosong, arsir, dan penuh masing-masing sekali" : nm[ruleI]));
-    ex.push(tipe === "j" ? "jumlah titik " + (dc ? "bertambah " + dc + " ke kanan" : "tetap ke kanan") + (dr ? " dan bertambah " + dr + " ke bawah" : " dan tetap ke bawah") : "panah berputar " + Math.abs(dc) + "° " + (dc > 0 ? "searah" : "berlawanan arah") + " jarum jam ke kanan" + (dr ? " dan " + dr + "° ke bawah" : ", tetap ke bawah"));
+    ex.push(tipe === "j" ? "jumlah titik " + (dc ? "bertambah " + dc + " ke kanan" : "tetap ke kanan") + (dr ? " dan bertambah " + dr + " ke bawah" : " dan tetap ke bawah") : "panah berputar " + Math.abs(dc) + "° " + (dc > 0 ? "searah" : "berlawanan arah") + " jarum jam setiap geser satu kotak ke kanan" + (dr ? ", dan " + dr + "° searah jarum jam setiap turun satu baris" : ", dan tidak berputar ketika turun satu baris"));
     return { sub: "penalaran_matriks", level: level, pola: "matriks_" + tipe + "_" + ruleB + "_" + ruleI, stem: "Gambar yang tepat untuk mengisi tanda tanya pada susunan berikut adalah …", svg: wrap(3 * S + 2 * G, 3 * S + 2 * G, body, "Susunan 3 kali 3 gambar dengan tanda tanya di kanan bawah"),
       key: key, o: o, bahas: ex.join("; ") + ". Jadi kotak kanan bawah: " + desc(key) + ".", cek: { t: "matriks", M: M.map(function (row, i) { return row.map(function (a, j) { return i === 2 && j === 2 ? null : a; }); }) } };
   }
@@ -210,6 +249,7 @@
     cand.forEach(function (c) { if (opts.length < 5 && !opts.some(function (o) { return same(o, c); })) opts.push(c); });
     if (opts.length < 5) return null;
     shuffle(opts, r);
+    if (SEIMBANG) { var oS2 = pilihSeimbang(r, D, cand.concat(kandidatGanda(r, D, variants(D, ["p", "b", "i"].concat(A.r != null ? ["r"] : []), r)))); if (!oS2) return null; opts = oS2.opsi; }
     var body = cellSVG(A, 0, 0, 100) + arrow(110) + cellSVG(B, 160, 0, 100) + '<line x1="285" y1="20" x2="285" y2="80" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"/>' + cellSVG(C, 310, 0, 100) + arrow(420) + qBox(470, 0, 100);
     var ex = ["kotak kecil berpindah " + Math.abs(dP) + " pojok " + (dP === 2 ? "ke pojok seberang" : dP > 0 ? "searah jarum jam" : "berlawanan arah jarum jam")];
     if (T.r) ex.push("panah berputar " + Math.abs(T.r) + "°" + (T.r === 180 ? "" : T.r > 0 ? " searah jarum jam" : " berlawanan arah jarum jam"));
@@ -217,6 +257,113 @@
     return { sub: "analogi_gambar", level: level, pola: "analogi_posisi" + (T.r ? "_putar" : T.i ? "_isi" : ""), stem: "Gambar pertama berubah menjadi gambar kedua. Dengan perubahan yang sama, gambar ketiga berubah menjadi …", svg: wrap(570, 100, body, "Gambar pertama, panah, gambar kedua, gambar ketiga, panah, dan tanda tanya"),
       key: D, o: { opsi: opts, kunci: opts.findIndex(function (o) { return same(o, D); }) }, bahas: "Dari gambar pertama ke kedua: " + ex.join("; ") + ". Bentuknya tidak ikut berubah. Terapkan perubahan yang sama pada gambar ketiga: " + desc(D) + ".", cek: { t: "analogi", A: A, B: B, C: C } };
   }
+
+  /* ---------- v1.5: penalaran matriks tipe tambahan ----------
+     (1) kotak kosong bisa di sel mana saja; (2) operasi antar-kolom: gambar ketiga tiap baris = operasi gambar 1 dan 2. */
+  function tebakSel(g, mr, mc, jenis) {          // semua tafsiran wajar untuk satu atribut; kembalikan himpunan jawaban
+    var P = {}, known = [], rr, cc;
+    for (rr = 0; rr < 3; rr++) for (cc = 0; cc < 3; cc++) if (rr !== mr || cc !== mc) known.push([rr, cc, g[rr][cc]]);
+    var uniq = function (a) { return a.filter(function (v, i) { return a.indexOf(v) === i; }); };
+    if (uniq(known.map(function (k) { return k[2]; })).length === 1) P[known[0][2]] = 1;
+    var okBaris = [0, 1, 2].every(function (x) { return uniq(known.filter(function (k) { return k[0] === x; }).map(function (k) { return k[2]; })).length === 1; });
+    if (okBaris) P[known.filter(function (k) { return k[0] === mr; })[0][2]] = 1;
+    var okKolom = [0, 1, 2].every(function (x) { return uniq(known.filter(function (k) { return k[1] === x; }).map(function (k) { return k[2]; })).length === 1; });
+    if (okKolom) P[known.filter(function (k) { return k[1] === mc; })[0][2]] = 1;
+    var penuh = [0, 1, 2].filter(function (x) { return x !== mr; }), S0 = uniq(g[penuh[0]]);
+    if (S0.length === 3) {
+      var isSet = function (vals) { return uniq(vals).length === vals.length && vals.every(function (v) { return S0.indexOf(v) >= 0; }); };
+      var ok = [0, 1, 2].every(function (x) { return isSet(known.filter(function (k) { return k[0] === x; }).map(function (k) { return k[2]; })) && isSet(known.filter(function (k) { return k[1] === x; }).map(function (k) { return k[2]; })); });
+      if (ok) { var sisa = S0.filter(function (v) { return known.every(function (k) { return !(k[0] === mr && k[2] === v) && !(k[1] === mc && k[2] === v); }); }); if (sisa.length === 1) P[sisa[0]] = 1; }
+    }
+    if (jenis !== "kat") {
+      var md = jenis === "ang" ? 360 : 0, st = jenis === "ang" ? 45 : 1, lim = jenis === "ang" ? 7 : 3, a0, dr, dc;
+      var f = function (v) { return md ? mod(v, md) : v; };
+      for (dr = -lim; dr <= lim; dr++) for (dc = -lim; dc <= lim; dc++) {
+        var k0 = known[0]; a0 = f(k0[2] - (dr * k0[0] + dc * k0[1]) * st);
+        if (known.every(function (k) { return f(a0 + (dr * k[0] + dc * k[1]) * st) === k[2]; })) P[f(a0 + (dr * mr + dc * mc) * st)] = 1;
+      }
+    }
+    return Object.keys(P).map(Number);
+  }
+  function makeMatriksKosong(r) {
+    var tipe = r() < 0.5 ? "r" : "j", level = ri(r, 2, 3), M = [], rr, cc, mr = ri(r, 0, 2), mc = ri(r, 0, 2);
+    if (mr === 2 && mc === 2) return null;                         // kanan bawah sudah ada di tipe lama
+    var shapes = shuffle(tipe === "j" ? [0, 2, 3, 4] : [0, 1, 2, 3, 4], r).slice(0, 3), fills = shuffle([0, 1, 2], r);
+    var ruleB = pick(r, ["latin", "row", "col"]), ruleI = level >= 3 ? pick(r, ["latin", "row", "col"]) : "const";
+    if (ruleI === ruleB && ruleB !== "latin") ruleI = ruleB === "row" ? "col" : "row";
+    var latinDir = pick(r, [1, 2]), latinDirI = pick(r, [1, 2]), iconst = ri(r, 0, 2), dr, dc, base;
+    if (tipe === "j") { dr = pick(r, [0, 1]); dc = pick(r, [1, 0]); if (!dr && !dc) dc = 1; base = 1; }
+    else { dr = pick(r, [0, 45, 90]); dc = pick(r, [45, 90, -45]); base = pick(r, [0, 90, 180, 270]); }
+    function val(rule, list, ro, co, dir) { return rule === "latin" ? list[mod(ro + dir * co, 3)] : rule === "row" ? list[ro] : rule === "col" ? list[co] : list[0]; }
+    for (rr = 0; rr < 3; rr++) { M.push([]); for (cc = 0; cc < 3; cc++) {
+      var a = { b: val(ruleB, shapes, rr, cc, latinDir), i: ruleI === "const" ? iconst : val(ruleI, fills, rr, cc, latinDirI), j: 0, r: null };
+      if (tipe === "j") a.j = base + dr * rr + dc * cc; else a.r = mod(base + dr * rr + dc * cc, 360);
+      M[rr].push(a); } }
+    if (tipe === "j" && M[2][2].j > 6) return null;
+    var key = M[mr][mc], at3 = tipe === "j" ? "j" : "r";
+    var grid = function (k) { return M.map(function (row) { return row.map(function (c) { return c[k]; }); }); };
+    if (tebakSel(grid("b"), mr, mc, "kat").length !== 1 || tebakSel(grid("i"), mr, mc, "kat").length !== 1 || tebakSel(grid(at3), mr, mc, tipe === "j" ? "num" : "ang").length !== 1) return null;
+    var tetangga = [];
+    for (rr = 0; rr < 3; rr++) for (cc = 0; cc < 3; cc++) if ((rr === mr) !== (cc === mc)) tetangga.push(M[rr][cc]);   // satu baris atau satu kolom dengan kotak kosong
+    var present = { b: shapes, i: ruleI === "const" ? [iconst] : fills, j: tetangga.map(function (c) { return c.j; }).filter(function (x) { return x >= 1 && x <= 6; }), r: tetangga.map(function (c) { return c.r; }).filter(function (x) { return x != null; }) };
+    var o = chooseOpts(r, key, variants(key, ["b", "i", at3], r, present), { b: function (a) { return shapes.indexOf(a.b) < 0 ? 1 : 0; }, i: function (a) { return present.i.indexOf(a.i) < 0 ? 1 : 0; } });
+    if (!o) return null;
+    var body = "", S = 100, G = 8, LETAK = [["kiri atas", "tengah atas", "kanan atas"], ["kiri tengah", "tengah", "kanan tengah"], ["kiri bawah", "tengah bawah", "kanan bawah"]];
+    for (rr = 0; rr < 3; rr++) for (cc = 0; cc < 3; cc++) {
+      var x = cc * (S + G), y = rr * (S + G);
+      body += '<rect x="' + x + '" y="' + y + '" width="' + S + '" height="' + S + '" rx="6" fill="none" stroke="currentColor" stroke-opacity=".25"/>';
+      body += rr === mr && cc === mc ? qBox(x, y, S) : cellSVG(M[rr][cc], x, y, S);
+    }
+    var nm = { row: "sama dalam satu baris", col: "sama dalam satu kolom", "const": "sama di semua kotak" };
+    var ex = ["Kotak yang kosong ada di " + LETAK[mr][mc] + ", jadi baca aturannya dari baris dan kolom yang lengkap"];
+    ex.push("bentuk: " + (ruleB === "latin" ? "setiap baris dan kolom memuat " + shapes.map(function (b) { return BENTUK[b]; }).join(", ") + " masing-masing sekali" : nm[ruleB]));
+    ex.push("isi: " + (ruleI === "latin" ? "setiap baris dan kolom memuat kosong, arsir, dan penuh masing-masing sekali" : nm[ruleI]));
+    ex.push(tipe === "j" ? "jumlah titik " + (dc ? "bertambah " + dc + " ke kanan" : "tetap ke kanan") + (dr ? " dan bertambah " + dr + " ke bawah" : " dan tetap ke bawah") : "panah berputar " + Math.abs(dc) + "° " + (dc > 0 ? "searah" : "berlawanan arah") + " jarum jam setiap geser satu kotak ke kanan" + (dr ? ", dan " + dr + "° searah jarum jam setiap turun satu baris" : ", dan tidak berputar ketika turun satu baris"));
+    return { sub: "penalaran_matriks", level: level, pola: "matriks_kosong_" + tipe + "_" + ruleB + "_" + ruleI, stem: "Gambar yang tepat untuk mengisi tanda tanya pada susunan berikut adalah …", svg: wrap(3 * S + 2 * G, 3 * S + 2 * G, body, "Susunan 3 kali 3 gambar dengan tanda tanya di " + LETAK[mr][mc]),
+      key: key, o: o, bahas: ex.join("; ") + ". Jadi kotak " + LETAK[mr][mc] + ": " + desc(key) + ".", cek: { t: "matriks", M: M.map(function (row, i) { return row.map(function (a, j) { return i === mr && j === mc ? null : a; }); }) } };
+  }
+  var OPS = {
+    gabung: { f: function (A, B) { return A.concat(B.filter(function (k) { return A.indexOf(k) < 0; })); }, t: "gabungan semua garis gambar pertama dan kedua", j: "garis yang ada di kedua gambar tetap muncul (cukup sekali), bukan hilang" },
+    beda: { f: function (A, B) { return A.filter(function (k) { return B.indexOf(k) < 0; }).concat(B.filter(function (k) { return A.indexOf(k) < 0; })); }, t: "garis yang ada di kedua gambar hilang, garis lainnya digabung", j: "memilih gabungan semua garis, padahal garis yang ada di kedua gambar harus hilang" },
+    sama: { f: function (A, B) { return A.filter(function (k) { return B.indexOf(k) >= 0; }); }, t: "hanya garis yang ada di kedua gambar", j: "memilih gabungan, padahal yang tersisa hanya garis yang sama" },
+    kurang: { f: function (A, B) { return A.filter(function (k) { return B.indexOf(k) < 0; }); }, t: "garis gambar pertama dikurangi garis yang juga ada di gambar kedua", j: "ikut memasukkan garis gambar kedua, padahal gambar kedua hanya menentukan garis mana yang dihapus" },
+    kurang2: { f: function (A, B) { return B.filter(function (k) { return A.indexOf(k) < 0; }); }, t: "garis gambar kedua dikurangi garis yang juga ada di gambar pertama", j: "" }
+  };
+  function urut(a) { return a.slice().sort(function (x, y) { return x - y; }); }
+  function makeMatriksOperasi(r) {
+    var opN = pick(r, ["gabung", "beda", "beda", "sama", "kurang"]), op = OPS[opN], M = [], rr;
+    var acak = function () { return urut(shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8], r).slice(0, ri(r, 2, 4))); };
+    for (rr = 0; rr < 3; rr++) { var A = acak(), B = acak(), C = urut(op.f(A, B)); if (A.join() === B.join() || !C.length || C.length > 6) return null; M.push([A, B, C]); }
+    // semua tafsiran: operasi apa pun, dibaca per baris atau per kolom; yang cocok dengan 8 kotak harus memberi satu jawaban
+    var jaw = {};
+    Object.keys(OPS).forEach(function (k) {
+      var F = OPS[k].f, eq = function (x, y) { return urut(x).join() === urut(y).join(); };
+      if (eq(F(M[0][0], M[0][1]), M[0][2]) && eq(F(M[1][0], M[1][1]), M[1][2])) jaw[urut(F(M[2][0], M[2][1])).join()] = 1;
+      if (eq(F(M[0][0], M[1][0]), M[2][0]) && eq(F(M[0][1], M[1][1]), M[2][1])) jaw[urut(F(M[0][2], M[1][2])).join()] = 1;
+    });
+    var key = { g: M[2][2] };
+    if (Object.keys(jaw).length !== 1 || !jaw[key.g.join()]) return null;
+    var opts = [key], tambah = function (g) { g = urut(g); if (g.length && g.length <= 7 && !opts.some(function (o) { return o.g.join() === g.join(); })) opts.push({ g: g }); };
+    shuffle(Object.keys(OPS), r).forEach(function (k) { if (k !== opN) tambah(OPS[k].f(M[2][0], M[2][1])); });
+    var X = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8], r);
+    for (var q = 0; q < X.length && opts.length < (SEIMBANG ? 40 : 7); q++) { var k2 = X[q]; tambah(key.g.indexOf(k2) >= 0 ? key.g.filter(function (v) { return v !== k2; }) : key.g.concat([k2])); }
+    if (SEIMBANG) {                                    // tambah kandidat: hasil operasi lain ± satu garis, kunci ± dua garis
+      Object.keys(OPS).forEach(function (k) { var h = urut(OPS[k].f(M[2][0], M[2][1])); X.forEach(function (k2) { tambah(h.indexOf(k2) >= 0 ? h.filter(function (v) { return v !== k2; }) : h.concat([k2])); }); });
+      var oG = pilihSeimbang(r, key, opts.slice(1)); if (!oG) return null; opts = oG.opsi;
+    } else { opts = [opts[0]].concat(opts.slice(1, 5)); if (opts.length < 5) return null; shuffle(opts, r); }
+    var body = "", S = 100, G = 8;
+    for (rr = 0; rr < 3; rr++) for (var cc = 0; cc < 3; cc++) {
+      var x = cc * (S + G), y = rr * (S + G);
+      body += '<rect x="' + x + '" y="' + y + '" width="' + S + '" height="' + S + '" rx="6" fill="none" stroke="currentColor" stroke-opacity=".25"/>';
+      body += rr === 2 && cc === 2 ? qBox(x, y, S) : garisSVG({ g: M[rr][cc] }, x, y, S);
+    }
+    var contoh = function (k) { return "baris " + (k + 1) + ": " + desc({ g: M[k][0] }).replace("garis: ", "") + " dengan " + desc({ g: M[k][1] }).replace("garis: ", "") + " menjadi " + desc({ g: M[k][2] }).replace("garis: ", ""); };
+    return { sub: "penalaran_matriks", level: opN === "gabung" ? 2 : 3, pola: "matriks_operasi_" + opN, stem: "Gambar yang tepat untuk mengisi tanda tanya pada susunan berikut adalah …", svg: wrap(3 * S + 2 * G, 3 * S + 2 * G, body, "Susunan 3 kali 3 gambar garis dengan tanda tanya di kanan bawah"),
+      key: key, o: { opsi: opts, kunci: opts.findIndex(function (o) { return same(o, key); }) },
+      bahas: "Di setiap baris, gambar ketiga = " + op.t + " (" + contoh(0) + "). Terapkan pada baris ketiga: " + desc(key).replace(/^garis: /, "") + ". Jebakan: " + op.j + ".",
+      cek: { t: "operasi", M: M.map(function (row, i) { return row.map(function (g, j) { return i === 2 && j === 2 ? null : g; }); }) } };
+  }
+  function makeMatriksV2(r) { return r() < 0.5 ? makeMatriksOperasi(r) : makeMatriksKosong(r); }
 
   function wrapItem(seed, maker, prefix) {
     var r = rng(seed * 69069 + 13), s = maker(r);
@@ -226,10 +373,14 @@
     return { id: prefix + "_" + s.pola + "_" + JSON.stringify(s.cek).replace(/[^0-9]+/g, "").slice(0, 120) + "_" + opsiTxt.join("|").replace(/[^a-z0-9]+/gi, "").slice(0, 60), tes: "TIU", sub: s.sub, level: s.level, gen: true, pola: s.pola,
       stem: s.stem, svg: s.svg, opsi: opsiTxt, opsiSvg: s.o.opsi.map(optSVG), kunci: s.o.kunci, jawab: desc(s.key), bahas: s.bahas, cek: Object.assign({ opsi: s.o.opsi }, s.cek) };
   }
+  function seimbang(seed, makers, prefix) {          // ruang seed 3e9: jenis soal dipilih dari seed, pengecoh seimbang
+    var k = Math.floor(rng((seed - 3e9) * 7919 + 29)() * makers.length);
+    SEIMBANG = true; try { return wrapItem(seed - 3e9, makers[k], prefix); } finally { SEIMBANG = false; }
+  }
   root.GEN_FIGURAL = {
-    serial: { v2: 1e9, make: function (seed) { return seed >= 1e9 ? wrapItem(seed - 1e9, makeSerialV2, "GFS2") : wrapItem(seed, makeSerial, "GFS"); } },
-    analogi_gambar: { v2: 1e9, make: function (seed) { return seed >= 1e9 ? wrapItem(seed - 1e9, makeAnalogiV2, "GFA2") : wrapItem(seed, makeAnalogi, "GFA"); } },
-    penalaran_matriks: { make: function (seed) { return wrapItem(seed, makeMatriks, "GFM"); } },
+    serial: { v2: 1e9, v4: 3e9, make: function (seed) { return seed >= 3e9 ? seimbang(seed, [makeSerial, makeSerialV2], "GFS4") : seed >= 1e9 ? wrapItem(seed - 1e9, makeSerialV2, "GFS2") : wrapItem(seed, makeSerial, "GFS"); } },
+    analogi_gambar: { v2: 1e9, v4: 3e9, make: function (seed) { return seed >= 3e9 ? seimbang(seed, [makeAnalogi, makeAnalogiV2], "GFA4") : seed >= 1e9 ? wrapItem(seed - 1e9, makeAnalogiV2, "GFA2") : wrapItem(seed, makeAnalogi, "GFA"); } },
+    penalaran_matriks: { v2: 1e9, v4: 3e9, make: function (seed) { return seed >= 3e9 ? seimbang(seed, [makeMatriks, makeMatriksKosong, makeMatriksOperasi], "GFM4") : seed >= 1e9 ? wrapItem(seed - 1e9, makeMatriksV2, "GFM2") : wrapItem(seed, makeMatriks, "GFM"); } },
     cellSVG: cellSVG
   };
 })(typeof window !== "undefined" ? window : globalThis);

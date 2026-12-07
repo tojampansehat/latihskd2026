@@ -5,7 +5,7 @@ import json, re, os, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__))
 items = json.loads(subprocess.check_output(['node', '-e', """
 const path=require('path'); global.window=globalThis; require(path.join(%r,'..','js','gen-figural.js'));
-const out=[]; for (const sub of ['serial','analogi_gambar','penalaran_matriks']) { const seen=new Set(); for (const s of [...Array(4000).keys()].map(i=>i+1).concat(sub==='penalaran_matriks'?[]:[...Array(4000).keys()].map(i=>1e9+i+1))){ const it=GEN_FIGURAL[sub].make(s); if(it&&!seen.has(it.id)){seen.add(it.id); out.push(it);} } }
+const out=[]; for (const sub of ['serial','analogi_gambar','penalaran_matriks']) { const seen=new Set(); for (const s of [...Array(4000).keys()].map(i=>i+1).concat([...Array(4000).keys()].map(i=>1e9+i+1)).concat([...Array(4000).keys()].map(i=>3e9+i+1))){ const it=GEN_FIGURAL[sub].make(s); if(it&&!seen.has(it.id)){seen.add(it.id); out.push(it);} } }
 process.stdout.write(JSON.stringify(out));""" % HERE]))
 SIDES = {0: 0, 3: 1, 4: 2, 5: 3, 6: 4}
 def parse_cells(svg):
@@ -18,6 +18,36 @@ def parse_cells(svg):
         q = re.search(r'class="mk" data-p="(\d)"', g)
         cells.append((SIDES[s], isi, j, int(m[1]) if m else None, int(q[1]) if q else None))
     return cells
+def grid_pos(svg):
+    """Urutan sel (baris, kolom) dari koordinat translate, termasuk kotak tanda tanya."""
+    out = []
+    for m in re.finditer(r'<g (class="sel" )?transform="translate\(([\d.]+) ([\d.]+)\)', svg):
+        out.append(('sel' if m[1] else 'q', round(float(m[3]) / 108), round(float(m[2]) / 108)))
+    return out
+def parse_garis(svg):
+    return [frozenset(int(e) for e in re.findall(r'class="gr" data-e="(\d)"', g)) for g in re.findall(r'<g class="sel".*?(?=<g class="sel"|<g transform|$)', svg, re.S)]
+OPS = {'gabung': lambda A, B: A | B, 'beda': lambda A, B: A ^ B, 'sama': lambda A, B: A & B, 'kurang': lambda A, B: A - B, 'kurang2': lambda A, B: B - A}
+def tebak_sel(g, mr, mc, jenis):
+    """Semua tafsiran wajar untuk satu atribut dengan kotak kosong di (mr, mc)."""
+    known = [(r_, c_, g[r_][c_]) for r_ in range(3) for c_ in range(3) if (r_, c_) != (mr, mc)]
+    P = set()
+    if len({v for *_, v in known}) == 1: P.add(known[0][2])
+    if all(len({v for r_, _, v in known if r_ == x}) == 1 for x in range(3)): P.add([v for r_, _, v in known if r_ == mr][0])
+    if all(len({v for _, c_, v in known if c_ == x}) == 1 for x in range(3)): P.add([v for _, c_, v in known if c_ == mc][0])
+    full = [x for x in range(3) if x != mr][0]; S0 = set(g[full])
+    if len(S0) == 3:
+        def isset(vals): return len(set(vals)) == len(vals) and set(vals) <= S0
+        if all(isset([v for r_, _, v in known if r_ == x]) and isset([v for _, c_, v in known if c_ == x]) for x in range(3)):
+            rest = S0 - {v for r_, _, v in known if r_ == mr} - {v for _, c_, v in known if c_ == mc}
+            if len(rest) == 1: P.add(rest.pop())
+    if jenis != 'kat':
+        md, st, lim = (360, 45, 7) if jenis == 'ang' else (None, 1, 3)
+        f = (lambda v: v % md) if md else (lambda v: v)
+        for dr in range(-lim, lim + 1):
+            for dc in range(-lim, lim + 1):
+                r0, c0, v0 = known[0]; a0 = f(v0 - (dr * r0 + dc * c0) * st)
+                if all(f(a0 + (dr * r_ + dc * c_) * st) == v for r_, c_, v in known): P.add(f(a0 + (dr * mr + dc * mc) * st))
+    return P
 def preds_seq(vals, numeric, modu=None):
     P = set(); n = len(vals)
     if len(set(vals)) == 1: P.add(vals[0])
@@ -31,6 +61,26 @@ problems = []; stats = {}
 def bad(it, m): problems.append((it['id'][:50], m))
 for it in items:
     stats[it['pola']] = stats.get(it['pola'], 0) + 1
+    if it['pola'].startswith('matriks_operasi'):
+        try:
+            opts = [parse_garis(s_)[0] for s_ in it['opsiSvg']]
+            if len(set(opts)) != 5: bad(it, 'gambar pilihan kembar'); continue
+            if opts != [frozenset(a['g']) for a in it['cek']['opsi']]: bad(it, 'gambar pilihan tidak sesuai atributnya'); continue
+            pos = grid_pos(it['svg']); cells = parse_garis(it['svg'])
+            if [k for k, *_ in pos].count('q') != 1 or len(cells) != 8: bad(it, 'susunan sel tidak terbaca'); continue
+            G = {}; ci = 0
+            for k, r_, c_ in pos:
+                if k == 'sel': G[(r_, c_)] = cells[ci]; ci += 1
+            if [(r_, c_) for k, r_, c_ in pos if k == 'q'] != [(2, 2)]: bad(it, 'tanda tanya bukan di kanan bawah'); continue
+            jaw = set()
+            for F in OPS.values():                        # semua operasi, dibaca per baris maupun per kolom
+                if F(G[0, 0], G[0, 1]) == G[0, 2] and F(G[1, 0], G[1, 1]) == G[1, 2]: jaw.add(F(G[2, 0], G[2, 1]))
+                if F(G[0, 0], G[1, 0]) == G[2, 0] and F(G[0, 1], G[1, 1]) == G[2, 1]: jaw.add(F(G[0, 2], G[1, 2]))
+            if len(jaw) != 1: bad(it, 'tafsiran operasi ganda/tidak ada: %d' % len(jaw)); continue
+            ans = jaw.pop(); match = [i for i, o in enumerate(opts) if o == ans]
+            if match != [it['kunci']]: bad(it, 'kunci %s, cocok %s' % (it['kunci'], match))
+        except Exception as e: bad(it, 'gagal diperiksa: %s %s' % (type(e).__name__, e))
+        continue
     try:
         opts = [parse_cells(s)[0] for s in it['opsiSvg']]
         if len(set(opts)) != 5: bad(it, 'gambar pilihan kembar'); continue
@@ -62,6 +112,17 @@ for it in items:
                 if nm == 'b' and a > 0 and b > 0 and c > 0: P.add(c + b - a)
                 if nm == 'i' and b == 2 - a: P.add(2 - c)
                 pred[nm] = P
+        elif it['pola'].startswith('matriks_kosong'):
+            pos = grid_pos(it['svg'])
+            if len(stem) != 8 or [k for k, *_ in pos].count('q') != 1: bad(it, 'susunan sel tidak terbaca'); continue
+            G = [[None] * 3 for _ in range(3)]; ci = 0
+            for k, r_, c_ in pos:
+                if k == 'sel': G[r_][c_] = stem[ci]; ci += 1
+                else: mr, mc = r_, c_
+            for k, nm in enumerate(names):
+                g = [[None if cell is None else cell[k] for cell in row] for row in G]
+                if nm in ('r', 'p') and g[0 if mr else 1][0] is None: pred[nm] = {None}; continue
+                pred[nm] = tebak_sel(g, mr, mc, 'kat' if nm in ('b', 'i') else 'ang' if nm == 'r' else 'num')
         else:
             if len(stem) != 8: bad(it, 'jumlah sel matriks %d' % len(stem)); continue
             grid = [stem[0:3], stem[3:6], stem[6:8] + [None]]

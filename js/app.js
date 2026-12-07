@@ -3,7 +3,7 @@
 (function () {
 "use strict";
 var K = window.KETENTUAN, A = window.ACUAN, M = window.MATERI || {}, B = window.SKD_BANK, G = window.GEN_DERET;
-var KEY = "latihskd26.v1", DAY = 864e5, LET = "ABCDE", VERSI = "v1.4";
+var KEY = "latihskd26.v1", DAY = 864e5, LET = "ABCDE", VERSI = "v1.9";
 var view = document.getElementById("view"), runbar = document.getElementById("runbar");
 
 /* ---------- utilitas ---------- */
@@ -42,6 +42,10 @@ function genItem(sub, seed) { var it = GEN[sub] && GEN[sub].make(seed); if (!it)
 function getItem(id) { var it = B.get(id); if (it) return it; var g = S.gen[id]; return g ? genItem(g[0], g[1]) : null; }
 function bankCount(sub, pool) { return B.items.filter(function (it) { return it.sub === sub && (!pool || it.pool === pool); }).length; }
 
+var V2_TO = { deret_angka: 1, serial: 1, analogi_gambar: 1, soal_cerita: 1, berhitung: 1, perbandingan_kuantitatif: 1, analitis: 1 };   // sub yang ikut selang-seling v2 di paket 4–6 (sejak v1.4)
+var SLOT2026 = { perbandingan_kuantitatif: { ruang: "v3", pola: [/^tiga_/] } };   // v1.5: format kisi-kisi 2026 di setiap paket
+// v1.6: soal gambar di semua paket diganti versi berpengecoh seimbang (ruang seed v4), dengan campuran jenis yang tetap
+var FIG4 = { serial: [/^serial_[rj]\d/, /^serial_posisi/, /^serial_/], analogi_gambar: [/^analogi_[rj]\d/, /^analogi_posisi/, /^analogi_/], penalaran_matriks: [/^matriks_[rj]_/, /^matriks_kosong/, /^matriks_operasi/] };
 var TOGEN = null, PAKET_TO = ["to1", "to2", "to3", "to4", "to5", "to6"], TO_BARU = { to4: 1, to5: 1, to6: 1 };
 function toGen() {                                    // soal generator untuk paket tryout, dihitung sekali dan selalu sama
   if (TOGEN) return TOGEN;
@@ -50,10 +54,24 @@ function toGen() {                                    // soal generator untuk pa
     TOGEN[p] = {};
     Object.keys(GEN).forEach(function (sub) {
       var need = p === "demo" ? (sub === "deret_angka" ? 10 : 0) : (K.komposisiTO[sub] || 0), out = [], s = BASE[p];
-      var v2 = TO_BARU[p] && GEN[sub].v2, s2 = v2 ? v2 + BASE[p] : 0;            // paket 4–6: separuh soal dari tipe tambahan v1.2
+      var v2 = TO_BARU[p] && V2_TO[sub] && GEN[sub].v2, s2 = v2 ? v2 + BASE[p] : 0;   // paket 4–6: separuh soal dari tipe tambahan v1.2/v1.4
       while (out.length < need && s < BASE[p] + 200000) {
         var pakaiV2 = v2 && out.length % 2 === 1, it = pakaiV2 ? genItem(sub, ++s2) : genItem(sub, ++s);
         if (it && !TOGEN.reserved[it.id]) { TOGEN.reserved[it.id] = 1; out.push(it); }
+      }
+      if (p !== "demo" && FIG4[sub] && GEN[sub].v4) {   // v1.6: seluruh soal gambar paket ini dari versi berpengecoh seimbang
+        var t4 = GEN[sub].v4 + BASE[p], ganti = [];
+        FIG4[sub].slice(0, need).forEach(function (re) {
+          for (var g4 = 0; g4 < 5000; g4++) { var it4 = genItem(sub, ++t4); if (it4 && re.test(it4.pola) && !TOGEN.reserved[it4.id]) { TOGEN.reserved[it4.id] = 1; ganti.push(it4); break; } }
+        });
+        if (ganti.length === need) out = ganti;
+      }
+      if (p !== "demo" && SLOT2026[sub]) {               // v1.5: format 2026 menggantikan soal terakhir sub-materi ini; nomor soal lain tetap
+        var sl = SLOT2026[sub], ns = GEN[sub][sl.ruang], t = ns + BASE[p], baru = [];
+        sl.pola.forEach(function (re) {
+          for (var g = 0; g < 5000; g++) { var it2 = genItem(sub, ++t); if (it2 && re.test(it2.pola) && !TOGEN.reserved[it2.id]) { TOGEN.reserved[it2.id] = 1; baru.push(it2); break; } }
+        });
+        out = out.slice(0, need - baru.length).concat(baru);
       }
       TOGEN[p][sub] = out;
     });
@@ -78,17 +96,24 @@ var SARAN = { "pk-puskurjar": 445, "perencana-kemdikbud": 418, generik: 401 };
 function acuanF(id) { return A.formasi.filter(function (f) { return f.id === id; })[0]; }
 function pgOf(j) { return K.pg[j] && !K.pg[j].khusus ? K.pg[j] : K.pg.umum; }
 function pgSum() { var g = K.pg.umum.perTes; return g.TWK + g.TIU + g.TKP; }
+var TKP_TARGET_MAKS = 200;                            // v1.7: nilai TKP pemenang 2024 rata-rata sekitar 190; di atas 200 (4,4 per soal) hampir mustahil dan membuat semua aspek TKP jadi prioritas
 function split(total) {                               // membagi total ke tiap tes mengikuti proporsi nilai tengah pemenang 2024 (85/125/190)
   var f = total / 400, twk = clamp(Math.round(85 * f / 5) * 5, 65, 150), tiu = clamp(Math.round(125 * f / 5) * 5, 80, 175), tkp = total - twk - tiu, c, d;
-  if (tkp > 225) { c = Math.ceil((tkp - 225) / 5) * 5; tkp = 225; d = Math.min(c, 175 - tiu); tiu += d; twk = Math.min(150, twk + c - d); }
-  if (tkp < 166) { c = Math.ceil((166 - tkp) / 5) * 5; tkp = 166; d = Math.min(c, tiu - 80); tiu -= d; twk = Math.max(65, twk - (c - d)); }
+  if (tkp > TKP_TARGET_MAKS) {                          // kelebihan dipindah ke TWK dan TIU (perbandingan 85:125), kelipatan 5
+    var W = Math.min(325, Math.ceil((total - TKP_TARGET_MAKS) / 5) * 5);
+    twk = clamp(Math.round(W * 85 / 210 / 5) * 5, 65, 150); tiu = W - twk;
+    if (tiu > 175) { twk = Math.min(150, twk + tiu - 175); tiu = 175; }
+    tkp = total - twk - tiu;
+  }
+  if (tkp > 225) { c = Math.ceil((tkp - 225) / 5) * 5; d = Math.min(c, 175 - tiu); tiu += d; twk = Math.min(150, twk + c - d); tkp = total - twk - tiu; }
+  if (tkp < 166) { c = Math.ceil((166 - tkp) / 5) * 5; d = Math.min(c, tiu - 80); tiu -= d; twk = Math.max(65, twk - (c - d)); tkp = total - twk - tiu; }   // v1.7: TKP dihitung ulang agar total tetap sama
   return { TWK: twk, TIU: tiu, TKP: tkp, total: twk + tiu + tkp };
 }
 function target() {
   var p = S.profil; if (!p) return split(SARAN.generik);
   if (p.mode === "pg") { var g = pgOf(p.jenis); return g.perTes ? { TWK: g.perTes.TWK, TIU: g.perTes.TIU, TKP: g.perTes.TKP, total: pgSum(), pg: true } : { TWK: null, TIU: g.tiuMin, TKP: null, total: g.total, pg: true }; }
-  var t = split(p.mode === "custom" ? clamp(Math.round(+p.custom) || 401, 311, 550) : (SARAN[p.formasi] || SARAN.generik));
-  var gg = pgOf(p.jenis); if (gg.tiuMin && t.TIU < gg.tiuMin) { t.TIU = gg.tiuMin; t.total = t.TWK + t.TIU + t.TKP; }
+  var t = split(p.mode === "custom" ? clamp(Math.round(+p.custom) || TARGET_AWAL, 311, 550) : (SARAN[p.formasi] || SARAN.generik));
+  var gg = pgOf(p.jenis); if (gg.tiuMin && t.TIU < gg.tiuMin) { var d = gg.tiuMin - t.TIU; t.TIU += d; t.TKP -= d; }   // v1.7: total tetap sama dengan yang diisi
   return t;
 }
 function alasanSaran(f) {
@@ -113,7 +138,9 @@ function record(it, p, ms) {
   var h = S.hist[it.id] || (S.hist[it.id] = { n: 0, b: 0, sub: it.sub }); h.n++; if (ok) h.b++; h.last = now(); h.ok = ok;
   if (it.seed) S.gen[it.id] = [it.sub, it.seed];
   var st = S.stat[it.sub] || (S.stat[it.sub] = { n: 0, b: 0, ms: 0, rec: [] });
-  st.n++; if (ok) st.b++; st.ms += Math.min(ms || 0, 600000); st.rec.push(tkp ? skor / 5 : (ok ? 1 : 0)); if (st.rec.length > 20) st.rec.shift();
+  if (h.n === 1) {                                         // v1.7: akurasi sub-materi hanya dari soal yang baru pertama kali dikerjakan
+    st.n++; if (ok) st.b++; st.ms += Math.min(ms || 0, 600000); st.rec.push(tkp ? skor / 5 : (ok ? 1 : 0)); if (st.rec.length > 20) st.rec.shift();
+  }
   return { ok: ok, skor: skor };
 }
 /* Salah → muncul lagi besok. Benar saat diulas → 3 hari, lalu 7 hari, lalu keluar dari antrean. */
@@ -170,7 +197,9 @@ function fbHTML(it, p) {
   else { var ok = p === it.kunci; h = '<div class="fb ' + (ok ? "ok" : "no") + '"><h3>' + (ok ? "Benar" : (p == null ? "Tidak dijawab" : "Belum tepat") + " — jawabannya " + LET[it.kunci]) + "</h3>"; }
   return h + "<p>" + esc(it.bahas) + "</p>" + fbAksi(it) + "</div>";
 }
-function chipBaru(it) { return SUBS[it.sub] && SUBS[it.sub].baru ? chip("Tipe baru 2026", "new") + " " : ""; }
+var FORMAT2026 = { urutan: 1, tiga_nilai: 1, tiga_bangun: 1, tiga_x: 1 };       // perbandingan kuantitatif tiga data (kisi-kisi 2026: "dua atau tiga data")
+function chipBaru(it) { return SUBS[it.sub] && SUBS[it.sub].baru ? chip("Tipe baru 2026", "new") + " " : FORMAT2026[it.pola] ? chip("Format 2026", "new") + " " : ""; }
+function chipSub(s) { return s.baru ? chip("baru 2026", "new") + " " : s.format ? chip("format 2026", "new") + " " : ""; }
 function fbAksi(it) {                                   // tombol di bawah pembahasan: baca materi (jendela) dan laporkan soal
   var sudah = (S.lapor || []).some(function (x) { return x.id === it.id; });
   return '<div class="fb-act noprint">' + (M[it.sub] ? '<button class="btn ghost sm" data-act="m-pop" data-sub="' + it.sub + '">Baca materi ' + esc(SUBS[it.sub].nama.toLowerCase()) + "</button>" : "") +
@@ -196,7 +225,17 @@ function laporTeks() {
 }
 
 /* ---------- skala nilai (gambar utama beranda) ---------- */
-function lastTO() { for (var i = S.sesi.length - 1; i >= 0; i--) if (S.sesi[i].mode === "to") return S.sesi[i]; return null; }
+/* v1.7: seperti SKD sungguhan, setiap paket tryout hanya dinilai sekali. Pengerjaan berikutnya (dari versi lama) tidak dihitung. */
+function resmiTO(list) {
+  var seen = {}; return (list || S.sesi).filter(function (s) { return s.mode === "to"; }).slice().sort(function (a, b) { return a.selesai - b.selesai; })
+    .filter(function (s) { if (seen[s.paket]) return false; seen[s.paket] = 1; return true; });
+}
+function ulanganTO(s, list) { return s.mode === "to" && resmiTO(list).indexOf(s) < 0; }
+function resmiPaket(p) { return resmiTO().filter(function (s) { return s.paket === p; })[0] || null; }
+function lastTO() { var r = resmiTO(); return r.length ? r[r.length - 1] : null; }
+function soalSalah(s) {                                   // TWK/TIU: salah atau kosong; TKP: skor di bawah 4 atau kosong
+  return s.det.map(function (d) { return { d: d, it: getItem(d.id) }; }).filter(function (x) { return x.it && (x.d.p == null || (x.it.tes === "TKP" ? x.d.s < 4 : x.d.s < 5)); }).map(function (x) { return x.it; });
+}
 function drawScale() {
   var svg = document.getElementById("scale"); if (!svg) return;
   var W = svg.clientWidth || 640, lo = 200, hi = 550, L = 16, R = 16, g = A.generik.masukSKB, t = target(), last = lastTO(), pg = pgSum();
@@ -215,16 +254,22 @@ function drawScale() {
 var scaleRO = new ResizeObserver(function () { drawScale(); });
 
 /* ---------- BERANDA ---------- */
-function profilForm() {
-  var p = S.profil || { nama: "", formasi: "generik", jenis: "umum", tunanetra: false, mode: "saran", custom: "" };
-  var fopts = A.formasi.map(function (f) { return [f.id, f.nama]; }).concat([["generik", "Formasi lain / belum memilih"]]);
-  return '<form class="card" id="fprofil"><h2>' + (S.profil ? "Ubah profil dan target" : "Atur targetmu dulu") + '</h2><p class="muted">Dipakai untuk menghitung target per tes dan menilai hasil tryout. Bisa diubah kapan saja.</p>' +
+function pgTotal(j) { var g = K.pg[j] || K.pg.umum; return g.perTes ? g.perTes.TWK + g.perTes.TIU + g.perTes.TKP : g.total || 250; }
+function pgTeks(j) {                                     // v1.7: ambang batas ditampilkan sejak awal
+  var g = K.pg[j] || K.pg.umum;
+  if (g.khusus) return g.khusus;
+  if (g.perTes) return "TWK " + g.perTes.TWK + " · TIU " + g.perTes.TIU + " · TKP " + g.perTes.TKP + ". Ketiganya wajib tercapai. Kurang satu saja berarti gugur, berapa pun totalnya.";
+  return "Total minimal " + g.total + " dan TIU minimal " + g.tiuMin + ". Keduanya wajib tercapai.";
+}
+var TARGET_AWAL = 400, KET_TARGET = "Kalau kamu tahu rata-rata nilai SKD peserta yang lolos ke SKB di formasi tujuanmu pada CPNS sebelumnya, isi angka itu. Biasanya angkanya ada di pengumuman hasil SKD instansi tersebut. Kalau belum tahu, biarkan 400: nilai ini sudah di atas nilai minimal masuk SKB di lebih dari separuh formasi Kemendikbudristek pada CPNS 2024.";
+function profilForm() {                                  // v1.7: formasi acuan dan jenis target dihapus; cukup satu angka target
+  var p = S.profil || { nama: "", jenis: "umum", tunanetra: false }, awal = S.profil ? target().total : TARGET_AWAL;
+  return '<form class="card" id="fprofil"><h2>' + (S.profil ? "Ubah profil dan target" : "Atur targetmu dulu") + '</h2><p class="muted">Dipakai untuk menghitung target per tes, menyusun rencana belajar, dan menilai hasil tryout. Bisa diubah kapan saja.</p>' +
     '<div class="g2"><div><label class="f" for="p-nama">Nama panggilan (untuk laporan, boleh kosong)</label><input type="text" id="p-nama" maxlength="40" value="' + esc(p.nama) + '"></div>' +
-    '<div><label class="f" for="p-formasi">Formasi acuan</label><select id="p-formasi">' + fopts.map(function (o) { return '<option value="' + o[0] + '"' + (p.formasi === o[0] ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select></div>" +
     '<div><label class="f" for="p-jenis">Jenis kebutuhan</label><select id="p-jenis">' + Object.keys(K.pg).map(function (k) { return '<option value="' + k + '"' + (p.jenis === k ? " selected" : "") + ">" + esc(K.pg[k].label) + "</option>"; }).join("") + "</select></div>" +
-    '<div><label class="f" for="p-mode">Jenis target</label><select id="p-mode"><option value="saran"' + (p.mode === "saran" ? " selected" : "") + '>Saran dari data CPNS 2024</option><option value="pg"' + (p.mode === "pg" ? " selected" : "") + '>Ambang batas saja</option><option value="custom"' + (p.mode === "custom" ? " selected" : "") + ">Angka sendiri</option></select></div>" +
-    '<div><label class="f" for="p-custom">Target total sendiri (311–550)</label><input type="number" id="p-custom" min="311" max="550" step="1" inputmode="numeric" value="' + esc(p.custom) + '" placeholder="misal 420"></div>' +
-    '<div><label class="check"><input type="checkbox" id="p-tn"' + (p.tunanetra ? " checked" : "") + "><span>Peserta tunanetra (waktu tryout " + K.skd.menitTunanetra + " menit)</span></label></div></div>" +
+    '<div><label class="f" for="p-custom">Target total SKD (311–550)</label><input type="number" id="p-custom" min="311" max="550" step="1" inputmode="numeric" value="' + awal + '" aria-describedby="p-custom-ket"><div class="small muted" id="p-custom-ket">' + esc(KET_TARGET) + "</div></div>" +
+    '<div id="p-tn-wrap"' + (p.jenis === "disabilitas" ? "" : " hidden") + '><label class="check"><input type="checkbox" id="p-tn"' + (p.tunanetra ? " checked" : "") + "><span>Pelamar disabilitas sensorik netra (waktu tryout " + K.skd.menitTunanetra + ' menit)</span></label><div class="small muted">Sesuai KepmenPANRB 674/2026. Catatan: soal gambar di aplikasi ini belum bisa dibaca pembaca layar.</div></div></div>' +
+    '<p class="note" id="p-pg" style="margin-top:14px"><b>Ambang batas (passing grade) SKD 2026, ' + esc((K.pg[p.jenis] || K.pg.umum).label) + ":</b> " + esc(pgTeks(p.jenis)) + "</p>" +
     '<div class="btns" style="margin-top:16px"><button class="btn red" type="submit">Simpan target</button>' + (S.profil ? '<button class="btn ghost" type="button" data-act="go" data-h="beranda">Batal</button>' : "") + "</div></form>";
 }
 var editProfil = false;
@@ -232,12 +277,12 @@ function hariKeSKD() { var d = K.skd.mulai.split("-"), a = new Date(+d[0], +d[1]
 function saranJarakTO() {             // jarak antarpaket disesuaikan dengan sisa hari dan paket yang belum dikerjakan
   var sudah = {}; S.sesi.forEach(function (x) { if (x.mode === "to") sudah[x.paket] = 1; });
   var sisa = PAKET_TO.filter(function (p) { return !sudah[p]; }).length, hari = hariKeSKD();
-  var ulang = "Jangan mengulang paket yang sama untuk mengukur kemajuan, karena nilai paket ulangan naik akibat soalnya sudah teringat.";
-  if (!sisa) return "Semua paket sudah dikerjakan. " + ulang;
-  if (hari <= 2) return "Jelang hari tes, utamakan istirahat dan ulasan soal yang salah. " + ulang;
+  var ulang = "";                                         // v1.7: paket tidak bisa diulang lagi, jadi peringatan mengulang tidak perlu
+  if (!sisa) return "Semua paket sudah dikerjakan. Pakai sisa waktu untuk mengulang soal yang salah dan latihan di sub-materi prioritas.";
+  if (hari <= 2) return "Jelang hari tes, utamakan istirahat dan ulasan soal yang salah.";
   var jarak = Math.floor((hari - 2) / sisa);
-  if (jarak < 2) return "Sisa " + sisa + " paket dan " + hari + " hari menuju SKD. Waktunya tidak cukup untuk semua paket dengan jeda yang wajar; pilih beberapa paket dan pakai hari di antaranya untuk membahas kesalahan. " + ulang;
-  return "Sisa " + sisa + " paket dan " + hari + " hari menuju SKD: kerjakan satu paket kira-kira tiap " + jarak + " hari, pakai hari di antaranya untuk membahas kesalahan, dan sisakan dua hari terakhir untuk istirahat. " + ulang;
+  if (jarak < 2) return "Sisa " + sisa + " paket dan " + hari + " hari menuju SKD. Waktunya tidak cukup untuk semua paket dengan jeda yang wajar; pilih beberapa paket dan pakai hari di antaranya untuk membahas kesalahan.";
+  return "Sisa " + sisa + " paket dan " + hari + " hari menuju SKD: kerjakan satu paket kira-kira tiap " + jarak + " hari, pakai hari di antaranya untuk membahas kesalahan, dan sisakan dua hari terakhir untuk istirahat.";
 }
 function vBeranda() {
   if (!S.profil || editProfil) return '<h1>Latihan SKD CPNS 2026</h1><p class="muted" style="max-width:62ch">Latihan per sub-materi, tryout, dan laporan progres sesuai kisi-kisi KepmenPANRB 674/2026. Gratis, tanpa akun.</p>' + profilForm();
@@ -246,10 +291,14 @@ function vBeranda() {
   var tl = function (x) { return x == null ? "—" : x; };
   var h = '<div class="qhead" style="margin-bottom:4px"><span>' + (p.nama ? "Halo, " + esc(p.nama) + " · " : "") + (hari > 0 ? "SKD mulai " + hari + " hari lagi (jadwal 2–21 Feb 2027)" : "Jadwal SKD: 2–21 Feb 2027") + "</span>" + chip("Bank soal lengkap · " + VERSI, "new") + "</div>";
   h += "<h1>Targetmu: " + t.total + ' <span class="muted" style="font-size:.5em;font-weight:600">dari 550</span></h1>';
+  h += '<p class="note red"><b>Wajib lolos ambang batas (passing grade) ' + esc((K.pg[p.jenis] || K.pg.umum).label) + ":</b> " + esc(pgTeks(p.jenis)) + " Targetmu di atas ambang batas karena yang ikut SKB hanya peserta dengan nilai SKD tertinggi (3 × jumlah kursi).</p>";
+  var cu = Math.round(+p.custom);
+  if (p.mode !== "custom" && cu >= 311 && cu <= 550 && cu !== t.total)          // v1.6: sebelumnya angka sendiri tersimpan tetapi diabaikan bila jenis target tidak diubah
+    h += '<p class="note">Kamu pernah mengisi target sendiri <b>' + cu + "</b>, tetapi yang dipakai " + t.total + " karena jenis target masih “" + (p.mode === "pg" ? "Ambang batas saja" : "Saran dari data CPNS 2024") + '”. <button class="btn ghost" data-act="pakai-custom">Pakai ' + cu + "</button></p>";
   h += '<div class="card"><div class="scale"><svg id="scale" role="img" aria-label="Skala nilai SKD dengan ambang batas, zona masuk SKB 2024, target, dan skor tryout terakhir"></svg></div>' +
     '<div class="legend"><span><i style="background:var(--ljk)"></i>Target</span><span><i style="background:var(--shade);border:1px dashed var(--mute)"></i>Zona ambang masuk SKB 2024 (garis tengah = median)</span><span><i style="background:var(--ink)"></i>Tryout terakhir</span></div>' +
     '<div class="g3" style="margin-top:16px">' + ["TWK", "TIU", "TKP"].map(function (k) { var g = pgOf(p.jenis).perTes; return '<div><div class="muted small">' + k + " · maks " + K.skd.maks[k] + '</div><div class="big">' + tl(t[k]) + '</div><div class="small muted">ambang ' + (g ? g[k] : (k === "TIU" ? "≥" + pgOf(p.jenis).tiuMin : "total " + pgOf(p.jenis).total)) + (last ? " · terakhir " + last.skor[k] : "") + "</div></div>"; }).join("") + "</div>" +
-    '<p class="note" style="margin-top:14px">' + (p.mode === "saran" ? esc(alasanSaran(p.formasi)) : p.mode === "pg" ? "Target = ambang batas. Lolos ambang batas belum berarti masuk SKB: yang ikut SKB hanya 3 × jumlah kursi dengan SKD tertinggi." : "Target angka sendiri, dibagi ke tiap tes mengikuti proporsi nilai pemenang CPNS 2024.") +
+    '<p class="note" style="margin-top:14px">' + (p.mode === "saran" ? esc(alasanSaran(p.formasi)) : p.mode === "pg" ? "Target = ambang batas. Lolos ambang batas belum berarti masuk SKB: yang ikut SKB hanya 3 × jumlah kursi dengan SKD tertinggi." : "Target dibagi ke tiap tes mengikuti pola nilai pemenang CPNS 2024. Target TKP paling tinggi " + TKP_TARGET_MAKS + " (rata-rata 4,4 per soal); kelebihannya dipindah ke TWK dan TIU.") +
     ' <button class="btn ghost" data-act="edit-profil">Ubah target</button></p></div>';
 
   var next = [];
@@ -261,14 +310,14 @@ function vBeranda() {
   if (!S.hist || !Object.keys(S.hist).length) { next.push(["Baca ringkasan <b>penalaran induktif</b>, materi baru SKD 2026", "materi", "penalaran_induktif"]); next.push(["Coba <b>latihan kilat</b>: 10 soal deret atau hitung cepat, 50 detik per soal", "go", "kilat"]); }
   h += '<div class="sec"><h2>Langkah berikutnya</h2><ul class="subs">' + next.map(function (n) { return '<li><span>' + n[0] + '</span><span class="act"><button class="btn alt" data-act="' + n[1] + '" data-h="' + n[2] + '" data-sub="' + n[2] + '">Buka</button></span></li>'; }).join("") + "</ul></div>";
 
-  h += '<div class="sec g2 top-al"><div class="card"><h3>Isi bank soal versi ini</h3>' + bankRingkas() + '</div><div class="card"><h3>Acuan formasi</h3>' + acuanHTML(p.formasi) + "</div></div>";
+  h += '<div class="sec g2 top-al"><div class="card"><h3>Isi bank soal versi ini</h3>' + bankRingkas() + '</div><div class="card"><h3>Data pembanding CPNS 2024</h3>' + acuanHTML(p.formasi) + "</div></div>";
   return h;
 }
 function bankRingkas() {
   var tulis = B.items.length, gen = ORDER.filter(function (s) { return GEN[s]; }).length,
     tulisTO = B.items.filter(function (it) { return /^to\d$/.test(it.pool); }).length;
   return "<p>Semua " + ORDER.length + " sub-materi sudah punya soal latihan dan ringkasan materi.</p><ul><li>" + tulis + " soal tulisan tangan untuk TWK, TKP, dan penalaran induktif (termasuk " + tulisTO + " soal tryout yang tidak muncul di latihan).</li><li>" + gen + " sub-materi TIU dibuat otomatis dan tidak habis; setiap jawabannya dicek program terpisah.</li></ul>" +
-    '<p class="muted small">' + PAKET_TO.length + ' paket tryout siap dikerjakan, masing-masing 110 soal. Paket 4–6 memakai lebih banyak tipe soal tambahan (versi 1.2 dan 1.4).</p>';
+    '<p class="muted small">' + PAKET_TO.length + ' paket tryout siap dikerjakan, masing-masing 110 soal. Semua paket memuat format kisi-kisi 2026 (matriks operasi antar-kolom, kotak kosong berpindah, perbandingan kuantitatif tiga data).</p>';
 }
 function bankRingkasLama() {
   var ada = ORDER.filter(function (s) { return GEN[s] || bankCount(s, "latihan"); });
@@ -299,15 +348,56 @@ function statusSub(sub) {
   var a = avg(st.rec), gap = need - a;
   return { k: gap <= 0 ? "ok" : gap <= .1 ? "" : "warn", t: gap <= 0 ? "Sesuai target" : gap <= .1 ? "Mendekati target" : "Prioritas", gap: gap, a: a };
 }
-function prioritas() {
-  var out = [];
+function bawahPG(tes, ses) {                              // apakah tes ini di bawah ambang batas pada tryout ses
+  if (!ses) return false; var g = pgOf(ses.jenis);
+  if (g.perTes) return ses.skor[tes] < g.perTes[tes];
+  return tes === "TIU" && !!g.tiuMin && ses.skor.TIU < g.tiuMin;
+}
+function capaianTeks(sub) {                               // v1.7: capaian ditulis bersama jumlah datanya, bukan persen tunggal
+  var st = S.stat[sub], a = avg(st.rec), n = st.rec.length, need = needOf(SUBS[sub].tes);
+  if (SUBS[sub].tes === "TKP") return "rata-rata " + (a * 5).toFixed(1).replace(".", ",") + " per soal dari " + n + " jawaban terakhir, butuh sekitar " + (need * 5).toFixed(1).replace(".", ",");
+  return "benar " + Math.round(a * 100) + "% dari " + n + " jawaban terakhir, butuh sekitar " + Math.round(need * 100) + "%";
+}
+function urutanBelajar() {                                // v1.7: tes di bawah ambang batas didahulukan, lalu selisih poin terhadap target
+  var last = lastTO(), out = [];
   ORDER.forEach(function (s) {
     if (!(GEN[s] || bankCount(s, "latihan"))) return;
-    var st = statusSub(s);
-    if (st.gap != null && st.gap > 0) out.push({ sub: s, skor: st.gap, alasan: "akurasi " + Math.round(st.a * 100) + "%, perlu sekitar " + Math.round(needOf(SUBS[s].tes) * 100) + "% untuk targetmu" });
-    else if (st.gap == null) out.push({ sub: s, skor: -1, alasan: S.stat[s] ? "kerjakan minimal 10 soal supaya kelihatan polanya" : "belum pernah dicoba" });
+    var st = statusSub(s), tes = SUBS[s].tes, b = bawahPG(tes, last), k = K.komposisiTO[s] || 0, r = S.stat[s] ? S.stat[s].rec : [];
+    if (st.gap != null) { if (st.gap > 0) out.push({ sub: s, poin: st.gap * k * 5, bawah: b, st: st }); }
+    else if (r.length >= 3) {                              // data 3–9 jawaban: perkiraan sementara, bobotnya dikecilkan sesuai jumlah data
+      var a = avg(r), g = needOf(tes) - a;
+      out.push(g > 0 ? { sub: s, poin: g * k * 5 * r.length / 10, bawah: b, st: { gap: g, a: a, sementara: true } } : { sub: s, poin: -1, bawah: b, st: st });
+    } else out.push({ sub: s, poin: -1, bawah: b, st: st });
   });
-  return out.sort(function (a, b) { return b.skor - a.skor; });
+  out.sort(function (a, b) { return (b.bawah - a.bawah) || (b.poin - a.poin); });
+  var depan = [], sudah = {};                              // bila beberapa tes di bawah ambang batas, ambil dulu satu sub-materi terberat dari tiap tes itu
+  out.forEach(function (x) { var t = SUBS[x.sub].tes; if (x.bawah && !sudah[t]) { sudah[t] = 1; depan.push(x); } });
+  return depan.concat(out.filter(function (x) { return depan.indexOf(x) < 0; }));
+}
+function gabungKata(a) { return a.length < 2 ? a.join("") : a.length === 2 ? a.join(" dan ") : a.slice(0, -1).join(", ") + ", dan " + a[a.length - 1]; }
+function prioritas() {
+  return urutanBelajar().map(function (x) {
+    var tes = SUBS[x.sub].tes;
+    return { sub: x.sub, skor: x.poin, bawah: x.bawah, alasan: x.st.gap != null ? capaianTeks(x.sub) + (x.st.sementara ? " (data masih sedikit)" : "") + (x.bawah ? "; " + tes + " di tryout terakhir masih di bawah ambang batas" : "") : (S.stat[x.sub] ? "kerjakan minimal 10 soal supaya kelihatan polanya" : "belum pernah dicoba") + (x.bawah ? "; " + tes + " di tryout terakhir masih di bawah ambang batas" : "") };
+  });
+}
+function rencanaHTML(s) {                                 // v1.7: rencana belajar sampai tryout berikutnya
+  var urut = urutanBelajar(), top = urut.filter(function (x) { return x.poin > 0 || x.bawah; }).slice(0, 3), salah = {}, di = {};
+  soalSalah(s).forEach(function (it) { salah[it.sub] = (salah[it.sub] || 0) + 1; });
+  s.det.forEach(function (d) { var it = getItem(d.id); if (!it) return; var o = di[it.sub] || (di[it.sub] = { n: 0, s: 0 }); o.n++; o.s += d.s; });
+  var aman = ORDER.filter(function (k) { var st = statusSub(k); return st.gap != null && st.gap <= 0; }), kurang = urut.filter(function (x) { return x.poin < 0 && !x.bawah; }).length;
+  var pgGagal = ["TWK", "TIU", "TKP"].filter(function (t) { return bawahPG(t, s); });
+  var h = '<div class="sec card rencana"><h2 style="margin-top:0">Rencana belajar sampai tryout berikutnya</h2>' +
+    '<p class="small muted">Disusun dari tryout ini dan hasil latihanmu (hanya percobaan pertama). ' + (pgGagal.length ? "<b>" + gabungKata(pgGagal) + " masih di bawah ambang batas</b>, jadi sub-materinya didahulukan. " : "") + "Urutan berikutnya menurut selisih poin terhadap target per tes.</p>";
+  if (top.length) h += '<ol class="plan">' + top.map(function (x) {
+    var k = x.sub, o = di[k], tes = SUBS[k].tes, ini = o ? (tes === "TKP" ? "skor " + o.s + " dari " + o.n * 5 : o.s / 5 + " dari " + o.n + " benar") : "tidak ada di tryout ini";
+    return '<li><div><b>' + esc(SUBS[k].nama) + '</b> <span class="muted small">' + tes + "</span>" + (x.bawah ? " " + chip("ambang batas", "warn") : "") + '<div class="small">Tryout ini: ' + ini + " · " + (x.st.gap != null ? "gabungan: " + capaianTeks(k) + (x.st.a != null && S.stat[k].rec.length < 15 ? " (data masih sedikit)" : "") + " · selisih sekitar " + Math.round(x.poin) + " poin" : "data latihan belum cukup, kerjakan minimal 10 soal") + "</div></div>" +
+      '<div class="btns">' + (M[k] ? '<button class="btn ghost" data-act="materi" data-sub="' + k + '">Materi</button>' : "") + '<button class="btn alt" data-act="latih" data-sub="' + k + '">Latihan</button>' + (salah[k] ? '<button class="btn red" data-act="to-ulang" data-id="' + s.id + '" data-sub="' + k + '">Ulangi ' + salah[k] + " yang salah</button>" : "") + "</div></li>";
+  }).join("") + "</ol>";
+  else h += "<p>Semua sub-materi yang datanya cukup sudah sesuai target. Pertahankan dengan latihan campuran dan tryout berikutnya.</p>";
+  if (aman.length) h += '<p class="small"><b>Sudah sesuai target:</b> ' + aman.map(function (k) { return esc(SUBS[k].nama); }).join(", ") + ".</p>";
+  if (kurang) h += '<p class="small muted">' + kurang + " sub-materi belum punya cukup data (minimal 10 jawaban). Latihan di sub-materi itu membuat rencana ini lebih tepat.</p>";
+  return h + '<p class="small"><b>Tryout berikutnya:</b> ' + esc(saranJarakTO()) + "</p></div>";
 }
 
 /* ---------- LATIHAN per sub-materi ---------- */
@@ -317,12 +407,15 @@ function pickLatihan(sub, n) {
   dueList(sub).slice(0, Math.ceil(n / 2)).forEach(function (id) { var it = getItem(id); if (it) { out.push({ it: it, rev: true }); used[id] = 1; } });
   var need = n - out.length, fresh = [];
   if (GEN[sub]) {
-    var T = toGen(), s = S.seeds[sub] || 1, v2 = GEN[sub].v2, s2 = S.seeds[sub + "_v2"] || 1;   // v2: ruang seed tipe soal tambahan (v1.2); separuh soal baru diambil dari sana
-    while (fresh.length < need && s < 999999 && s2 < 999999) {
-      var baru = !!v2 && fresh.length % 2 === 1, it = genItem(sub, baru ? v2 + s2 : s); if (baru) s2++; else s++;
+    // ruang seed: lama, v2 (tipe tambahan v1.2/v1.4/v1.5), v3 (tiga data; sejak v1.6 menunjuk ke ruang berpengecoh seimbang); soal baru diambil bergiliran dari tiap ruang
+    var T = toGen(), ruang = GEN[sub].v4 ? [["_v4", GEN[sub].v4]]   // soal gambar: hanya versi berpengecoh seimbang (v1.6)
+      : [["", 0], ["_v2", GEN[sub].v2], ["_v3", GEN[sub].v3]].filter(function (x, i) { return i === 0 || x[1]; });
+    var sd = ruang.map(function (x) { return S.seeds[sub + x[0]] || 1; }), coba = 0;
+    while (fresh.length < need && coba++ < 20000) {
+      var k = fresh.length % ruang.length, it = genItem(sub, ruang[k][1] + sd[k]); sd[k]++;
       if (it && !S.hist[it.id] && !T.reserved[it.id] && !used[it.id]) { fresh.push(it); used[it.id] = 1; }
     }
-    S.seeds[sub] = s; if (v2) S.seeds[sub + "_v2"] = s2;
+    ruang.forEach(function (x, k) { S.seeds[sub + x[0]] = sd[k]; });
   } else {
     var pool = B.items.filter(function (x) { return x.sub === sub && x.pool === "latihan" && !used[x.id]; });
     fresh = shuffle(pool.filter(function (x) { return !S.hist[x.id]; })).slice(0, need);
@@ -369,7 +462,7 @@ function vLatihan() {
     h += '<div class="sec"><h2>' + tes + '</h2><ul class="subs">' + K.subMateri[tes].map(function (s) {
       var n = GEN[s.id] ? "∞" : bankCount(s.id, "latihan"), st = S.stat[s.id], stt = statusSub(s.id), dq = dueList(s.id).length;
       var meta = (s.kelompok ? s.kelompok + " · " : "") + (n === "∞" ? "soal dibuat otomatis" : n ? n + " soal" : "soal sedang disusun") + (st ? " · " + st.n + " jawaban · akurasi " + Math.round(avg(st.rec) * 100) + "%" : "") + (dq ? " · " + dq + " perlu diulas" : "");
-      return "<li><div><b>" + esc(s.nama) + "</b> " + (s.baru ? chip("baru 2026", "new") + " " : "") + (st ? chip(stt.t, stt.k) : "") + '<div class="meta">' + esc(meta) + '</div></div><div class="act">' + (M[s.id] ? '<button class="btn ghost" data-act="materi" data-sub="' + s.id + '">Materi</button>' : "") + '<button class="btn alt" data-act="latih" data-sub="' + s.id + '"' + (n ? "" : " disabled") + ">Latihan</button></div></li>";
+      return "<li><div><b>" + esc(s.nama) + "</b> " + chipSub(s) + (st ? chip(stt.t, stt.k) : "") + '<div class="meta">' + esc(meta) + '</div></div><div class="act">' + (M[s.id] ? '<button class="btn ghost" data-act="materi" data-sub="' + s.id + '">Materi</button>' : "") + '<button class="btn alt" data-act="latih" data-sub="' + s.id + '"' + (n ? "" : " disabled") + ">Latihan</button></div></li>";
     }).join("") + "</ul></div>";
   });
   return h;
@@ -401,7 +494,7 @@ function diagItems() {
   var T = toGen(), out = [];
   ORDER.forEach(function (sub) {
     var n = DIAG_PLAN[SUBS[sub].tes], got = [];
-    if (GEN[sub]) { var key = "diag_" + sub, s0 = S.seeds[key] || 1; while (got.length < n && s0 < 200000) { var it = genItem(sub, BASE.diag + s0); s0++; if (it && !T.reserved[it.id] && !S.hist[it.id]) got.push(it); } S.seeds[key] = s0; }
+    if (GEN[sub]) { var key = "diag_" + sub, s0 = S.seeds[key] || 1; while (got.length < n && s0 < 200000) { var it = genItem(sub, (GEN[sub].v4 || 0) + BASE.diag + s0); s0++; if (it && !T.reserved[it.id] && !S.hist[it.id]) got.push(it); } S.seeds[key] = s0; }
     else { var pool = B.items.filter(function (x) { return x.sub === sub && x.pool === "latihan" && !S.hist[x.id]; }); if (pool.length < n) pool = B.items.filter(function (x) { return x.sub === sub && x.pool === "latihan"; }); got = shuffle(pool.slice()).slice(0, n); }
     out = out.concat(got);
   });
@@ -409,13 +502,14 @@ function diagItems() {
 }
 function menitUntuk(n, tn) { return Math.max(1, Math.round(n * (tn ? K.skd.menitTunanetra : K.skd.menit) / K.skd.soal.total)); }
 function startTO(p) {
+  if (/^to\d$/.test(p) && resmiPaket(p)) { toast("Tryout " + p.slice(2) + " sudah dikerjakan. Baca pembahasannya dan ulangi soal yang salah."); return; }
   var tn = !!(S.profil && S.profil.tunanetra), items = p === "demo" ? toGen().demo.deret_angka : p === "diag" ? diagItems() : paket(p).items;
   var menit = p === "demo" ? 9 : p === "diag" ? menitUntuk(items.length, tn) : (tn ? K.skd.menitTunanetra : K.skd.menit);
   items.forEach(function (it) { if (it.seed) S.gen[it.id] = [it.sub, it.seed]; });
-  S.run = { p: p, ids: items.map(function (it) { return it.id; }), pilih: {}, ragu: {}, t: {}, cur: 0, mulai: now(), akhir: now() + menit * 60000, menit: menit, enter: now() };
+  S.run = { p: p, ids: items.map(function (it) { return it.id; }), pilih: {}, ragu: {}, sel: null, t: {}, cur: 0, mulai: now(), akhir: now() + menit * 60000, menit: menit, enter: now() };
   save(); if (location.hash !== "#tryout") location.hash = "#tryout"; else render(true);
 }
-function toGoto(i) { var R = S.run; R.t[R.cur] = (R.t[R.cur] || 0) + (now() - R.enter); R.enter = now(); R.cur = clamp(i, 0, R.ids.length - 1); save(); render(); window.scrollTo(0, 0); }
+function toGoto(i) { var R = S.run; R.sel = null; R.t[R.cur] = (R.t[R.cur] || 0) + (now() - R.enter); R.enter = now(); R.cur = clamp(i, 0, R.ids.length - 1); save(); render(); window.scrollTo(0, 0); }
 function finishTO(batal) {
   var R = S.run; if (!R) return;
   if (batal) { S.run = null; save(); closeModal(); route(); return; }
@@ -426,48 +520,52 @@ function finishTO(batal) {
   var ses = { id: "s" + now(), mode: R.p === "demo" ? "demo" : R.p === "diag" ? "diag" : "to", paket: R.p, mulai: R.mulai, selesai: now(), n: items.length, skor: sk, det: det, jenis: S.profil ? S.profil.jenis : "umum", target: target().total };
   S.sesi.push(ses); S.run = null; RUNITEMS = null; trimSesi(); save(); closeModal(); hasilId = ses.id; location.hash = "#hasil";
 }
-function askFinish() {
-  var R = S.run, n = R.ids.length, ans = Object.keys(R.pilih).length, ragu = Object.keys(R.ragu).filter(function (k) { return R.ragu[k]; }).length;
-  dialog("Selesaikan tryout?", "<p>Terjawab " + ans + " dari " + n + " soal" + (ragu ? ", " + ragu + " ditandai ragu-ragu" : "") + ".</p>" + (ans < n ? '<p class="note red">Soal kosong bernilai 0. Di SKD tidak ada pengurangan nilai, jadi sebaiknya semua soal diisi.</p>' : ""),
-    [{ label: "Batalkan tanpa nilai", cls: "ghost", fn: function () { finishTO(true); } }, { label: "Kembali mengerjakan" }, { label: "Selesai dan nilai", cls: "red", fn: function () { finishTO(false); } }]);
+function askFinish() {                                   // v1.7: seperti CAT BKN, Selesai Ujian baru aktif setelah semua soal dijawab
+  var R = S.run, n = R.ids.length, ans = Object.keys(R.pilih).length;
+  if (ans < n) { toast("Selesai Ujian aktif setelah semua soal dijawab. Masih " + (n - ans) + " soal belum dijawab."); return; }
+  dialog("Selesai ujian?", "<p>Semua " + n + " soal sudah dijawab. Setelah selesai, jawaban tidak bisa diubah lagi.</p>",
+    [{ label: "Tidak (saya ingin melanjutkan menjawab soal)" }, { label: "Ya (saya sudah selesai menjawab soal)", cls: "red", fn: function () { finishTO(false); } }]);
 }
 function vTryout() {
   if (S.run) return toSoal();
-  var h = '<h1>Tryout SKD</h1><p class="muted" style="max-width:66ch">Format sama dengan SKD 2026: ' + K.skd.soal.total + " soal (TWK " + K.skd.soal.TWK + ", TIU " + K.skd.soal.TIU + ", TKP " + K.skd.soal.TKP + "), " + K.skd.menit + " menit (" + K.skd.menitTunanetra + " menit untuk peserta tunanetra), dinilai dengan aturan resmi. Setiap paket memakai soal yang berbeda dan tidak dipakai di menu Latihan.</p>";
-  h += '<p class="small muted" style="max-width:70ch">Saran: ' + esc(saranJarakTO()) + ' Paket 4–6 memuat tipe soal tambahan versi 1.2 dan 1.4.</p>';
+  var h = '<h1>Tryout SKD</h1><p class="muted" style="max-width:66ch">Format sama dengan SKD 2026: ' + K.skd.soal.total + " soal (TWK " + K.skd.soal.TWK + ", TIU " + K.skd.soal.TIU + ", TKP " + K.skd.soal.TKP + "), " + K.skd.menit + " menit (" + K.skd.menitTunanetra + " menit untuk pelamar disabilitas sensorik netra), dinilai dengan aturan resmi. Setiap paket memakai soal yang berbeda dan tidak dipakai di menu Latihan.</p><p class='note' style='max-width:66ch'>Seperti SKD sungguhan, <b>setiap paket hanya dinilai sekali</b>. Layar ujiannya mengikuti CAT BKN. Setelah selesai, pelajari pembahasannya dan ulangi soal yang salah.</p>";
+  h += '<p class="small muted" style="max-width:70ch">Saran: ' + esc(saranJarakTO()) + ' Semua paket memuat format kisi-kisi 2026: matriks operasi antar-kolom, kotak kosong yang berpindah, dan perbandingan kuantitatif tiga data. Paket 4–6 juga memuat tipe tambahan versi 1.2 dan 1.4.</p>';
   h += '<div class="g3">' + PAKET_TO.map(function (p, k) {
-    var pk = paket(p), tries = S.sesi.filter(function (s) { return s.mode === "to" && s.paket === p; }).length;
+    var pk = paket(p), rs = resmiPaket(p), nSalah = rs ? soalSalah(rs).length : 0;
     return '<div class="card"><h3>Tryout ' + (k + 1) + " " + (pk.siap ? chip("siap", "ok") : chip("sedang disusun", "warn")) + "</h3>" + ["TWK", "TIU", "TKP"].map(function (t) { return '<div class="meter"><span class="small">' + t + '</span><div class="bar' + (pk.ada[t] === K.skd.soal[t] ? " ok" : "") + '"><span style="width:' + pct(pk.ada[t], K.skd.soal[t]) + '%"></span></div><span class="small n">' + pk.ada[t] + "/" + K.skd.soal[t] + "</span></div>"; }).join("") +
-      '<div class="btns" style="margin-top:12px"><button class="btn red" data-act="to-mulai" data-p="' + p + '"' + (pk.siap ? "" : " disabled") + ">Mulai</button>" + (tries ? '<span class="small muted">sudah ' + tries + " kali</span>" : "") + "</div></div>";
+      (rs ? '<p class="small" style="margin:12px 0 0">Dikerjakan ' + tgl(rs.selesai) + " · nilai <b>" + rs.skor.total + '</b></p><div class="btns" style="margin-top:8px"><button class="btn alt" data-act="hasil" data-id="' + rs.id + '">Pembahasan</button>' + (nSalah ? '<button class="btn red" data-act="to-ulang" data-id="' + rs.id + '">Ulangi ' + nSalah + " yang salah</button>" : "") + "</div></div>"
+        : '<div class="btns" style="margin-top:12px"><button class="btn red" data-act="to-mulai" data-p="' + p + '"' + (pk.siap ? "" : " disabled") + ">Mulai</button></div></div>");
   }).join("") + "</div>";
   var nd = ORDER.reduce(function (x, k) { return x + DIAG_PLAN[SUBS[k].tes]; }, 0), md = menitUntuk(nd, S.profil && S.profil.tunanetra);
   h = h.replace('<div class="g3">', '<div class="card" style="margin-bottom:18px"><h3>Diagnostik singkat ' + chip("mulai dari sini", "new") + '</h3><p>' + nd + " soal dalam " + md + " menit: 2 soal untuk setiap sub-materi TWK dan TKP, 1 soal untuk setiap sub-materi TIU. Hasilnya memetakan sub-materi yang perlu didahulukan. Soalnya diambil dari bank latihan yang belum pernah kamu kerjakan, jadi tidak mengurangi soal tryout.</p><button class=\"btn red\" data-act=\"to-mulai\" data-p=\"diag\">Mulai diagnostik</button></div><div class=\"g3\">");
-  h += '<div class="card sec"><h3>Demo singkat</h3><p>10 soal deret angka dalam 9 menit untuk mengenal alur tryout: kisi nomor, tanda ragu-ragu, waktu berjalan, penilaian, dan pembahasan.</p><button class="btn alt" data-act="to-mulai" data-p="demo">Mulai demo 10 soal</button></div>';
+  h += '<div class="card sec"><h3>Demo singkat</h3><p>10 soal deret angka dalam 9 menit untuk mencoba layar ujian seperti CAT BKN: Simpan dan Lanjutkan, Lewatkan soal ini, kotak nomor merah/hijau, waktu berjalan, penilaian, dan pembahasan. Boleh diulang.</p><button class="btn alt" data-act="to-mulai" data-p="demo">Mulai demo 10 soal</button></div>';
   var hist = S.sesi.filter(function (s) { return s.mode === "to" || s.mode === "demo" || s.mode === "diag"; }).slice().reverse();
   if (hist.length) h += '<div class="sec"><h2>Riwayat</h2><table class="stack"><thead><tr><th>Tanggal</th><th>Paket</th><th class="n">TWK</th><th class="n">TIU</th><th class="n">TKP</th><th class="n">Total</th><th>Status</th><th></th></tr></thead><tbody>' + hist.map(function (s) {
-    var l = s.mode === "to" ? lulusPG(s.skor, s.jenis) : { t: s.mode === "diag" ? "pemetaan" : "demo" };
+    var l = s.mode === "to" ? (ulanganTO(s) ? { t: "ulangan, tidak dihitung" } : lulusPG(s.skor, s.jenis)) : { t: s.mode === "diag" ? "pemetaan" : "demo" };
     return "<tr><td>" + tgl(s.selesai) + "</td><td>" + (s.mode === "demo" ? "Demo deret" : s.mode === "diag" ? "Diagnostik (" + s.n + " soal)" : "Tryout " + s.paket.slice(2)) + '</td><td class="n">' + s.skor.TWK + '</td><td class="n">' + s.skor.TIU + '</td><td class="n">' + s.skor.TKP + '</td><td class="n"><b>' + s.skor.total + "</b></td><td>" + esc(l.t) + '</td><td><button class="btn ghost" data-act="hasil" data-id="' + s.id + '">Pembahasan</button></td></tr>';
   }).join("") + "</tbody></table></div>";
   return h;
 }
-function toSoal() {
+function toSoal() {                                      // v1.7: tata letak dan alur mengikuti CAT BKN (Simpan dan Lanjutkan, Lewatkan, kotak merah/hijau)
   var R = S.run, items = runItems(), i = R.cur, it = items[i];
   if (!it) return '<p>Soal tryout tidak ditemukan. <button class="btn" data-act="to-batal">Batalkan tryout</button></p>';
-  var grp = { TWK: [], TIU: [], TKP: [] }; items.forEach(function (x, k) { grp[x.tes].push(k); });
-  var nums = ["TWK", "TIU", "TKP"].filter(function (t) { return grp[t].length; }).map(function (t) {
-    return '<div class="numgrp">' + t + '</div><div class="nums">' + grp[t].map(function (k) { return '<button data-act="to-go" data-i="' + k + '" class="' + (R.ragu[k] ? "ragu" : R.pilih[k] != null ? "done" : "") + (k === i ? " cur" : "") + '" aria-label="Soal ' + (k + 1) + '">' + (k + 1) + "</button>"; }).join("") + "</div>";
-  }).join("");
-  return '<div class="to-layout"><div class="card"><div class="qhead"><span><b>Soal ' + (i + 1) + "</b> · " + it.tes + " · " + esc(SUBS[it.sub].nama) + " " + chipBaru(it) + '</span><label class="check" style="padding:0;min-height:0"><input type="checkbox" data-act="to-ragu"' + (R.ragu[i] ? " checked" : "") + "><span>Ragu-ragu</span></label></div>" +
-    stemHTML(it) + optsHTML(it, { pilih: R.pilih[i] == null ? null : R.pilih[i], reveal: false, act: "to-pilih" }) +
-    '<div class="qnav"><button class="btn alt" data-act="to-go" data-i="' + (i - 1) + '"' + (i ? "" : " disabled") + '>Sebelumnya</button><button class="btn" data-act="to-go" data-i="' + (i + 1) + '"' + (i + 1 < items.length ? "" : " disabled") + ">Berikutnya</button></div></div>" +
-    '<aside class="side card"><h3>Nomor soal</h3>' + nums + '<p class="small muted" style="margin-top:10px">Hitam = terjawab · kuning = ragu-ragu · kosong = belum. Pintasan: A–E memilih, ← → pindah soal.</p><button class="btn red" style="width:100%" data-act="to-selesai">Selesai</button></aside></div>';
+  var n = items.length, ans = Object.keys(R.pilih).length, simpan = R.pilih[i] == null ? null : R.pilih[i], sel = R.sel != null ? R.sel : simpan;
+  var nums = '<div class="nums cat">' + items.map(function (x, k) { var p = R.pilih[k]; return '<button data-act="to-go" data-i="' + k + '" class="' + (p != null ? "cat-y" : "cat-n") + (k === i ? " cur" : "") + '" aria-label="Soal ' + (k + 1) + (p != null ? ", dijawab " + LET[p] : ", belum dijawab") + '">' + (k + 1) + (p != null ? '<span class="hj">' + LET[p] + "</span>" : "") + "</button>"; }).join("") + "</div>";
+  var info = '<div class="catinfo"><div><span>Jumlah soal</span><b>' + n + '</b></div><div><span>Sudah dijawab</span><b>' + ans + '</b></div><div><span>Belum dijawab</span><b>' + (n - ans) + "</b></div></div>";
+  return '<div class="to-layout"><div class="card"><div class="qhead"><span><b>Soal nomor ' + (i + 1) + "</b> · " + it.tes + " · " + esc(SUBS[it.sub].nama) + " " + chipBaru(it) + "</span>" + (simpan != null ? chip("tersimpan: " + LET[simpan], "ok") : "") + "</div>" +
+    stemHTML(it) + optsHTML(it, { pilih: sel, reveal: false, act: "to-pilih" }) +
+    (R.sel != null && R.sel !== simpan ? '<p class="note">Pilihan ' + LET[R.sel] + " belum tersimpan. Tekan <b>Simpan dan Lanjutkan</b>; kalau pindah soal tanpa menyimpan, pilihan ini hilang.</p>" : "") +
+    '<div class="qnav"><button class="btn red" data-act="to-simpan">Simpan dan Lanjutkan</button><button class="btn alt" data-act="to-lewati">Lewatkan soal ini</button></div></div>' +
+    '<aside class="side card">' + info + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Navigasi soal</h3><button class="btn ghost" data-act="to-nav">' + (R.navOff ? "On" : "Off") + "</button></div>" +
+    (R.navOff ? "" : nums + '<p class="small muted" style="margin-top:10px">Merah = belum dijawab · hijau = sudah dijawab. Pintasan: A–E memilih, Enter menyimpan, ← → pindah soal.</p>') +
+    '<button class="btn red" style="width:100%;margin-top:10px" data-act="to-selesai"' + (ans < n ? " disabled" : "") + ">Selesai Ujian</button>" + (ans < n ? '<p class="small muted">Aktif setelah semua soal dijawab. Bila waktu habis, jawaban yang tersimpan dinilai otomatis.</p>' : "") + "</aside></div>";
 }
 function updateRunbar() {
   if (!S.run) { runbar.hidden = true; return; }
   var R = S.run, left = R.akhir - now(), ans = Object.keys(R.pilih).length, onTO = location.hash === "#tryout";
   if (left <= 0) { finishTO(false); toast("Waktu habis, jawaban dinilai otomatis"); return; }
   runbar.hidden = false;
-  var html = '<span class="clock' + (left < 5 * 60000 ? " low" : "") + '" aria-label="Sisa waktu">' + mmss(left) + "</span><span>" + (R.p === "demo" ? "Demo" : R.p === "diag" ? "Diagnostik" : "Tryout " + R.p.slice(2)) + " · terjawab " + ans + "/" + R.ids.length + '</span><span class="sp"></span>' + (onTO ? '<button class="btn" data-act="to-selesai">Selesai</button>' : '<button class="btn" data-act="go" data-h="tryout">Kembali ke tryout</button>');
+  var html = '<span class="clock' + (left < 5 * 60000 ? " low" : "") + '" aria-label="Sisa waktu">' + mmss(left) + "</span><span>" + (R.p === "demo" ? "Demo" : R.p === "diag" ? "Diagnostik" : "Tryout " + R.p.slice(2)) + " · terjawab " + ans + "/" + R.ids.length + '</span><span class="sp"></span>' + (onTO ? '<button class="btn" data-act="to-selesai"' + (ans < R.ids.length ? " disabled" : "") + ">Selesai Ujian</button>" : '<button class="btn" data-act="go" data-h="tryout">Kembali ke tryout</button>');
   if (runbar._h !== html) { runbar.innerHTML = html; runbar._h = html; }
 }
 
@@ -494,21 +592,24 @@ function vHasil() {
     var b = s.det.filter(function (d) { return d.s === 5; }).length;
     h += '<h1>' + b + ' dari 10 benar</h1><p class="muted">Nilai ' + s.skor.TIU + " (5 per jawaban benar). Demo hanya berisi deret angka, jadi tidak dibandingkan dengan ambang batas.</p>";
   } else {
-    var l = lulusPG(s.skor, s.jenis);
+    var l = lulusPG(s.skor, s.jenis), ulg = ulanganTO(s), nS = soalSalah(s).length;
+    if (ulg) h += '<p class="note red">Ini pengerjaan ulang paket yang sama dari versi lama aplikasi. Nilainya tidak dihitung di laporan dan perkiraan peluang karena soalnya sudah pernah dilihat.</p>';
     h += '<h1>' + s.skor.total + ' <span class="muted" style="font-size:.5em;font-weight:600">dari 550</span></h1><p>' + chip(l.t, l.ok ? "ok" : l.ok === false ? "warn" : "") + " " + (t.total ? (s.skor.total >= t.total ? chip("mencapai target " + t.total, "ok") : chip("kurang " + (t.total - s.skor.total) + " dari target " + t.total)) : "") + "</p>";
     var pg = pgOf(s.jenis).perTes;
     h += '<div class="card">' + ["TWK", "TIU", "TKP"].map(function (k) { return '<div class="meter"><b>' + k + '</b><div class="bar ' + (pg && s.skor[k] < pg[k] ? "red" : "") + '"><span style="width:' + pct(s.skor[k], K.skd.maks[k]) + '%"></span></div><span class="small"><b>' + s.skor[k] + "</b>/" + K.skd.maks[k] + (pg ? " · ambang " + pg[k] : "") + (tg[k] ? " · target " + tg[k] : "") + "</span></div>"; }).join("") +
-      '<p class="note">' + posisi(s.skor.total) + "</p></div>" + peluangHTML(s);
+      '<p class="note">' + posisi(s.skor.total) + "</p>" + (nS ? '<div class="btns noprint"><button class="btn red" data-act="to-ulang" data-id="' + s.id + '">Ulangi ' + nS + " soal yang salah</button></div>" : "") + "</div>" + (!ulg && s === lastTO() ? rencanaHTML(s) : "") + (ulg ? "" : peluangHTML(s));
   }
   var bySub = {}; s.det.forEach(function (d, i) { var it = items[i]; if (!it) return; var o = bySub[it.sub] || (bySub[it.sub] = { n: 0, s: 0, ms: 0, tes: it.tes }); o.n++; o.s += d.s; o.ms += d.ms; });
   h += '<div class="sec"><h2>Per sub-materi</h2><table class="stack"><thead><tr><th>Sub-materi</th><th class="n">Hasil</th><th class="n">Waktu rata-rata</th></tr></thead><tbody>' + ORDER.filter(function (k) { return bySub[k]; }).map(function (k) {
     var o = bySub[k]; return "<tr><td>" + esc(SUBS[k].nama) + (SUBS[k].baru ? " " + chip("baru 2026", "new") : "") + '</td><td class="n">' + (o.tes === "TKP" ? "skor " + o.s + "/" + o.n * 5 : o.s / 5 + "/" + o.n + " benar") + '</td><td class="n">' + Math.round(o.ms / o.n / 1000) + " detik</td></tr>";
   }).join("") + "</tbody></table>" + (function () {
-    var nb = 0, bb = 0; ORDER.forEach(function (k) { if (SUBS[k].baru && bySub[k]) { nb += bySub[k].n; bb += bySub[k].s / 5; } });
-    return nb ? '<p class="note">Tipe baru 2026 (penalaran induktif dan penalaran matriks): <b>' + bb + " dari " + nb + " benar</b>. Tipe ini belum pernah keluar di SKD sebelumnya, jadi beri perhatian khusus bila hasilnya lebih rendah dari sub-materi lain.</p>" : "";
+    var nb = 0, bb = 0, nf = 0, bf = 0; ORDER.forEach(function (k) { if (SUBS[k].baru && bySub[k]) { nb += bySub[k].n; bb += bySub[k].s / 5; } });
+    s.det.forEach(function (d, i) { var it = items[i]; if (it && !SUBS[it.sub].baru && FORMAT2026[it.pola]) { nf++; if (d.s === 5) bf++; } });
+    return (nb ? '<p class="note">Tipe baru 2026 (penalaran induktif dan penalaran matriks): <b>' + bb + " dari " + nb + " benar</b>. Tipe ini belum pernah keluar di SKD sebelumnya, jadi beri perhatian khusus bila hasilnya lebih rendah dari sub-materi lain.</p>" : "") +
+      (nf ? '<p class="note">Format 2026 (perbandingan kuantitatif tiga data): <b>' + bf + " dari " + nf + " benar</b>. Ingat: nilai yang sama ditulis dengan tanda =, dan kalau ada x, uji semua nilai x yang mungkin.</p>" : "");
   })() + "</div>";
   var cnt = { salah: 0, ragu: 0, semua: s.det.length }; s.det.forEach(function (d) { if (d.s < (items[s.det.indexOf(d)] && items[s.det.indexOf(d)].tes === "TKP" ? 4 : 5)) cnt.salah++; if (d.r) cnt.ragu++; });
-  h += '<div class="sec"><h2>Pembahasan</h2><div class="btns noprint" role="group" aria-label="Saring pembahasan">' + [["salah", "Salah / skor ≤ 3"], ["ragu", "Ragu-ragu"], ["semua", "Semua"]].map(function (f) { return '<button class="btn ' + (hasilFilter === f[0] ? "" : "alt") + '" data-act="h-filter" data-f="' + f[0] + '">' + f[1] + " (" + cnt[f[0]] + ")</button>"; }).join("") + "</div>";
+  h += '<div class="sec"><h2>Pembahasan</h2><div class="btns noprint" role="group" aria-label="Saring pembahasan">' + [["salah", "Salah / skor ≤ 3"], ["ragu", "Ragu-ragu"], ["semua", "Semua"]].filter(function (f) { return f[0] !== "ragu" || cnt.ragu; }).map(function (f) { return '<button class="btn ' + (hasilFilter === f[0] ? "" : "alt") + '" data-act="h-filter" data-f="' + f[0] + '">' + f[1] + " (" + cnt[f[0]] + ")</button>"; }).join("") + "</div>";
   var shown = 0;
   s.det.forEach(function (d, i) {
     var it = items[i]; if (!it) return; var bad = it.tes === "TKP" ? d.s <= 3 : d.s < 5;
@@ -544,18 +645,18 @@ function peluangSKD(x, tgt) {                            // simulasi: nilai sebe
   var rawan = Object.keys(low).sort(function (a, b) { return low[b] - low[a]; })[0], rows = [];
   if (!g.khusus) rows.push(["Lolos ambang batas", g.perTes ? "TWK ≥" + g.perTes.TWK + ", TIU ≥" + g.perTes.TIU + ", TKP ≥" + g.perTes.TKP : "total ≥" + g.total + ", TIU ≥" + g.tiuMin, c.pg / N, g.perTes && low[rawan] / N > 0.1 ? "paling rawan: " + rawan : ""]);
   rows.push(["Masuk zona SKB 2024", "lolos ambang batas dan total ≥" + fmt(z.p25), c.zona / N, ""]);
-  if (t.total && !t.pg) rows.push(["Capai target formasimu", "lolos ambang batas dan total ≥" + t.total, c.tgt / N, ""]);
+  if (t.total && !t.pg) rows.push(["Capai targetmu", "lolos ambang batas dan total ≥" + t.total, c.tgt / N, ""]);
   return { rows: rows, se: se, zona: z.p25 };
 }
 function peluangHTML(x, ctx) {                           // ctx (opsional): { target, sesi } untuk data dari file unggahan
   var P = peluangSKD(x, ctx && ctx.target), se = P.se, thr = Math.round(P.zona), b = [];
   [[-40, -20], [-20, 0], [0, 20], [20, 40]].forEach(function (r) { b.push([thr + r[0], thr + r[1] - 1, Phi(r[0] / se.total), Phi((r[1] - 1) / se.total)]); });
-  var sebelum = (ctx ? ctx.sesi : S.sesi).filter(function (y) { return y.mode === "to" && y.selesai < x.selesai; }).pop(), beda = "";
+  var sebelum = resmiTO(ctx ? ctx.sesi : S.sesi).filter(function (y) { return y.selesai < x.selesai; }).pop(), beda = "";
   if (sebelum) {
     var d = x.skor.total - sebelum.skor.total, sd = Math.sqrt(se.total * se.total + Math.pow(seTO(sebelum).total, 2));
     beda = '<p class="small">Dibanding ' + namaSesi(sebelum) + " (" + sebelum.skor.total + "): <b>" + (d >= 0 ? "+" : "") + d + "</b> — " + (Math.abs(d) < sd ? "masih dalam batas kebetulan (±" + Math.round(sd) + "), belum bisa disebut naik atau turun." : d > 0 ? "kemungkinan kemajuan nyata." : "kemungkinan penurunan nyata; periksa sub-materi yang turun.") + "</p>";
   }
-  return '<div class="card peluang"><h2 style="margin-top:0">Peluang Lolos SKD</h2><table class="stack"><thead><tr><th>Lapis</th><th>Syarat</th><th class="n">Peluang</th></tr></thead><tbody>' +
+  return '<div class="card peluang"><h2 style="margin-top:0">Perkiraan Peluang Lolos SKD</h2><table class="stack"><thead><tr><th>Lapis</th><th>Syarat</th><th class="n">Peluang</th></tr></thead><tbody>' +
     P.rows.map(function (r) { return "<tr><td><b>" + esc(r[0]) + "</b></td><td>" + esc(r[1]) + (r[3] ? ' <span class="muted small">(' + esc(r[3]) + ")</span>" : "") + '</td><td class="n"><b>' + fmtPeluang(r[2]) + "</b></td></tr>"; }).join("") + "</tbody></table>" +
     '<p class="small" style="margin-top:12px"><b>Tabel peluang total nilai mencapai ' + thr + " (zona SKB 2024)</b>, bila ambang batas tiap tes terpenuhi</p><table class=\"small\"><tbody>" + b.map(function (r) { return "<tr><td>Nilai " + r[0] + "–" + r[1] + '</td><td class="n">' + fmtPeluang(r[2]) + " – " + fmtPeluang(r[3]) + "</td></tr>"; }).join("") + "<tr><td>Nilai ≥" + (thr + 40) + '</td><td class="n">' + fmtPeluang(Phi(40 / se.total)) + " ke atas</td></tr></tbody></table>" + beda +
     '<p class="small muted">Nilai satu tryout bisa meleset sekitar ±' + Math.round(se.total) + " poin karena faktor kebetulan. Peluang dihitung dari nilai tryout ini dengan anggapan tingkat kesulitannya setara SKD sungguhan; anggapan ini belum diuji, jadi baca sebagai perkiraan. Lolos SKD resmi berarti memenuhi ambang batas <b>dan</b> masuk peringkat 3× jumlah formasi.</p></div>";
@@ -603,13 +704,13 @@ function vMateri() {
   if (materiSel && M[materiSel]) return materiPage(materiSel);
   var h = '<h1>Ringkasan materi</h1><p class="muted" style="max-width:66ch">Ringkasan dan cara cepat per sub-materi. Setiap contoh angka diuji otomatis, dan setiap cara cepat ditulis bersama batasnya supaya tidak menyesatkan.</p>';
   ["TWK", "TIU", "TKP"].forEach(function (tes) {
-    h += '<div class="sec"><h2>' + tes + '</h2><ul class="subs">' + K.subMateri[tes].map(function (s) { return "<li><div><b>" + esc(s.nama) + "</b> " + (s.baru ? chip("baru 2026", "new") : "") + '<div class="meta">' + esc(s.ket) + '</div></div><div class="act">' + (M[s.id] ? '<button class="btn alt" data-act="materi" data-sub="' + s.id + '">Baca</button>' : '<span class="small muted">menyusul</span>') + "</div></li>"; }).join("") + "</ul></div>";
+    h += '<div class="sec"><h2>' + tes + '</h2><ul class="subs">' + K.subMateri[tes].map(function (s) { return "<li><div><b>" + esc(s.nama) + "</b> " + chipSub(s) + '<div class="meta">' + esc(s.ket) + '</div></div><div class="act">' + (M[s.id] ? '<button class="btn alt" data-act="materi" data-sub="' + s.id + '">Baca</button>' : '<span class="small muted">menyusul</span>') + "</div></li>"; }).join("") + "</ul></div>";
   });
   return h;
 }
 function materiPage(id, pop) {
   var m = M[id], s = SUBS[id];
-  var h = (pop ? "" : '<button class="btn ghost noprint" data-act="materi" data-sub="">← Semua materi</button><h1>' + esc(m.judul) + "</h1>") + (m.baru ? '<p>' + chip("baru 2026", "new") + " " + esc(m.baru) + "</p>" : "") + '<p style="max-width:70ch">' + esc(m.inti) + "</p>";
+  var h = (pop ? "" : '<button class="btn ghost noprint" data-act="materi" data-sub="">← Semua materi</button><h1>' + esc(m.judul) + "</h1>") + (m.baru ? '<p>' + chip("baru 2026", "new") + " " + esc(m.baru) + "</p>" : m.format ? '<p>' + chip("format 2026", "new") + " " + esc(m.format) + "</p>" : "") + '<p style="max-width:70ch">' + esc(m.inti) + "</p>";
   if (m.bentuk) h += '<div class="sec"><h2>Bentuk soal yang mungkin keluar</h2><ul>' + m.bentuk.map(function (b) { return "<li>" + esc(b) + "</li>"; }).join("") + "</ul>" + (m.bentukCatatan ? '<p class="note">' + esc(m.bentukCatatan) + "</p>" : "") + "</div>";
   else if (m.bentukCatatan) h += '<p class="note">' + esc(m.bentukCatatan) + "</p>";
   h += '<div class="sec"><h2>' + esc(m.judulLangkah || "Langkah mengerjakan") + '</h2><ol class="steps">' + m.langkah.map(function (l) { return "<li><h3>" + esc(l[0]) + "</h3><p>" + esc(l[1]) + "</p>" + (l[2] ? '<div class="ex">' + esc(l[2]) + '</div><p class="muted">' + esc(l[3]) + "</p>" : "") + "</li>"; }).join("") + "</ol>" + (m.hafalan ? '<p class="note" style="margin-top:14px">' + esc(m.hafalan) + "</p>" : "") + "</div>";
@@ -659,7 +760,7 @@ function laporanTO(x) {
   x.det.forEach(function (d, i) { nomor[d.id] = i + 1; });
   h += '<p class="muted">' + tgl(x.selesai) + " · " + x.n + " soal · waktu dipakai " + mmss(x.selesai - x.mulai) + "</p>";
   if (x.mode === "to") {
-    var l = lulusPG(x.skor, x.jenis), sebelum = S.sesi.filter(function (y) { return y.mode === "to" && y.selesai < x.selesai; }).pop();
+    var l = lulusPG(x.skor, x.jenis), sebelum = resmiTO().filter(function (y) { return y.selesai < x.selesai; }).pop();
     h += '<div class="g3"><div class="card"><div class="muted small">Nilai total</div><div class="big">' + x.skor.total + '</div><div class="small muted">' + esc(l.t) + (sebelum ? " · " + (x.skor.total >= sebelum.skor.total ? "+" : "") + (x.skor.total - sebelum.skor.total) + " dari tryout sebelumnya" : "") + "</div></div>" +
       ["TWK", "TIU", "TKP"].map(function (k) { return '<div class="card"><div class="muted small">' + k + '</div><div class="big">' + x.skor[k] + '</div><div class="small muted">ambang ' + (pg ? pg[k] : "-") + (t[k] ? " · target " + t[k] : "") + "</div></div>"; }).join("") + "</div>";
     h += '<p class="note">' + posisi(x.skor.total) + "</p>" + peluangHTML(x);
@@ -684,7 +785,7 @@ function laporanLat(list, judul) {
   return h;
 }
 function laporanSemua() {
-  var p = S.profil || {}, t = target(), tos = S.sesi.filter(function (s) { return s.mode === "to"; }), totalJ = ORDER.reduce(function (x, k) { return x + (S.stat[k] ? S.stat[k].n : 0); }, 0);
+  var p = S.profil || {}, t = target(), tos = resmiTO(), totalJ = ORDER.reduce(function (x, k) { return x + (S.stat[k] ? S.stat[k].n : 0); }, 0);
   var h = '<div class="qhead"><span>Dibuat ' + tgl(now()) + '</span><span class="btns noprint"><button class="btn alt" data-act="r-print">Cetak / simpan PDF</button><button class="btn alt" data-act="r-copy">Salin ringkasan</button><button class="btn alt" data-act="r-json">Unduh laporan (.json)</button></span></div>';
   h += "<h1>Laporan progres" + (p.nama ? " — " + esc(p.nama) : "") + "</h1>";
   h += '<div class="g3"><div class="card"><div class="muted small">Target total</div><div class="big">' + t.total + '</div><div class="small muted">TWK ' + (t.TWK || "—") + " · TIU " + t.TIU + " · TKP " + (t.TKP || "—") + '</div></div><div class="card"><div class="muted small">Tryout terakhir</div><div class="big">' + (tos.length ? tos[tos.length - 1].skor.total : "—") + '</div><div class="small muted">' + (tos.length ? lulusPG(tos[tos.length - 1].skor, tos[tos.length - 1].jenis).t : "belum ada") + '</div></div><div class="card"><div class="muted small">Soal dikerjakan</div><div class="big">' + totalJ + '</div><div class="small muted">' + Object.keys(S.review).length + " di antrean ulasan</div></div></div>";
@@ -707,7 +808,7 @@ function ringkasTeks() {
     c.style.cssText = "position:absolute;left:-10000px;top:0;width:800px"; document.body.appendChild(c);
     var t = c.innerText.replace(/\t/g, " | ").replace(/\n{3,}/g, "\n\n").trim(); c.remove(); return t;
   }
-  var t = target(), tos = S.sesi.filter(function (s) { return s.mode === "to"; }), L = [];
+  var t = target(), tos = resmiTO(), L = [];
   L.push("LAPORAN LATIHAN SKD 2026" + (S.profil && S.profil.nama ? " — " + S.profil.nama : ""), "Tanggal: " + tgl(now()), "Target: " + t.total + " (TWK " + (t.TWK || "-") + ", TIU " + t.TIU + ", TKP " + (t.TKP || "-") + ")", "");
   if (tos.length) { L.push("Tryout:"); tos.forEach(function (s) { L.push("- " + tgl(s.selesai) + " Tryout " + s.paket.slice(2) + ": " + s.skor.total + " (TWK " + s.skor.TWK + ", TIU " + s.skor.TIU + ", TKP " + s.skor.TKP + ") " + lulusPG(s.skor, s.jenis).t); }); L.push(""); }
   L.push("Per sub-materi:");
@@ -794,7 +895,7 @@ function gabungUnggahan(files, ikutLokal) {
   return { sesi: sesi, nama: Object.keys(nama).map(function (k) { return nama[k]; }), target: tgt ? tgt.v : null, nFile: ok.length };
 }
 function ringkasUnggahan(G) {
-  var t = G.target || target(), sesi = G.sesi, tos = sesi.filter(function (x) { return x.mode === "to"; }), tanpaSkor = 0;
+  var t = G.target || target(), sesi = G.sesi, tos = resmiTO(sesi), tanpaSkor = 0;
   var per = {}; ORDER.forEach(function (k) { per[k] = { ev: [] }; });                 // kejadian per sub-materi: {t, n, b}
   sesi.forEach(function (x) {
     if (x.det) { var g = {}; x.det.forEach(function (d) { if (!d.sub || !per[d.sub]) return; var tkp = SUBS[d.sub].tes === "TKP", o = g[d.sub] || (g[d.sub] = { t: x.selesai, n: 0, b: 0, ms: 0 }); o.n++; o.b += tkp ? d.s / 5 : (d.s === 5 ? 1 : 0); o.ms += d.ms; }); Object.keys(g).forEach(function (k) { per[k].ev.push(g[k]); }); }
@@ -881,9 +982,9 @@ function vKetentuan() {
   var g = K.pg;
   var h = "<h1>Ketentuan SKD 2026</h1><p class=\"muted\">Diperbarui " + esc(K.diperbarui) + ". Semua angka di aplikasi mengikuti halaman ini.</p>";
   h += '<div class="card"><table><thead><tr><th>Tes</th><th class="n">Soal</th><th class="n">Nilai maks</th><th class="n">Ambang batas umum</th></tr></thead><tbody>' + ["TWK", "TIU", "TKP"].map(function (k) { return "<tr><td>" + k + '</td><td class="n">' + K.skd.soal[k] + '</td><td class="n">' + K.skd.maks[k] + '</td><td class="n">' + g.umum.perTes[k] + "</td></tr>"; }).join("") + '<tr><td><b>Total</b></td><td class="n"><b>' + K.skd.soal.total + '</b></td><td class="n"><b>' + K.skd.maks.total + '</b></td><td class="n">tiap tes harus lolos</td></tr></tbody></table>' +
-    "<p style=\"margin-top:12px\">Waktu " + K.skd.menit + " menit, atau " + K.skd.menitTunanetra + " menit untuk peserta tunanetra.</p><ul>" + K.skd.penilaian.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
+    "<p style=\"margin-top:12px\">Waktu " + K.skd.menit + " menit, atau " + K.skd.menitTunanetra + " menit untuk pelamar disabilitas sensorik netra yang melamar formasi disabilitas.</p><ul>" + K.skd.penilaian.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
   h += '<div class="sec"><h2>Ambang batas khusus</h2><ul class="subs">' + Object.keys(g).filter(function (k) { return k !== "umum"; }).map(function (k) { var x = g[k]; return "<li><b>" + esc(x.label) + "</b><span>" + (x.khusus ? esc(x.khusus) : "Total ≥ " + x.total + " dan TIU ≥ " + x.tiuMin) + "</span></li>"; }).join("") + "</ul></div>";
-  h += '<div class="sec"><h2>Materi</h2><p class="note red">' + esc(K.perubahan) + "</p>" + ["TWK", "TIU", "TKP"].map(function (t) { return "<h3>" + t + "</h3><ul>" + K.subMateri[t].map(function (s) { return "<li><b>" + esc(s.nama) + "</b>" + (s.kelompok ? " (" + s.kelompok + ")" : "") + (s.baru ? " " + chip("baru", "new") : "") + " — " + esc(s.ket) + "</li>"; }).join("") + "</ul>"; }).join("") + "</div>";
+  h += '<div class="sec"><h2>Materi</h2><p class="note red">' + esc(K.perubahan) + "</p>" + ["TWK", "TIU", "TKP"].map(function (t) { return "<h3>" + t + "</h3><ul>" + K.subMateri[t].map(function (s) { return "<li><b>" + esc(s.nama) + "</b>" + (s.kelompok ? " (" + s.kelompok + ")" : "") + (s.baru ? " " + chip("baru", "new") : s.format ? " " + chip("format 2026", "new") : "") + " — " + esc(s.ket) + (s.format ? " " + esc(s.format) : "") + "</li>"; }).join("") + "</ul>"; }).join("") + "</div>";
   h += '<div class="sec g2"><div class="card"><h3>SKB dan nilai akhir</h3><ul><li>' + esc(K.skb.peserta) + "</li><li>SKB CAT " + K.skb.menit + " menit (" + K.skb.menitTunanetra + " untuk tunanetra). " + esc(K.skb.soal) + " " + esc(K.skb.penilaian) + "</li><li>" + esc(K.skb.tambahan) + "</li><li><b>" + esc(K.integrasi.rumus) + "</b>. " + esc(K.integrasi.catatanRumus) + '</li></ul></div><div class="card"><h3>Jadwal</h3><table><tbody>' + K.jadwal.map(function (j) { return "<tr><td>" + esc(j[0]) + '</td><td class="n">' + esc(j[1]) + "</td></tr>"; }).join("") + "</tbody></table></div></div>";
   h += '<div class="sec card"><h3>Asumsi aplikasi (bukan aturan resmi)</h3><ul><li>Aturan resmi hanya menetapkan jumlah soal per tes. Komposisi per sub-materi di tryout ini: ' + ORDER.map(function (k) { return esc(SUBS[k].nama) + " " + K.komposisiTO[k]; }).join(", ") + ".</li><li>Target saran dihitung dari hasil akhir CPNS 2024 Kemendikbudristek dan dibagi ke tiap tes mengikuti proporsi nilai tengah pemenang (TWK 85, TIU 125, TKP 190).</li><li>Soal latihan dan tryout ditulis untuk aplikasi ini. Tingkat kesulitannya perkiraan, bukan soal BKN.</li></ul></div>";
   h += '<div class="sec"><h3>Sumber</h3><ul>' + K.sumber.map(function (s) { return '<li><a href="' + esc(s.url) + '" rel="noopener">' + esc(s.nama) + "</a></li>"; }).join("") + "</ul></div>";
@@ -912,6 +1013,7 @@ var ACT = {
   go: function (el) { editProfil = false; var h = "#" + el.dataset.h; if (location.hash === h) render(true); else location.hash = h; },
   modal: function (el) { var a = modalActs[+el.dataset.k]; closeModal(); if (a && a.fn) a.fn(); },
   "edit-profil": function () { editProfil = true; render(true); },
+  "pakai-custom": function () { S.profil.mode = "custom"; save(); toast("Target disimpan: total " + target().total); render(true); },
   latih: function (el) { startLatihan("baru", el.dataset.sub); },
   ulas: function () { startLatihan("ulas", null); },
   "m-pop": function (el) { var id = el.dataset.sub; if (M[id]) dialog(M[id].judul, '<div class="pop">' + materiPage(id, true) + "</div>"); },
@@ -927,12 +1029,19 @@ var ACT = {
   "to-mulai": function (el) {
     var p = el.dataset.p, demo = p === "demo", tn = S.profil && S.profil.tunanetra;
     var diag = p === "diag", nd = ORDER.reduce(function (x, k) { return x + DIAG_PLAN[SUBS[k].tes]; }, 0);
-    dialog(demo ? "Mulai demo tryout?" : diag ? "Mulai diagnostik?" : "Mulai Tryout " + p.slice(2) + "?", "<ul><li>" + (demo ? "10 soal deret angka, 9 menit." : diag ? nd + " soal, " + menitUntuk(nd, tn) + " menit." : K.skd.soal.total + " soal, " + (tn ? K.skd.menitTunanetra : K.skd.menit) + " menit.") + "</li><li>Waktu terus berjalan walau kamu pindah halaman atau menutup browser.</li><li>Pembahasan baru muncul setelah selesai.</li><li>Soal kosong bernilai 0, salah tidak mengurangi nilai.</li></ul>",
-      [{ label: "Nanti dulu" }, { label: "Mulai", cls: "red", fn: function () { startTO(p); } }]);
+    var cat = "<li>Jawaban baru tersimpan setelah kamu menekan <b>Simpan dan Lanjutkan</b>. <b>Lewatkan soal ini</b> untuk pindah tanpa menjawab. Kotak nomor merah = belum dijawab, hijau = sudah.</li><li><b>Selesai Ujian</b> aktif setelah semua soal dijawab. Bila waktu habis, jawaban yang tersimpan dinilai otomatis.</li><li>Salah atau kosong bernilai 0, tidak ada pengurangan nilai. Pembahasan muncul setelah selesai.</li>";
+    var isi = demo ? "<p>Demo untuk mencoba layar ujian seperti CAT BKN. Boleh diulang.</p><ul><li>10 soal deret angka, 9 menit.</li>" + cat + "</ul>"
+      : diag ? "<ul><li>" + nd + " soal, " + menitUntuk(nd, tn) + " menit. Waktu tetap berjalan walau aplikasi ditutup.</li>" + cat + "</ul>"
+      : '<p class="note red"><b>Hanya kesempatan pertama yang dinilai.</b> Hasilnya dipakai di laporan progres dan perkiraan peluang. Setelah selesai, kamu bisa membaca pembahasan dan mengulang soal yang salah, tetapi paket ini tidak bisa dikerjakan ulang dari awal.</p><ul><li>' + K.skd.soal.total + " soal, " + (tn ? K.skd.menitTunanetra : K.skd.menit) + " menit, sekali duduk. Waktu tetap berjalan walau aplikasi ditutup.</li>" + cat + "<li>Kerjakan seperti di ruang ujian: tanpa catatan, kalkulator, atau membuka aplikasi lain.</li></ul>";
+    dialog(demo ? "Mulai demo tryout?" : diag ? "Mulai diagnostik?" : "Tryout " + p.slice(2) + ": kerjakan seperti ujian sungguhan", isi,
+      [{ label: "Nanti dulu" }, { label: demo || diag ? "Mulai" : "Mulai Ujian", cls: "red", fn: function () { startTO(p); } }]);
   },
-  "to-pilih": function (el) { var R = S.run, i = +el.dataset.i; if (R.pilih[R.cur] === i) delete R.pilih[R.cur]; else R.pilih[R.cur] = i; save(); render(); },
+  "to-pilih": function (el) { var R = S.run; R.sel = +el.dataset.i; save(); render(); },
+  "to-simpan": function () { var R = S.run; if (R.sel == null && R.pilih[R.cur] == null) { toast("Pilih jawaban dulu, atau tekan Lewatkan soal ini"); return; } if (R.sel != null) R.pilih[R.cur] = R.sel; toGoto((R.cur + 1) % R.ids.length); },
+  "to-lewati": function () { var R = S.run; toGoto((R.cur + 1) % R.ids.length); },
+  "to-nav": function () { var R = S.run; R.navOff = !R.navOff; save(); render(); },
+  "to-ulang": function (el) { var x = S.sesi.filter(function (y) { return y.id === el.dataset.id; })[0], sub = el.dataset.sub || null; if (!x) return; startLatihan("ulang", sub, soalSalah(x).filter(function (it) { return !sub || it.sub === sub; }).map(function (it) { return { it: it, rev: false }; })); },
   "to-go": function (el) { toGoto(+el.dataset.i); },
-  "to-ragu": function (el) { var R = S.run; if (el.checked) R.ragu[R.cur] = 1; else delete R.ragu[R.cur]; save(); render(); },
   "to-selesai": askFinish,
   "to-batal": function () { finishTO(true); },
   hasil: function (el) { hasilId = el.dataset.id; hasilFilter = "salah"; location.hash = "#hasil"; },
@@ -965,7 +1074,6 @@ document.addEventListener("click", function (e) {
   var f = ACT[el.dataset.act]; if (f) { e.preventDefault(); f(el, e); }
 });
 document.addEventListener("change", function (e) {
-  if (e.target.matches('[data-act="to-ragu"]')) ACT["to-ragu"](e.target);
   if (e.target.id === "latih-n") latihN = +e.target.value;
   if (e.target.id === "lap-cak") { LAPC = e.target.value; render(false); }
   if (e.target.id === "lap-dari") { LAPD = e.target.value; render(false); }
@@ -973,13 +1081,19 @@ document.addEventListener("change", function (e) {
   if (e.target.id === "u-file") bacaUnggahan(e.target.files);
   if (e.target.id === "u-lokal") { UP_GABUNG = e.target.checked; if (UP) render(false); else if (UP_GABUNG) { UP = { files: [] }; render(false); } }
 });
+document.addEventListener("change", function (e) {        // v1.7: ambang batas dan pilihan tunanetra mengikuti jenis kebutuhan
+  if (e.target.id !== "p-jenis") return;
+  var j = e.target.value, pgEl = document.getElementById("p-pg"), tn = document.getElementById("p-tn-wrap"), c = document.getElementById("p-custom");
+  if (pgEl) pgEl.innerHTML = "<b>Ambang batas (passing grade) SKD 2026, " + esc(K.pg[j].label) + ":</b> " + esc(pgTeks(j));
+  if (tn) tn.hidden = j !== "disabilitas";
+});
 document.addEventListener("submit", function (e) {
   if (e.target.id !== "fprofil") return; e.preventDefault();
   var v = function (id) { return document.getElementById(id).value; };
-  var mode = v("p-mode"), custom = v("p-custom");
-  if (mode === "custom" && !(+custom >= 311 && +custom <= 550)) { toast("Isi target total antara 311 dan 550"); document.getElementById("p-custom").focus(); return; }
-  S.profil = { nama: v("p-nama").trim(), formasi: v("p-formasi"), jenis: v("p-jenis"), mode: mode, custom: custom, tunanetra: document.getElementById("p-tn").checked };
-  editProfil = false; save(); toast("Target disimpan"); render(true);
+  var jenis = v("p-jenis"), custom = String(Math.round(+v("p-custom"))), lo = 311;
+  if (!(+custom >= lo && +custom <= 550)) { toast("Isi target total antara " + lo + " dan 550"); document.getElementById("p-custom").focus(); return; }
+  S.profil = { nama: v("p-nama").trim(), jenis: jenis, mode: "custom", custom: custom, tunanetra: jenis === "disabilitas" && document.getElementById("p-tn").checked };
+  editProfil = false; save(); toast("Target disimpan: total " + target().total); render(true);
 });
 modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
 document.querySelector(".nav").addEventListener("click", function (e) {   // menu selalu membuka halaman awal tiap bagian
@@ -1000,7 +1114,8 @@ document.addEventListener("keydown", function (e) {
   var k = e.key.toUpperCase(), idx = LET.indexOf(k); if (idx < 0 && /^[1-5]$/.test(e.key)) idx = +e.key - 1; if (k.length !== 1 && !/^[1-5]$/.test(e.key)) idx = -1;
   var c = cur();
   if (c === "tryout" && S.run) {
-    if (idx >= 0) { var R = S.run; R.pilih[R.cur] = idx; save(); render(); }
+    if (idx >= 0) { S.run.sel = idx; save(); render(); }
+    else if (e.key === "Enter") { e.preventDefault(); ACT["to-simpan"](); }
     else if (e.key === "ArrowRight") toGoto(S.run.cur + 1); else if (e.key === "ArrowLeft") toGoto(S.run.cur - 1);
   } else if (c === "latihan" && LS && LS.i < LS.items.length) {
     if (idx >= 0 && !LS.ans[LS.i]) jawabLatihan(idx); else if ((e.key === "Enter" || e.key === "ArrowRight") && LS.ans[LS.i]) { e.preventDefault(); nextLatihan(); }
