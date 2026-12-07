@@ -1,0 +1,77 @@
+"""Uji tryout penuh dan diagnostik di browser: jumlah soal per tes, waktu, penilaian, dan tidak ada soal kembar antarpaket."""
+import asyncio, subprocess, sys, time, os, json, random
+from playwright.async_api import async_playwright
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); U = "http://127.0.0.1:8768/index.html"
+srv = subprocess.Popen([sys.executable, "-m", "http.server", "8768", "--bind", "127.0.0.1"], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+errs, hasil = [], []
+def cek(n, ok, info=""): hasil.append(("LULUS" if ok else "GAGAL", n, info))
+async def st(pg): return await pg.evaluate("JSON.parse(localStorage.getItem('latihskd26.v1'))")
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(); pg = await (await b.new_context(viewport={"width": 1200, "height": 900}, permissions=["clipboard-read", "clipboard-write"])).new_page()
+        pg.on("pageerror", lambda e: errs.append(str(e))); await pg.route("**/fonts.g*/**", lambda r: r.abort())
+        await pg.goto(U); await pg.click("#fprofil button[type=submit]"); await pg.wait_for_selector("#scale")
+        await pg.goto(U + "#tryout"); await pg.wait_for_selector(".g3")
+        siap = await pg.locator('.g3 .chip.ok').count(); cek("6 paket tryout berstatus siap", siap == 6, str(siap))
+        t0 = await pg.inner_text("#view"); cek("saran jarak tryout memakai sisa hari dan 6 paket", "Sisa 6 paket" in t0 and "hari menuju SKD" in t0, [l for l in t0.split("\n") if l.startswith("Saran")][:1])
+        ids_all = {}; baru_all = []
+        # diagnostik
+        await pg.click('[data-act="to-mulai"][data-p="diag"]'); await pg.click('#modal [data-k="1"]'); await pg.wait_for_selector(".nums")
+        s = await st(pg); R = s["run"]; n = len(R["ids"]); menit = R["menit"]
+        cek("diagnostik 32 soal, 29 menit", n == 32 and menit == 29, f"{n} soal {menit} menit")
+        cek("diagnostik memakai soal dari bank latihan, bukan tryout", not any("-T" in i for i in R["ids"]), "")
+        await pg.click('aside [data-act="to-selesai"]'); await pg.click('#modal [data-k="2"]'); await pg.wait_for_selector("text=Perkiraan kasar")
+        await pg.screenshot(path="/tmp/hasil-diag.png", full_page=True)
+        for p_ in ["to1", "to2", "to3", "to4", "to5", "to6"]:
+            await pg.goto(U + "#tryout"); await pg.wait_for_selector(".g3")
+            await pg.click(f'[data-act="to-mulai"][data-p="{p_}"]'); await pg.click('#modal [data-k="1"]'); await pg.wait_for_selector(".nums")
+            s = await st(pg); R = s["run"]; ids = R["ids"]
+            tes = await pg.evaluate("ids => ids.map(id => { const it = SKD_BANK.get(id); if (it) return it.tes; const g = JSON.parse(localStorage.getItem('latihskd26.v1')).gen[id]; return g ? 'TIU' : '?'; })", ids)
+            cnt = {k: tes.count(k) for k in ["TWK", "TIU", "TKP"]}
+            cek(f"{p_}: 110 soal (TWK 30, TIU 35, TKP 45), 100 menit", len(ids) == 110 and cnt == {"TWK": 30, "TIU": 35, "TKP": 45} and R["menit"] == 100, f"{len(ids)} {cnt} {R['menit']}")
+            cek(f"{p_}: tidak ada soal kembar di dalam paket", len(set(ids)) == 110, "")
+            ids_all[p_] = set(ids)
+            hand = await pg.evaluate("ids => ids.map(id => SKD_BANK.get(id)).filter(Boolean).map(it => it.pool)", ids)
+            cek(f"{p_}: soal tulisan tangan semuanya dari pool {p_} (79 soal)", len(hand) == 79 and set(hand) == {p_}, f"{len(hand)} {set(hand)}")
+            if p_ in ("to4", "to5", "to6"):
+                baru = [i for i in ids if any(i.startswith(x) for x in ("GDH_", "GD2_", "GFS2", "GFA2", "GSC2_", "GBH2_", "GPK2_", "GAN2_"))]
+                cek(f"{p_}: memuat tipe soal tambahan v1.2/v1.4", len(baru) >= 6, f"{len(baru)} soal: " + ", ".join(sorted({i.split('_')[0] for i in baru})))
+                baru_all.extend(baru)
+            # jawab acak semua soal lewat keyboard pada beberapa nomor, sisanya lewat state
+            await pg.evaluate("""() => { const S = JSON.parse(localStorage.getItem('latihskd26.v1')); S.run.ids.forEach((_, i) => S.run.pilih[i] = (i * 7) % 5); localStorage.setItem('latihskd26.v1', JSON.stringify(S)); }""")
+            await pg.reload(); await pg.wait_for_selector(".nums")
+            await pg.click('aside [data-act="to-selesai"]'); await pg.click('#modal [data-k="2"]'); await pg.wait_for_selector("text=Per sub-materi")
+            s = await st(pg); ses = s["sesi"][-1]; sk = ses["skor"]
+            ok = 0 <= sk["TWK"] <= 150 and 0 <= sk["TIU"] <= 175 and 45 <= sk["TKP"] <= 225 and sk["total"] == sk["TWK"] + sk["TIU"] + sk["TKP"] and sk["TWK"] % 5 == 0 and sk["TIU"] % 5 == 0
+            cek(f"{p_}: nilai dalam batas resmi dan kelipatan 5 (TWK/TIU)", ok, json.dumps(sk))
+        cek("paket 4–6 memuat operasi simbol/KPK-FPB, PK bangun/pecahan, dan duduk melingkar", all(any(i.startswith(x) for i in baru_all) for x in ("GBH2_", "GPK2_", "GAN2_")), "")
+        ks = sorted(ids_all); tabrak = [(a, c, len(ids_all[a] & ids_all[c])) for i, a in enumerate(ks) for c in ks[i + 1:] if ids_all[a] & ids_all[c]]
+        cek("tidak ada soal yang sama antarpaket tryout (15 pasangan)", not tabrak, str(tabrak))
+        # latihan tidak pernah memakai soal tryout: soal tulisan tangan diambil dari pool "latihan" saja
+        lat = await pg.evaluate("() => SKD_BANK.items.filter(it => it.pool === 'latihan').map(it => it.id)")
+        cek("soal tulisan tangan di latihan tidak ada yang dipakai di tryout", not (set(lat) & set().union(*ids_all.values())), f"{len(lat)} soal latihan")
+        # hasil tryout: label tipe baru 2026 pada soal dan baris ringkasan
+        await pg.goto(U + "#hasil"); await pg.wait_for_selector("text=Per sub-materi"); th = await pg.inner_text("#view")
+        cek("hasil TO menampilkan Peluang Lolos SKD (3 lapis, persen)", "Peluang Lolos SKD" in th and "Lolos ambang batas" in th and "Masuk zona SKB 2024" in th and "Capai target formasimu" in th and "%" in th, "")
+        cek("hasil TO menandai tipe baru 2026", "Tipe baru 2026 (penalaran induktif dan penalaran matriks)" in th and await pg.locator(".qhead .chip.new").count() > 0, "")
+        # laporan bercakupan: tryout 2 saja
+        await pg.goto(U + "#laporan"); await pg.wait_for_selector("#lap-cak")
+        opts = await pg.eval_on_selector_all("#lap-cak option", "os => os.map(o => [o.value, o.textContent])")
+        to2 = [o for o in opts if o[1].startswith("Tryout 2")][0][0]
+        await pg.select_option("#lap-cak", to2); await pg.wait_for_selector("h1:has-text('Laporan Tryout 2')")
+        v = await pg.inner_text("#view"); s = await st(pg); ses2 = [x for x in s["sesi"] if x.get("paket") == "to2"][0]
+        cek("laporan cakupan Tryout 2: nilai dan nomor salah", str(ses2["skor"]["total"]) in v and "Nomor yang salah" in v and "Laporan progres" not in v, "")
+        await pg.click('[data-act="r-copy"]'); await pg.wait_for_timeout(400)
+        clip = await pg.evaluate("navigator.clipboard.readText().catch(() => '')")
+        if not clip and await pg.locator("#modal:not([hidden]) textarea").count(): clip = await pg.input_value("#modal textarea")
+        cek("salin laporan cakupan hanya isi tryout itu", "Laporan Tryout 2" in clip and "Cakupan laporan" not in clip and "Cetak / simpan PDF" not in clip, clip[:80].replace("\n", " | "))
+        await pg.select_option("#lap-cak", "rentang"); await pg.wait_for_selector("#lap-dari")
+        await pg.fill("#lap-dari", "2020-01-01"); await pg.dispatch_event("#lap-dari", "change"); await pg.wait_for_timeout(200)
+        cek("laporan rentang tanggal tanpa sesi latihan", "Tidak ada sesi latihan" in await pg.inner_text("#view"), "")
+        await pg.goto(U + "#tryout"); await pg.wait_for_selector(".g3"); await pg.screenshot(path="/tmp/tryout-list.png", full_page=True)
+        cek("saran berubah setelah semua paket dikerjakan", "Semua paket sudah dikerjakan" in await pg.inner_text("#view"), "")
+        await b.close()
+try: asyncio.run(main())
+finally: srv.terminate()
+for h in hasil: print(*h)
+print("ERROR HALAMAN:", errs)
