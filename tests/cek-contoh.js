@@ -47,7 +47,7 @@ for (const sub in MATERI_CONTOH) {
 // pemakaian wajar) atau di tryout/demo/diagnostik/kilat (seed dasar paket + 1–400). Sama = teks soal sama atau ID isinya sama
 // (urutan pilihan dan nama tokoh bisa berbeda). v1.10: tiga contoh pertama ternyata dobel dan sudah diganti.
 const BASE = [1e6, 2e6, 3e6, 4e6, 5e6, 6e6, 7e6, 8e6, 9e6, 1e7];
-const idIsi = it => 'ID:' + it.id.replace(/_R\d+$/, ''), teks = it => it.svg ? null : it.stem + '#' + (it.deret || '');
+const idIsi = it => 'ID:' + it.id.replace(/_R\d+$/, ''), teks = it => it.svg ? null : it.stem + '#' + (it.deret || '') + (it.tabel ? JSON.stringify(it.tabel) : '');
 for (const sub in MATERI_CONTOH) {
   const g = GEN[sub], cs = MATERI_CONTOH[sub].filter(c => c.gen); if (!g || !cs.length) continue;
   const target = {}; cs.forEach(c => { const it = g.make(c.gen); if (!it) return; target[idIsi(it)] = c.gen; if (teks(it)) target[teks(it)] = c.gen; });

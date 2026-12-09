@@ -3,7 +3,7 @@
 (function () {
 "use strict";
 var K = window.KETENTUAN, A = window.ACUAN, M = window.MATERI || {}, B = window.SKD_BANK, G = window.GEN_DERET;
-var KEY = "latihskd26.v1", DAY = 864e5, LET = "ABCDE", VERSI = "v1.10.1";
+var KEY = "latihskd26.v1", DAY = 864e5, LET = "ABCDE", VERSI = "v1.11.1";
 var view = document.getElementById("view"), runbar = document.getElementById("runbar");
 
 /* ---------- utilitas ---------- */
@@ -43,7 +43,8 @@ function getItem(id) { var it = B.get(id); if (it) return it; var g = S.gen[id];
 function bankCount(sub, pool) { return B.items.filter(function (it) { return it.sub === sub && (!pool || it.pool === pool); }).length; }
 
 var V2_TO = { deret_angka: 1, serial: 1, analogi_gambar: 1, soal_cerita: 1, berhitung: 1, perbandingan_kuantitatif: 1, analitis: 1 };   // sub yang ikut selang-seling v2 di paket 4–6 (sejak v1.4)
-var SLOT2026 = { perbandingan_kuantitatif: { ruang: "v3", pola: [/^tiga_/] } };   // v1.5: format kisi-kisi 2026 di setiap paket
+var SLOT2026 = { perbandingan_kuantitatif: { ruang: "v3", pola: [/^tiga_/] },   // v1.5: format kisi-kisi 2026 di setiap paket
+  deret_angka: { ruang: "v3", pola: [/^tabel_/] } };                             // v1.11: satu soal deret angka bentuk tabel per paket (bukan label Format 2026)
 // v1.6: soal gambar di semua paket diganti versi berpengecoh seimbang (ruang seed v4), dengan campuran jenis yang tetap
 var FIG4 = { serial: [/^serial_[rj]\d/, /^serial_posisi/, /^serial_/], analogi_gambar: [/^analogi_[rj]\d/, /^analogi_posisi/, /^analogi_/], penalaran_matriks: [/^matriks_[rj]_/, /^matriks_kosong/, /^matriks_operasi/] };
 var TOGEN = null, PAKET_TO = ["to1", "to2", "to3", "to4", "to5", "to6"], TO_BARU = { to4: 1, to5: 1, to6: 1 };
@@ -176,7 +177,9 @@ function unduh(nama, isi, tipe) {
 }
 
 /* ---------- tampilan soal ---------- */
-function stemHTML(it) { return '<div class="stem">' + esc(it.stem) + "</div>" + (it.deret ? '<div class="deret">' + esc(it.deret) + "</div>" : "") + (it.svg ? '<div class="figbox">' + it.svg + "</div>" : ""); }   // svg dibuat generator aplikasi sendiri, bukan masukan pengguna
+function tabelHTML(T) { return '<table class="tabel-angka" aria-label="Tabel angka, x adalah angka yang dicari">' + T.map(function (r) { return "<tr>" + r.map(function (v) { return v === "x" ? '<td class="x">x</td>' : "<td>" + esc(String(v)) + "</td>"; }).join("") + "</tr>"; }).join("") + "</table>"; }
+function tabelTeks(T) { return T.map(function (r) { return r.join("  "); }).join(" / "); }
+function stemHTML(it) { return '<div class="stem">' + esc(it.stem) + "</div>" + (it.deret ? '<div class="deret">' + esc(it.deret) + "</div>" : "") + (it.tabel ? tabelHTML(it.tabel) : "") + (it.svg ? '<div class="figbox">' + it.svg + "</div>" : ""); }   // svg dibuat generator aplikasi sendiri, bukan masukan pengguna
 function optsHTML(it, o) {   // o: { pilih, reveal, act }
   var fig = !!it.opsiSvg;
   return '<ul class="opts' + (fig ? " figs" : "") + '">' + it.opsi.map(function (t, i) {
@@ -220,7 +223,7 @@ function laporDialog(id) {
 }
 function laporTeks() {
   var L = ["LAPORAN SOAL — Latihan SKD 2026 (" + VERSI + ")", "Jumlah: " + S.lapor.length, ""];
-  S.lapor.forEach(function (x, i) { var it = getItem(x.id); L.push((i + 1) + ". " + x.id + " · " + (SUBS[x.sub] ? SUBS[x.sub].nama : x.sub) + " · " + tgl(x.ts), "   Masalah: " + x.alasan + (x.catatan ? " — " + x.catatan : ""), "   Soal: " + (it ? it.stem.replace(/\s+/g, " ").slice(0, 160) : "(tidak ditemukan)"), "   Kunci di aplikasi: " + (it ? (it.tes === "TKP" ? "skor 5 = " + LET[it.skor.indexOf(5)] : LET[it.kunci]) : "-"), ""); });
+  S.lapor.forEach(function (x, i) { var it = getItem(x.id); L.push((i + 1) + ". " + x.id + " · " + (SUBS[x.sub] ? SUBS[x.sub].nama : x.sub) + " · " + tgl(x.ts), "   Masalah: " + x.alasan + (x.catatan ? " — " + x.catatan : ""), "   Soal: " + (it ? (it.stem.replace(/\s+/g, " ") + (it.deret ? " " + it.deret : "") + (it.tabel ? " Tabel: " + tabelTeks(it.tabel) : "")).slice(0, 200) : "(tidak ditemukan)"), "   Kunci di aplikasi: " + (it ? (it.tes === "TKP" ? "skor 5 = " + LET[it.skor.indexOf(5)] : LET[it.kunci]) : "-"), ""); });
   return L.join("\n");
 }
 
@@ -284,6 +287,54 @@ function saranJarakTO() {             // jarak antarpaket disesuaikan dengan sis
   if (jarak < 2) return "Sisa " + sisa + " paket dan " + hari + " hari menuju SKD. Waktunya tidak cukup untuk semua paket dengan jeda yang wajar; pilih beberapa paket dan pakai hari di antaranya untuk membahas kesalahan.";
   return "Sisa " + sisa + " paket dan " + hari + " hari menuju SKD: kerjakan satu paket kira-kira tiap " + jarak + " hari, pakai hari di antaranya untuk membahas kesalahan, dan sisakan dua hari terakhir untuk istirahat.";
 }
+/* ---------- v1.11.1: tahapan persiapan di beranda ---------- */
+function jadwalTO() {                     // paket berikutnya dan kapan dikerjakan, mengikuti jarak di saranJarakTO
+  var r = resmiTO(), sudah = {}; r.forEach(function (x) { sudah[x.paket] = 1; });
+  var sisa = PAKET_TO.filter(function (p) { return !sudah[p]; }), hari = hariKeSKD(), diag = S.sesi.some(function (x) { return x.mode === "diag"; });
+  var o = { n: r.length, total: PAKET_TO.length, paket: sisa[0] || null, due: false, kapan: null, istirahat: hari <= 2 };
+  if (!sisa.length || o.istirahat) return o;
+  if (!r.length) { o.due = diag; return o; }                       // tryout pertama: setelah diagnostik
+  var jarak = Math.max(2, Math.floor((hari - 2) / sisa.length)), k = new Date(r[r.length - 1].selesai + jarak * DAY); k.setHours(0, 0, 0, 0);
+  o.kapan = +k; o.due = now() >= o.kapan; o.jarak = jarak;
+  return o;
+}
+function namaPaket(p) { return "Tryout " + (PAKET_TO.indexOf(p) + 1); }
+function tglPendek(ts) { return new Date(ts).toLocaleDateString("id-ID", { day: "numeric", month: "short" }); }
+function tahapanHTML() {
+  var hari = hariKeSKD(); if (hari < 0) return "";
+  var dg = S.sesi.filter(function (x) { return x.mode === "diag"; }).pop(), J = jadwalTO(), due = dueList().length;
+  var minggu = sesiLat().filter(function (x) { return x.mode === "baru" && x.selesai > now() - 7 * DAY; }).length;
+  var pr = prioritas().slice(0, 2).map(function (w) { return SUBS[w.sub].nama; });
+  var kini = !dg ? 0 : J.due ? 2 : due ? 3 : 1;
+  var T = [
+    { judul: "Petakan kemampuan", done: !!dg,
+      st: dg ? "Diagnostik selesai " + tglPendek(dg.selesai) + ". Hasilnya dipakai untuk menentukan prioritas." : "Diagnostik singkat: 32 soal, 29 menit, untuk tahu sub-materi mana yang didahulukan.",
+      btn: ["Mulai diagnostik", "go", "tryout"] },
+    { judul: "Latihan prioritas", done: false,
+      st: (pr.length ? "Fokus: " + pr.join(" dan ") + ". " : "") + (minggu ? minggu + " sesi latihan dalam 7 hari terakhir." : "Belum ada sesi latihan minggu ini."),
+      btn: ["Latihan sekarang", "go", "latihan"] },
+    { judul: "Tryout berkala", done: J.n >= J.total, pips: true,
+      st: J.n >= J.total ? "Keenam paket sudah dikerjakan. Pakai sisa waktu untuk ulasan dan latihan prioritas."
+        : J.istirahat ? "Dua hari terakhir: tidak perlu tryout baru, cukup istirahat dan ulasan ringan."
+        : J.due ? namaPaket(J.paket) + " sudah waktunya dikerjakan" + (J.jarak ? " (jadwalmu satu paket tiap " + J.jarak + " hari)." : ", setelah diagnostik selesai.")
+        : J.kapan ? namaPaket(J.paket) + " dijadwalkan sekitar " + tglPendek(J.kapan) + ". Sampai saat itu, latihan dan ulas kesalahan."
+        : namaPaket(J.paket) + " dikerjakan setelah diagnostik.",
+      btn: ["Mulai " + (J.paket ? namaPaket(J.paket) : "tryout"), "go", "tryout"] },
+    { judul: "Ulas kesalahan", done: false,
+      st: due ? due + " soal yang dulu salah sudah jatuh tempo. Soal muncul lagi 1, 3, lalu 7 hari setelah salah." : "Tidak ada yang jatuh tempo. Soal yang salah akan muncul lagi 1, 3, lalu 7 hari kemudian.",
+      btn: ["Ulas " + due + " soal", "ulas", ""] }
+  ];
+  var h = '<div class="sec tahap"><div class="tahap-head"><h2>Tahapan persiapan</h2><span class="chip new">Sekarang: tahap ' + (kini + 1) + " dari 4</span></div>" +
+    '<div class="card"><ol class="stepper">' + T.map(function (t, i) {
+      var kls = (t.done ? "done" : "") + (i === kini ? " now" : ""), pip = "";
+      if (t.pips) pip = '<div class="pips" aria-label="' + J.n + " dari " + J.total + ' tryout selesai">' + PAKET_TO.map(function (p, k) { return '<i class="' + (k < J.n ? "on" : p === J.paket && J.due ? "next" : "") + '">' + (k + 1) + "</i>"; }).join("") + "</div>";
+      return '<li class="' + kls.trim() + '"><span class="bul" aria-hidden="true">' + (t.done ? "✓" : i + 1) + '</span><div class="isi"><div class="lbl">Tahap ' + (i + 1) + (i === kini ? " · sekarang" : t.done ? " · selesai" : "") + "</div><h3>" + esc(t.judul) + "</h3>" + pip +
+        '<p class="st">' + esc(t.st) + "</p>" + (i === kini ? '<button class="btn red sm" data-act="' + t.btn[1] + '" data-h="' + t.btn[2] + '">' + esc(t.btn[0]) + "</button>" : "") + "</div></li>";
+    }).join("") + "</ol>" +
+    '<p class="tahap-kaki">Ulangi tahap 2 sampai 4 sampai hari H. Dua hari terakhir sebelum SKD dipakai untuk istirahat dan ulasan ringan, bukan materi baru.</p>';
+  if (J.n >= 2) h += '<div class="tahap-luar"><b>Cek dari luar aplikasi.</b> Nilai tryout di sini belum dikalibrasi dengan SKD sungguhan. Kerjakan minimal satu tryout dari sumber lain sebagai pembanding, misalnya simulasi CAT BKN atau tryout gratis bimbel. Kalau nilaimu di sana jauh lebih rendah, angka yang lebih rendah itulah yang dipakai sebagai patokan. Untuk TWK, baca juga naskah UUD 1945 hasil amendemen dan sejarah perumusan Pancasila, karena bank soal di sini terbatas.</div>';
+  return h + "</div></div>";
+}
 function vBeranda() {
   if (!S.profil || editProfil) return '<h1>Latihan SKD CPNS 2026</h1><p class="muted" style="max-width:62ch">Latihan per sub-materi, tryout, dan laporan progres sesuai kisi-kisi KepmenPANRB 674/2026. Gratis, tanpa akun.</p>' + profilForm();
   var t = target(), p = S.profil, due = dueList().length, last = lastTO();
@@ -303,11 +354,14 @@ function vBeranda() {
 
   var next = [];
   if (S.run) next.push(['<b>Lanjutkan tryout</b> yang sedang berjalan', "go", "tryout"]);
+  var jt = jadwalTO();                                        // v1.11.1: tryout berkala ikut diingatkan di beranda
+  if (!S.run && jt.due && jt.paket) next.push(["Kerjakan <b>" + namaPaket(jt.paket) + "</b>: " + (jt.jarak ? "sudah " + Math.floor((now() - lastTO().selesai) / DAY) + " hari sejak tryout terakhir, jadwalmu tiap " + jt.jarak + " hari" : "tryout pertama, setelah diagnostik"), "go", "tryout"]);
   if (due) next.push(["<b>Ulas " + due + " soal</b> yang dulu salah dan sudah jatuh tempo", "ulas", ""]);
   var weak = prioritas().slice(0, 2);
   weak.forEach(function (w) { next.push(["Latihan <b>" + esc(SUBS[w.sub].nama) + "</b>: " + w.alasan, "latih", w.sub]); });
   if (!S.sesi.some(function (x) { return x.mode === "diag"; })) next.unshift(["Kerjakan <b>diagnostik singkat</b> untuk memetakan sub-materi yang perlu didahulukan", "go", "tryout"]);
   if (!S.hist || !Object.keys(S.hist).length) { next.push(["Baca ringkasan <b>penalaran induktif</b>, materi baru SKD 2026", "materi", "penalaran_induktif"]); next.push(["Coba <b>latihan kilat</b>: 10 soal deret atau hitung cepat, 50 detik per soal", "go", "kilat"]); }
+  h += tahapanHTML();
   h += '<div class="sec"><h2>Langkah berikutnya</h2><ul class="subs">' + next.map(function (n) { return '<li><span>' + n[0] + '</span><span class="act"><button class="btn alt" data-act="' + n[1] + '" data-h="' + n[2] + '" data-sub="' + n[2] + '">Buka</button></span></li>'; }).join("") + "</ul></div>";
 
   h += '<div class="sec g2 top-al"><div class="card"><h3>Isi bank soal versi ini</h3>' + bankRingkas() + '</div><div class="card"><h3>Data pembanding CPNS 2024</h3>' + acuanHTML(p.formasi) + "</div></div>";
@@ -479,7 +533,7 @@ function latihSelesai() {
   var n = LS.ans.length, b = LS.ans.filter(function (a) { return a.ok; }).length, wrong = LS.items.filter(function (x, i) { return LS.ans[i] && !LS.ans[i].ok; });
   var tkp = LS.items[0] && LS.items[0].it.tes === "TKP";
   var h = "<h1>Sesi selesai</h1><div class=\"card\"><div class=\"big\">" + b + " / " + n + '</div><p class="muted">' + (tkp ? "jawaban berskor 4–5" : "jawaban benar") + " · rata-rata " + Math.round(avg(LS.ans.map(function (a) { return a.ms; })) / 1000) + " detik per soal</p>";
-  if (wrong.length) h += "<h3>Masuk antrean ulasan</h3><ul>" + wrong.map(function (x) { return "<li>" + esc((x.it.deret || x.it.stem).slice(0, 110)) + "…</li>"; }).join("") + "</ul>";
+  if (wrong.length) h += "<h3>Masuk antrean ulasan</h3><ul>" + wrong.map(function (x) { return "<li>" + esc((x.it.deret || (x.it.tabel ? "Tabel: " + tabelTeks(x.it.tabel) : "") || x.it.stem).slice(0, 110)) + "…</li>"; }).join("") + "</ul>";
   h += '<div class="btns" style="margin-top:14px">' + (wrong.length ? '<button class="btn red" data-act="l-ulang">Ulangi ' + wrong.length + " yang salah sekarang</button>" : "") + (LS.sub ? '<button class="btn alt" data-act="latih" data-sub="' + LS.sub + '">Latihan lagi</button>' : "") + '<button class="btn ghost" data-act="l-out">Kembali ke daftar</button></div>' +
     '<p class="small muted" style="margin-top:12px">Mengulang sekarang membantu mengingat, tapi tidak menggeser jadwal ulasan. Jadwal baru bergeser kalau kamu benar saat ulasan jatuh tempo.</p></div>';
   return h;

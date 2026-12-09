@@ -43,6 +43,7 @@ function angka(nama, gen, seeds) {
 angka('berhitung', s => GEN_NUMERIK.berhitung.make(s), R(0, 3000).concat(R(1e9, 3000)));
 angka('soal cerita', s => GEN_NUMERIK.soal_cerita.make(s), R(0, 3000).concat(R(1e9, 3000)));
 angka('deret angka', s => GEN_DERET.make(s), R(0, 3000).concat(R(1e9, 3000)));
+angka('deret angka: tabel (v1.11)', s => GEN_DERET.make(s), R(3e9, 6000));
 
 // pilihan kalimat: terpanjang dan terpendek
 function panjang(nama, gen, seeds, filt) {

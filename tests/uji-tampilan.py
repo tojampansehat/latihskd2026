@@ -41,9 +41,9 @@ async def main():
     # deret latihan via keyboard
     await pg.click('.nav a[data-v="latihan"]'); await pg.wait_for_selector(".subs")
     await pg.click('[data-act="latih"][data-sub="deret_angka"]')
-    await pg.wait_for_selector(".deret")
+    await pg.wait_for_selector(".deret, .tabel-angka")
     await pg.keyboard.press("b"); await pg.wait_for_selector(".fb"); await pg.keyboard.press("Enter")
-    await pg.wait_for_selector(".deret"); print("deret soal2 qhead:", await pg.inner_text(".qhead"))
+    await pg.wait_for_selector(".deret, .tabel-angka"); print("deret soal2 qhead:", await pg.inner_text(".qhead"))
     await pg.screenshot(path=f"{OUT}/05-deret.png",full_page=True)
     # numerik
     for sub in ["berhitung","perbandingan_kuantitatif","soal_cerita"]:

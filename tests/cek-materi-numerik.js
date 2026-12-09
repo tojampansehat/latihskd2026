@@ -31,3 +31,8 @@ A(10*8/2===40 && 2*(12+8)===40,'jebakan ½ segitiga dan keliling ×2');
 // v1.5: tiga data
 A(72*25/100===18 && 24*3/4===18 && Math.abs(0.6*30-18)<1e-9,'tiga data: P = Q = R = 18');
 A(2*2===2*2 && 2*2<3*2+4 && 3*3>2*3 && 3*3<3*3+4,'tiga data dengan x: x=2 P=Q<R, x=3 Q<P<R');
+// v1.11: contoh deret dalam tabel di ringkasan materi
+A(2*3+2===8 && 5*7+2===37 && 7*4+2===30 && 2+3+3===8 && 5+7+3!==37 && 2**3===8 && 5**7!==37,'tabel: 2 × 3 + 2 = 8, 5 × 7 + 2 = 37, x = 30');
+global.window=globalThis; require('../js/gen-deret.js');
+{ const J=GEN_DERET.tabelCocok([[2,3,8],[5,7,37],[7,4,'x']]); A(Object.keys(J).join()==='30','tabel materi: semua rumus sederhana memberi x = 30'); }
+A(7*7+7===56 && (7+7)*4===56 && 7+49===56 && 8*7===56 && 49+7===56 && 49+2===51 && 7*2+7!==51 && 9*4!==51 && 7+4!==51 && 8*2!==51 && 121+13===134,'contoh tabel: lima rumus di baris 1, satu di baris 2, x = 134');

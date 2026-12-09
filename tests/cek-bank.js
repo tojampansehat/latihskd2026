@@ -23,7 +23,7 @@ for (const [k, v] of Object.entries(perSub)) {
 }
 const sum = t => K.subMateri[t].reduce((a, s) => a + (K.komposisiTO[s.id] || 0), 0);
 if (sum('TWK') !== K.skd.soal.TWK || sum('TIU') !== K.skd.soal.TIU || sum('TKP') !== K.skd.soal.TKP) masalah.push('komposisi tryout tidak sama dengan jumlah soal resmi');
-for (const L of MATERI.deret_angka.langkah) { const P = GEN_DERET.predictions(L[4]); if (!P.length || P.some(p => p !== L[5])) masalah.push('contoh materi deret salah atau ambigu: ' + L[2]); }
+for (const L of MATERI.deret_angka.langkah) { if (Array.isArray(L[4][0])) { const J = Object.keys(GEN_DERET.tabelCocok(L[4])); if (J.join() !== String(L[5])) masalah.push('contoh materi tabel salah atau ambigu: ' + L[2] + ' → ' + J.join('/')); continue; } const P = GEN_DERET.predictions(L[4]); if (!P.length || P.some(p => p !== L[5])) masalah.push('contoh materi deret salah atau ambigu: ' + L[2]); }
 console.log('Soal tulisan tangan:', B.items.length, JSON.stringify(perSub));
 peringatan.forEach(p => console.log('PERINGATAN', p));
 masalah.forEach(p => console.log('MASALAH', p));

@@ -102,7 +102,10 @@ window.MATERI_CONTOH = {
       batas: "Hitung dulu posisi suku yang ditanya. Melanjutkan deret yang salah adalah kesalahan paling umum di soal berselang." },
     { gen: 500000030, kunci: "B", judul: "Selisih yang berlipat",
       cepat: "Selisihnya 2, 4, 8, 16, 32: selalu dikali 2. Selisih berikutnya 64, jadi 84 + 64 = 148.",
-      batas: "Pilihan 116 (84 + 32) adalah jebakan untuk yang menganggap selisih terakhir berulang. Selalu cek pola selisihnya sampai suku terakhir." }
+      batas: "Pilihan 116 (84 + 32) adalah jebakan untuk yang menganggap selisih terakhir berulang. Selalu cek pola selisihnya sampai suku terakhir." },
+    { gen: 3400000198, kunci: "E", judul: "Deret dalam tabel",
+      cepat: "Cari rumus dari baris 1, lalu langsung uji di baris 2. Baris 1 (7, 7, 56) cocok dengan banyak rumus: 7 × 7 + 7, (7 + 7) × 4, 7 + 7², (7 + 1) × 7, dan 7² + 7. Baris 2 (7, 2, 51) hanya menyisakan satu: 7² + 2 = 51. Jadi x = 11² + 13 = 121 + 13 = 134. Empat pilihan lain adalah hasil rumus yang hanya cocok di baris 1.",
+      batas: "Kalau rumusnya tidak ketemu per baris, coba per kolom. Kalau setelah dicek di dua baris masih ada dua rumus yang cocok, pilih yang paling sederhana (tanpa angka tambahan), karena itu yang biasanya dimaksud pembuat soal. Soal tabel di aplikasi ini dipilih supaya hanya ada satu jawaban." }
   ],
 
   pelayanan_publik: [

@@ -28,6 +28,8 @@ async def main():
     await pg.click('[data-act="edit-profil"]'); isi=await pg.eval_on_selector("#p-custom","e=>e.value"); await pg.fill("#p-custom","450")
     await pg.click("#fprofil button[type=submit]"); await pg.wait_for_selector("#scale"); h1=await pg.inner_text("h1"); bigs=await pg.locator(".g3 .big").all_inner_texts()
     cek("formulir memuat target tersimpan; target 450 dibagi 100/150/200", isi=="420" and "450" in h1 and bigs==["100","150","200"], f"{isi} {h1} {bigs}")
+    tb=await pg.inner_text(".tahap"); cta=await pg.locator(".stepper li.now button").inner_text()
+    cek("beranda pengguna baru: tahapan persiapan mulai dari diagnostik (v1.11.1)", "tahap 1 dari 4" in tb and cta=="Mulai diagnostik" and await pg.locator(".pips i").count()==6 and "Cek dari luar" not in tb, cta)
     # 1c. v1.6: profil lama (jenis target saran, angka sendiri tersimpan) diberi tombol pemulihan
     s=await st(pg); s["profil"].update({"mode":"saran","custom":"450","formasi":"perencana-kemdikbud"}); await setst(pg,s); await pg.reload(); await pg.wait_for_selector("#scale")
     h1=await pg.inner_text("h1"); ada=await pg.locator('[data-act="pakai-custom"]').count()

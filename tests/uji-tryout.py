@@ -37,6 +37,8 @@ async def main():
             hand = await pg.evaluate("ids => ids.map(id => SKD_BANK.get(id)).filter(Boolean).map(it => it.pool)", ids)
             cek(f"{p_}: soal tulisan tangan semuanya dari pool {p_} (79 soal)", len(hand) == 79 and set(hand) == {p_}, f"{len(hand)} {set(hand)}")
             cek(f"{p_}: format kisi-kisi 2026 (matriks operasi antar-kolom, kotak kosong berpindah, PK tiga data)", any(i.startswith("GFM4_matriks_operasi") for i in ids) and any(i.startswith("GFM4_matriks_kosong") for i in ids) and any(i.startswith("GPK4_") for i in ids), "")
+            tab = [i for i in ids if i.startswith("GDT_")]
+            cek(f"{p_}: tepat satu soal deret angka bentuk tabel (v1.11)", len(tab) == 1 and sum(1 for i in ids if i.startswith("GD")) == 4, str(tab))
             fig = [i for i in ids if i[:3] in ("GFS", "GFA", "GFM")]
             cek(f"{p_}: semua soal gambar memakai pengecoh seimbang (v1.6)", len(fig) == 9 and all(i[:4] in ("GFS4", "GFA4", "GFM4") for i in fig), str(len(fig)))
             if p_ in ("to4", "to5", "to6"):
@@ -82,6 +84,11 @@ async def main():
         cek("laporan rentang tanggal tanpa sesi latihan", "Tidak ada sesi latihan" in await pg.inner_text("#view"), "")
         await pg.goto(U + "#tryout"); await pg.wait_for_selector(".g3"); await pg.screenshot(path="/tmp/tryout-list.png", full_page=True)
         cek("saran berubah setelah semua paket dikerjakan", "Semua paket sudah dikerjakan" in await pg.inner_text("#view"), "")
+        # v1.11.1: tahapan persiapan di beranda setelah diagnostik dan enam tryout
+        await pg.goto(U + "#beranda"); await pg.reload(); await pg.wait_for_selector(".stepper")
+        tb = await pg.inner_text(".tahap"); npip = await pg.locator(".pips i.on").count()
+        cek("beranda: tahapan persiapan (diagnostik selesai, 6 dari 6 tryout, saran cek dari luar)", "TAHAP 1 · SELESAI" in tb.upper() and npip == 6 and "Keenam paket sudah dikerjakan" in tb and "Cek dari luar aplikasi" in tb and await pg.locator(".stepper li.now").count() == 1, f"{npip} bulatan terisi")
+        cek("beranda: tidak ada ajakan tryout setelah semua paket selesai", "Kerjakan Tryout" not in await pg.inner_text("#view"), "")
         await b.close()
 try: asyncio.run(main())
 finally: srv.terminate()

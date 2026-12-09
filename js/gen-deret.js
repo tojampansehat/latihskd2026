@@ -236,11 +236,225 @@
     };
   }
 
+
+  /* ---------- v1.11: deret angka dalam tabel 3 × 3 (ruang seed ≥ 3e9) ----------
+     Di setiap baris (atau setiap kolom) berlaku aturan yang sama: angka ketiga = f(angka pertama, angka kedua).
+     Dua baris lengkap tidak pernah cukup kalau semua rumus dibolehkan (rumus linear dengan dua konstanta
+     selalu bisa dicocokkan), jadi soal hanya diterima kalau SEMUA aturan wajar di pustaka CEK
+     (paling banyak satu konstanta, dibaca per baris maupun per kolom) yang cocok dengan dua garis lengkap
+     memberi nilai x yang sama. Aturan yang hanya cocok di baris pertama dipakai sebagai pengecoh. */
+  var NS3 = 3e9, SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+  function sup(v) { return String(v).split("").map(function (c) { return SUP[c] || c; }).join(""); }
+  function pw(b, e) { var r = 1; for (var i = 0; i < e; i++) r *= b; return r; }
+  // e(A, B): rumus dengan A dan B berupa teks (nama sel atau angka); p: perlu kurung bila dikali konstanta
+  var BASIS = [
+    { id: "jumlah", g: function (a, b) { return a + b; }, e: function (A, B) { return A + " + " + B; }, p: 1 },
+    { id: "selisih", g: function (a, b) { return a - b; }, e: function (A, B) { return A + " − " + B; }, p: 1 },
+    { id: "selisih_balik", g: function (a, b) { return b - a; }, e: function (A, B) { return B + " − " + A; }, p: 1 },
+    { id: "kali", g: function (a, b) { return a * b; }, e: function (A, B) { return A + " × " + B; } },
+    { id: "kuadrat_dijumlah", g: function (a, b) { return a * a + b * b; }, e: function (A, B) { return A + "² + " + B + "²"; }, p: 1 },
+    { id: "kuadrat_dikurang", g: function (a, b) { return a * a - b * b; }, e: function (A, B) { return A + "² − " + B + "²"; }, p: 1 },
+    { id: "kuadrat_dikurang_balik", g: function (a, b) { return b * b - a * a; }, e: function (A, B) { return B + "² − " + A + "²"; }, p: 1 },
+    { id: "jumlah_dikuadrat", g: function (a, b) { return (a + b) * (a + b); }, e: function (A, B) { return "(" + A + " + " + B + ")²"; } },
+    { id: "selisih_dikuadrat", g: function (a, b) { return (a - b) * (a - b); }, e: function (A, B) { return "(" + A + " − " + B + ")²"; } },
+    { id: "kuadrat_tambah", g: function (a, b) { return a * a + b; }, e: function (A, B) { return A + "² + " + B; }, p: 1 },
+    { id: "tambah_kuadrat", g: function (a, b) { return a + b * b; }, e: function (A, B) { return A + " + " + B + "²"; }, p: 1 },
+    { id: "kuadrat_kurang", g: function (a, b) { return a * a - b; }, e: function (A, B) { return A + "² − " + B; }, p: 1 },
+    { id: "kuadrat_kurang_balik", g: function (a, b) { return b * b - a; }, e: function (A, B) { return B + "² − " + A; }, p: 1 },
+    { id: "kali_tambah_jumlah", g: function (a, b) { return a * b + a + b; }, e: function (A, B) { return A + " × " + B + " + " + A + " + " + B; }, p: 1 },
+    { id: "kali_kurang_jumlah", g: function (a, b) { return a * b - a - b; }, e: function (A, B) { return A + " × " + B + " − " + A + " − " + B; }, p: 1 },
+    { id: "kubik_tambah", g: function (a, b) { return a * a * a + b; }, e: function (A, B) { return A + "³ + " + B; }, p: 1 },
+    { id: "tambah_kubik", g: function (a, b) { return a + b * b * b; }, e: function (A, B) { return A + " + " + B + "³"; }, p: 1 },
+    { id: "kubik_kurang", g: function (a, b) { return a * a * a - b; }, e: function (A, B) { return A + "³ − " + B; }, p: 1 },
+    { id: "kurang_kuadrat", g: function (a, b) { return a - b * b; }, e: function (A, B) { return A + " − " + B + "²"; }, p: 1 },
+    { id: "kurang_kuadrat_balik", g: function (a, b) { return b - a * a; }, e: function (A, B) { return B + " − " + A + "²"; }, p: 1 },
+    { id: "kali_tambah_a", g: function (a, b) { return a * b + a; }, e: function (A, B) { return A + " × " + B + " + " + A; }, p: 1 },
+    { id: "kali_tambah_b", g: function (a, b) { return a * b + b; }, e: function (A, B) { return A + " × " + B + " + " + B; }, p: 1 },
+    { id: "kali_kurang_a", g: function (a, b) { return a * b - a; }, e: function (A, B) { return A + " × " + B + " − " + A; }, p: 1 },
+    { id: "kali_kurang_b", g: function (a, b) { return a * b - b; }, e: function (A, B) { return A + " × " + B + " − " + B; }, p: 1 },
+    { id: "kuadrat_kali", g: function (a, b) { return a * a * b; }, e: function (A, B) { return A + "² × " + B; } },
+    { id: "kali_kuadrat", g: function (a, b) { return a * b * b; }, e: function (A, B) { return A + " × " + B + "²"; } },
+    { id: "pangkat", g: function (a, b) { return b >= 0 && b <= 8 ? pw(a, b) : NaN; }, e: function (A, B) { return /^\d+$/.test(B) ? A + sup(B) : A + " pangkat " + B; } },
+    { id: "pangkat_balik", g: function (a, b) { return a >= 0 && a <= 8 ? pw(b, a) : NaN; }, e: function (A, B) { return /^\d+$/.test(A) ? B + sup(A) : B + " pangkat " + A; } },
+    { id: "jumlah_tetap", g: function (a, b) { return -(a + b); }, tetap: 1 }
+  ];
+  // Aturan wajar = paling banyak SATU angka yang tidak ada di tabel (koefisien atau konstanta). Pangkat 2 dan 3 tidak dihitung.
+  // Bentuk dengan koefisien (2 × a + b, a − 3 × b, …) sudah memakai jatahnya, jadi tidak boleh ditambah konstanta lagi (n: 1).
+  [2, 3, 4].forEach(function (c) {
+    [["%a_tambah_b", function (a, b) { return c * a + b; }, function (A, B) { return c + " × " + A + " + " + B; }],
+     ["a_tambah_%b", function (a, b) { return a + c * b; }, function (A, B) { return A + " + " + c + " × " + B; }],
+     ["%a_kurang_b", function (a, b) { return c * a - b; }, function (A, B) { return c + " × " + A + " − " + B; }],
+     ["a_kurang_%b", function (a, b) { return a - c * b; }, function (A, B) { return A + " − " + c + " × " + B; }],
+     ["%b_kurang_a", function (a, b) { return c * b - a; }, function (A, B) { return c + " × " + B + " − " + A; }],
+     ["b_kurang_%a", function (a, b) { return b - c * a; }, function (A, B) { return B + " − " + c + " × " + A; }]
+    ].forEach(function (x) { BASIS.push({ id: x[0].replace("%", c), n: 1, g: x[1], e: x[2], p: 1 }); });
+  });
+  // konstanta di dalam rumus: (a + k) × b, a × (b + k), dan pembagian yang hasilnya bulat
+  var KD = [-12, -11, -10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], KB = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  function tk(k) { return k > 0 ? " + " + k : " − " + (-k); }
+  BASIS.push(
+    { id: "tambah_lalu_kali", dalam: KD, f: function (a, b, k) { return (a + k) * b; }, e: function (A, B, k) { return "(" + A + tk(k) + ") × " + B; } },
+    { id: "kali_lalu_tambah", dalam: KD, f: function (a, b, k) { return a * (b + k); }, e: function (A, B, k) { return A + " × (" + B + tk(k) + ")"; } },
+    { id: "jumlah_bagi", dalam: KB, f: function (a, b, k) { return (a + b) / k; }, e: function (A, B, k) { return "(" + A + " + " + B + ") : " + k; } },
+    { id: "selisih_bagi", dalam: KB, f: function (a, b, k) { return (a - b) / k; }, e: function (A, B, k) { return "(" + A + " − " + B + ") : " + k; } },
+    { id: "kali_bagi", dalam: KB, f: function (a, b, k) { return a * b / k; }, e: function (A, B, k) { return A + " × " + B + " : " + k; } });
+  var BAS = {}; BASIS.forEach(function (x) { BAS[x.id] = x; });
+  // aturan = basis + operasi konstanta: "" (tanpa konstanta), "+" (ditambah k), "x" (dikali k)
+  function nilai(at, a, b) { if (at.b.dalam) return at.b.f(a, b, at.k); var v = at.b.g(a, b); return at.op === "+" ? v + at.k : at.op === "x" ? v * at.k : v; }
+  function cocokK(b, op, a, bb, c) {           // konstanta yang membuat satu garis cocok, atau null
+    if (b.dalam) { for (var i = 0; i < b.dalam.length; i++) if (b.f(a, bb, b.dalam[i]) === c) return b.dalam[i]; return null; }
+    var v = b.g(a, bb); if (!isFinite(v)) return null;
+    if (op === "") return v === c ? 0 : null;
+    if (op === "+") { var k = c - v; return k !== 0 && Math.abs(k) <= (b.tetap ? 100 : 20) ? k : null; }
+    if (v === 0 || c % v !== 0) return null; var m = c / v; return m >= 2 && m <= 9 ? m : null;
+  }
+  // semua aturan pustaka CEK yang cocok dengan dua garis lengkap
+  function aturanCocok(g1, g2) {
+    var out = [];
+    BASIS.forEach(function (b) {
+      (b.tetap ? ["+"] : b.n || b.dalam ? [""] : ["", "+", "x"]).forEach(function (op) {
+        var k = cocokK(b, op, g1[0], g1[1], g1[2]); if (k === null) return;
+        var at = { b: b, op: op, k: k }; if (nilai(at, g2[0], g2[1]) === g2[2]) out.push(at);
+      });
+    });
+    return out;
+  }
+  // nilai x untuk satu garis berisi x (posisi 0, 1, atau 2) menurut satu aturan; daftar semua solusi 0..400
+  function solusiX(at, gar) {
+    var pos = gar.indexOf("x");
+    if (pos === 2) { var v = nilai(at, gar[0], gar[1]); return Number.isInteger(v) && v >= 0 ? [v] : []; }
+    var sol = [];
+    for (var x = 0; x <= 400; x++) { var a = pos === 0 ? x : gar[0], b = pos === 1 ? x : gar[1]; if (nilai(at, a, b) === gar[2]) sol.push(x); }
+    return sol;
+  }
+  function garis(M, kolom) { return kolom ? [0, 1, 2].map(function (j) { return [M[0][j], M[1][j], M[2][j]]; }) : M.map(function (r) { return r.slice(); }); }
+  // semua nilai x yang dihasilkan aturan wajar mana pun (per baris dan per kolom)
+  function jawabanMungkin(M) {
+    var hasil = {};
+    [false, true].forEach(function (kolom) {
+      var G = garis(M, kolom), lengkap = G.filter(function (g) { return g.indexOf("x") < 0; }), gx = G.filter(function (g) { return g.indexOf("x") >= 0; })[0];
+      if (lengkap.length < 2) return;
+      aturanCocok(lengkap[0], lengkap[1]).forEach(function (at) {
+        var s = solusiX(at, gx); if (s.length === 0) return;
+        hasil[s.join("|")] = (hasil[s.join("|")] || []).concat([{ at: at, kolom: kolom }]);
+      });
+    });
+    return hasil;
+  }
+  function rumus(at, A, B) {                 // teks rumus dengan konstanta
+    if (at.b.dalam) return at.b.e(A, B, at.k);
+    var e = at.b.e(A, B);
+    if (at.op === "+") return e + (at.k > 0 ? " + " + at.k : " − " + (-at.k));
+    if (at.op === "x") return (at.b.p ? "(" + e + ")" : e) + " × " + at.k;
+    return e;
+  }
+  var GEN_TABEL = [   // aturan yang dipakai membuat soal: [basis, op, pilihan k, level, rentang a, rentang b]
+    ["jumlah", "+", [1, 2, 3, 4, 5, 6, 7, 8, 9, -1, -2, -3], 1, [1, 15], [1, 15]],
+    ["kali", "+", [1, 2, 3, 4, 5, 6, 7, -1, -2, -3, -4], 1, [2, 9], [2, 9]],
+    ["kali", "", [0], 1, [2, 12], [2, 9]],
+    ["jumlah", "x", [2, 3, 4, 5], 1, [1, 12], [1, 12]],
+    ["2a_tambah_b", "", [0], 1, [2, 15], [1, 15]],
+    ["tambah_lalu_kali", "", [1, 2, 3, -1, -2], 2, [2, 9], [2, 9]],
+    ["jumlah_tetap", "+", [20, 24, 25, 30, 36, 40, 45, 50], 1, [2, 14], [2, 14]],
+    ["kuadrat_dijumlah", "", [0], 2, [1, 9], [1, 9]],
+    ["kuadrat_dikurang", "", [0], 2, [2, 12], [1, 9], 1],
+    ["jumlah_dikuadrat", "", [0], 2, [1, 8], [1, 8]],
+    ["kuadrat_tambah", "", [0], 2, [2, 11], [1, 15]],
+    ["tambah_kuadrat", "", [0], 2, [1, 15], [2, 11]],
+    ["kuadrat_kurang", "", [0], 2, [3, 11], [1, 15]],
+    ["kali_tambah_jumlah", "", [0], 2, [2, 9], [2, 9]],
+    ["selisih", "x", [2, 3, 4, 5], 2, [5, 20], [1, 12], 1],
+    ["kali", "x", [2, 3], 2, [2, 9], [2, 9]],
+    ["kubik_tambah", "", [0], 3, [1, 6], [1, 20]],
+    ["pangkat", "", [0], 3, [2, 7], [2, 3]],
+    ["kuadrat_kali", "", [0], 3, [2, 7], [2, 6]]
+  ];
+  function teksAturan(at, kolom) {
+    var L = kolom ? ["atas", "tengah", "bawah"] : ["kiri", "tengah", "kanan"], gar = kolom ? "kolom" : "baris";
+    if (at.b.tetap) return "Jumlah ketiga angka di setiap " + gar + " selalu " + at.k + ".";
+    return "Di setiap " + gar + ", angka " + L[2] + " = " + rumus(at, "angka " + L[0], "angka " + L[1]) + ".";
+  }
+  function hitungGaris(at, g) {               // "2² + 3² = 13" atau "2 + 3 + 13 = 18"
+    var t = g.map(function (v) { return String(v); });
+    if (at.b.tetap) return t.join(" + ") + " = " + at.k;
+    return rumus(at, t[0], t[1]) + " = " + t[2];
+  }
+  function makeTabel(seed) {
+    var r = rng(seed * 7919 + 41), pil = GEN_TABEL[Math.floor(r() * GEN_TABEL.length)];
+    var at = { b: BAS[pil[0]], op: pil[1], k: pick(r, pil[2]) }, level = pil[3], kolom = r() < 0.35, M = [], i;
+    for (i = 0; i < 3; i++) {
+      var a = ri(r, pil[4][0], pil[4][1]), b = ri(r, pil[5][0], pil[5][1]);
+      if (pil[6] && a < b) { var tk = a; a = b; b = tk; }           // aturan selisih: angka pertama lebih besar
+      var c = nilai(at, a, b);
+      if (!Number.isInteger(c) || c < 1 || c > 400) return null;
+      M.push([a, b, c]);
+    }
+    var semua = M[0].concat(M[1], M[2]);
+    if (new Set(M.map(function (g) { return g[0] + "," + g[1]; })).size < 3) return null;
+    if (new Set([M[0][0], M[1][0], M[2][0]]).size < 2 || new Set([M[0][1], M[1][1], M[2][1]]).size < 2) return null;
+    if (new Set(semua).size < 7) return null;                      // terlalu banyak angka kembar
+    var posisi = r() < 0.75 ? 2 : (r() < 0.5 ? 0 : 1), key = M[2][posisi];
+    if (posisi < 2 && !at.b.tetap) level = Math.min(3, level + 1);   // mencari angka di dalam rumus lebih sulit, kecuali jumlah tetap
+    var T = M.map(function (g) { return g.slice(); }); T[2][posisi] = "x";
+    if (kolom) T = garis(T, true);                                  // aturan per kolom: tabel ditransposisi
+    var mung = jawabanMungkin(T), kunciMung = Object.keys(mung);
+    if (kunciMung.length !== 1 || kunciMung[0] !== String(key)) return null;   // ada aturan wajar lain dengan jawaban berbeda
+    // pengecoh: aturan yang hanya cocok di garis pertama, salah arah, lalu angka pengisi
+    var G = garis(T, kolom), gx = G[2], used = {}, pool = [];
+    used[key] = 1;
+    function add(v, why) { if (Number.isInteger(v) && v >= 1 && v <= 999 && !used[v]) { used[v] = 1; pool.push({ v: v, why: why }); } }
+    var nama = kolom ? "kolom" : "baris", LB = kolom ? ["atas", "tengah", "bawah"] : ["kiri", "tengah", "kanan"];
+    GEN_TABEL.forEach(function (q) {
+      var b = BAS[q[0]], k = cocokK(b, q[1], G[0][0], G[0][1], G[0][2]); if (k === null || q[2].indexOf(k) < 0) return;   // hanya konstanta yang wajar
+      var at2 = { b: b, op: q[1], k: k }; if (nilai(at2, G[1][0], G[1][1]) === G[1][2]) return;
+      var s = solusiX(at2, gx); if (s.length !== 1) return;
+      add(s[0], "Aturan " + (b.tetap ? "\"jumlah setiap " + nama + " = " + k + "\"" : "\"" + LB[2] + " = " + rumus(at2, LB[0], LB[1]) + "\"") + " cocok di " + nama + " pertama, tetapi tidak di " + nama + " kedua.");
+    });
+    var lain = garis(T, !kolom)[2];
+    if (lain.indexOf("x") >= 0) { var s2 = solusiX(at, lain); if (s2.length === 1) add(s2[0], "Aturannya dipakai ke arah " + (kolom ? "baris" : "kolom") + ", padahal polanya berjalan per " + nama + "."); }
+    if (at.op === "+") add(nilai({ b: at.b, op: "+", k: -at.k }, gx[0], gx[1]), "Konstantanya " + (at.k > 0 ? "dikurangkan, padahal ditambahkan." : "ditambahkan, padahal dikurangkan."));
+    var below = pool.filter(function (x) { return x.v < key; }), above = pool.filter(function (x) { return x.v > key; });
+    var nb = Math.floor(r() * 5), lo = below.slice(0, nb), hi = above.slice(0, 4 - nb);
+    var steps = [1, 2, 3, 4, 5, 6, 8, 10].filter(function (x) { return x <= Math.max(5, key / 4); });
+    function filler(sign) {
+      for (var tries = 0; tries < 80; tries++) {
+        var anchors = [key].concat(lo.concat(hi).map(function (x) { return x.v; })), a0 = anchors[Math.floor(r() * anchors.length)];
+        var v = a0 + sign * steps[Math.floor(r() * steps.length)] * (1 + Math.floor(r() * 2));
+        if ((sign < 0 ? v < key : v > key) && v >= 1 && !used[v]) { used[v] = 1; return { v: v, why: "" }; }
+      }
+      return null;
+    }
+    while (lo.length < nb) { var f = filler(-1); if (!f) break; lo.push(f); }
+    while (lo.length + hi.length < 4) { var h = filler(1); if (!h) return null; hi.push(h); }
+    lo.concat(hi).forEach(function (o) {         // alasan untuk angka pengisi: tunjukkan hitungan yang tidak cocok
+      if (o.why) return;
+      var g = gx.map(function (v) { return v === "x" ? o.v : v; });
+      if (at.b.tetap) o.why = "Kalau x = " + o.v + ", jumlah " + nama + " 3 menjadi " + (g[0] + g[1] + g[2]) + ", bukan " + at.k + ".";
+      else if (posisi === 2) o.why = "Menurut aturannya, " + rumus(at, String(gx[0]), String(gx[1])) + " = " + key + ", bukan " + o.v + ".";
+      else o.why = "Kalau x = " + o.v + ", " + rumus(at, String(g[0]), String(g[1])) + " = " + nilai(at, g[0], g[1]) + ", bukan " + gx[2] + ".";
+    });
+    var opts = lo.concat(hi).concat([{ v: key, key: true }]);
+    for (i = opts.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var tmp = opts[i]; opts[i] = opts[j]; opts[j] = tmp; }
+    var ex = teksAturan(at, kolom) + " " + [0, 1].map(function (n) { return nama.charAt(0).toUpperCase() + nama.slice(1) + " " + (n + 1) + ": " + hitungGaris(at, G[n]) + "."; }).join(" ");
+    var lengkap = gx.map(function (v) { return v === "x" ? key : v; });
+    ex += " " + nama.charAt(0).toUpperCase() + nama.slice(1) + " 3: " + hitungGaris(at, gx).replace(/= x$/, "= x") + (posisi === 2 ? ", jadi x = " + key + "." : ". Nilai x yang membuatnya benar adalah " + key + ", karena " + hitungGaris(at, lengkap) + ".");
+    if (!at.b.tetap && posisi === 2) ex = ex.replace(/= x, jadi x = (\d+)\.$/, "= " + key + ". Jadi x = " + key + ".");
+    return {
+      id: "GDT_" + T.map(function (g) { return g.join("_"); }).join("_") + "_N" + key, jawab: key, tabel: T,
+      tes: "TIU", sub: "deret_angka", level: level, gen: true,
+      pola: "tabel_" + pil[0] + (pil[1] === "x" ? "_kali" : pil[1] === "+" ? "_tambah" : "") + "_" + (kolom ? "kolom" : "baris") + "_" + ["kiri", "tengah", "akhir"][posisi],
+      stem: "Bilangan yang tepat untuk menggantikan x pada tabel berikut adalah …",
+      opsi: opts.map(function (o) { return String(o.v); }), kunci: opts.findIndex(function (o) { return o.key; }),
+      salah: opts.map(function (o) { return o.key ? "" : o.why; }), bahas: ex
+    };
+  }
+
   /* Membuat satu soal dari seed. Mengembalikan null kalau seed ini menghasilkan soal ambigu. */
   /* Seed < 1e9: perilaku lama (v1.0–v1.1) dipertahankan persis, supaya riwayat dan paket tryout lama tetap sama.
      Seed ≥ 1e9: ruang seed baru (v1.2) berisi deret huruf, bilangan prima, pangkat tiga, dan dua suku berikutnya. */
   var NS2 = 1e9;
   function make(seed) {
+    if (seed >= NS3) return makeTabel(seed - NS3);   // v1.11: tabel angka
     if (seed >= NS2) return makeV2(seed - NS2);
     var r = rng(seed * 7919 + 17), jalur = 0.5;
     var fam = FAM[Math.floor(r() * FAM.length)];
@@ -285,5 +499,5 @@
       salah: opts.map(function (o) { return o.key ? "" : o.why; }), bahas: s.expl };
   }
 
-  root.GEN_DERET = { make: make, v2: NS2, predictions: predictions, families: FAM.concat(FAM_BARU).map(function (f) { return f.id; }) };
+  root.GEN_DERET = { make: make, v2: NS2, v3: NS3, tabelCocok: jawabanMungkin, predictions: predictions, families: FAM.concat(FAM_BARU).map(function (f) { return f.id; }) };
 })(typeof window !== "undefined" ? window : globalThis);
