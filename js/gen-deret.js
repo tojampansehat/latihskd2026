@@ -14,7 +14,7 @@
   function pick(r, arr) { return arr[Math.floor(r() * arr.length)]; }
   function diffs(t) { var d = []; for (var i = 1; i < t.length; i++) d.push(t[i] - t[i - 1]); return d; }
   function allEq(a) { for (var i = 1; i < a.length; i++) if (a[i] !== a[0]) return false; return a.length > 0; }
-  function sgn(n) { return n >= 0 ? "+" + n : String(n); }
+  function sgn(n) { return n >= 0 ? "+" + n : "−" + (-n); }   // v1.10: tanda minus (−), bukan tanda hubung
   function list(a) { return a.join(", "); }
 
   var PRIMA = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71];
@@ -232,7 +232,7 @@
       deret: u.join(",  ") + ",  …,  …",
       opsi: opts.map(function (o) { return o.v; }), kunci: opts.findIndex(function (o) { return o.key; }),
       salah: opts.map(function (o) { return o.key ? "" : o.why; }),
-      bahas: s.expl.replace(/Suku berikutnya[^.]*\./, "") + " Dua suku berikutnya: " + a + " lalu " + b + "."
+      bahas: s.expl.replace(/Suku berikutnya[^.]*\./, "").trim() + " Dua suku berikutnya: " + a + " lalu " + b + "."
     };
   }
 

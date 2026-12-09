@@ -3,7 +3,7 @@
 (function () {
 "use strict";
 var K = window.KETENTUAN, A = window.ACUAN, M = window.MATERI || {}, B = window.SKD_BANK, G = window.GEN_DERET;
-var KEY = "latihskd26.v1", DAY = 864e5, LET = "ABCDE", VERSI = "v1.9.1";
+var KEY = "latihskd26.v1", DAY = 864e5, LET = "ABCDE", VERSI = "v1.10.1";
 var view = document.getElementById("view"), runbar = document.getElementById("runbar");
 
 /* ---------- utilitas ---------- */
@@ -700,9 +700,32 @@ function vKilat() {
 
 /* ---------- MATERI ---------- */
 var materiSel = null;
+/* contoh soal di ringkasan materi (v1.10): coba dulu, lalu buka pembahasan; tidak dicatat ke progres */
+var MC = window.MATERI_CONTOH || {}, CT = {};
+function contohItem(sub, k) {
+  var c = (MC[sub] || [])[k]; if (!c) return null;
+  if (c.gen) { var it = GEN[sub] ? genItem(sub, c.gen) : null; if (!it) return null; it.salah = it.salah || null; return it; }
+  var tkp = !!c.skor;
+  return { id: "CONTOH-" + sub + "-" + k, tes: tkp ? "TKP" : "TIU", sub: sub, stem: c.stem, opsi: c.opsi, kunci: tkp ? c.skor.indexOf(5) : c.kunci, skor: c.skor, salah: c.salah, bahas: c.bahas };
+}
+function contohCard(sub, k) {
+  var c = MC[sub][k], it = contohItem(sub, k); if (!it) return "";
+  var st = CT[sub + ":" + k] || {}, rev = !!st.rev, p = st.p == null ? null : st.p, h;
+  h = '<div class="card contoh" data-sub="' + sub + '" data-k="' + k + '"><p class="muted small" style="margin:0 0 6px">Contoh ' + (k + 1) + (c.judul ? " · " + esc(c.judul) : "") + "</p>" + stemHTML(it) + optsHTML(it, { pilih: p, reveal: rev, act: "ct-pilih" });
+  if (!rev) return h + '<div class="btns noprint"><button class="btn ghost sm" data-act="ct-buka">Lihat pembahasan tanpa menjawab</button></div></div>';
+  if (it.tes === "TKP") h += '<div class="fb ' + (p != null && it.skor[p] >= 4 ? "ok" : "no") + '"><h3>' + (p == null ? "Pembahasan" : "Skor pilihanmu: " + it.skor[p] + " dari 5") + "</h3>";
+  else h += '<div class="fb ' + (p === it.kunci ? "ok" : "no") + '"><h3>' + (p == null ? "Pembahasan — jawabannya " + LET[it.kunci] : p === it.kunci ? "Benar" : "Belum tepat — jawabannya " + LET[it.kunci]) + "</h3>";
+  h += "<p>" + esc(it.bahas) + "</p>";
+  if (c.cepat) h += '<div class="cepat"><p><b>' + (it.tes === "TKP" ? "Cara menilai" : "Cara cepat") + ":</b> " + esc(c.cepat) + "</p>" + (c.batas ? '<p class="muted small">Batasnya: ' + esc(c.batas) + "</p>" : "") + "</div>";
+  return h + '<div class="btns noprint"><button class="btn ghost sm" data-act="ct-ulang">Coba lagi</button></div></div></div>';
+}
+function contohHTML(sub) {
+  if (!MC[sub] || !MC[sub].length) return "";
+  return '<div class="sec"><h2>Contoh soal</h2><p class="muted small" style="max-width:66ch">Coba jawab dulu, lalu baca pembahasan dan cara cepatnya. Jawaban di sini tidak dicatat ke progres.</p>' + MC[sub].map(function (c, k) { return contohCard(sub, k); }).join("") + "</div>";
+}
 function vMateri() {
   if (materiSel && M[materiSel]) return materiPage(materiSel);
-  var h = '<h1>Ringkasan materi</h1><p class="muted" style="max-width:66ch">Ringkasan dan cara cepat per sub-materi. Setiap contoh angka diuji otomatis, dan setiap cara cepat ditulis bersama batasnya supaya tidak menyesatkan.</p>';
+  var h = '<h1>Ringkasan materi</h1><p class="muted" style="max-width:66ch">Ringkasan, contoh soal, dan cara cepat per sub-materi. Setiap sub-materi TIU dan TKP punya contoh soal yang bisa dicoba tanpa dicatat ke progres. Contoh angka dan kunci contoh soal diuji otomatis, dan setiap cara cepat ditulis bersama batasnya supaya tidak menyesatkan.</p>';
   ["TWK", "TIU", "TKP"].forEach(function (tes) {
     h += '<div class="sec"><h2>' + tes + '</h2><ul class="subs">' + K.subMateri[tes].map(function (s) { return "<li><div><b>" + esc(s.nama) + "</b> " + chipSub(s) + '<div class="meta">' + esc(s.ket) + '</div></div><div class="act">' + (M[s.id] ? '<button class="btn alt" data-act="materi" data-sub="' + s.id + '">Baca</button>' : '<span class="small muted">menyusul</span>') + "</div></li>"; }).join("") + "</ul></div>";
   });
@@ -714,6 +737,7 @@ function materiPage(id, pop) {
   if (m.bentuk) h += '<div class="sec"><h2>Bentuk soal yang mungkin keluar</h2><ul>' + m.bentuk.map(function (b) { return "<li>" + esc(b) + "</li>"; }).join("") + "</ul>" + (m.bentukCatatan ? '<p class="note">' + esc(m.bentukCatatan) + "</p>" : "") + "</div>";
   else if (m.bentukCatatan) h += '<p class="note">' + esc(m.bentukCatatan) + "</p>";
   h += '<div class="sec"><h2>' + esc(m.judulLangkah || "Langkah mengerjakan") + '</h2><ol class="steps">' + m.langkah.map(function (l) { return "<li><h3>" + esc(l[0]) + "</h3><p>" + esc(l[1]) + "</p>" + (l[2] ? '<div class="ex">' + esc(l[2]) + '</div><p class="muted">' + esc(l[3]) + "</p>" : "") + "</li>"; }).join("") + "</ol>" + (m.hafalan ? '<p class="note" style="margin-top:14px">' + esc(m.hafalan) + "</p>" : "") + "</div>";
+  if (!pop) h += contohHTML(id);
   if (m.jebakan) h += '<div class="sec"><h2>Jebakan yang sering muncul</h2><dl class="kv" style="grid-template-columns:minmax(0,1fr);gap:2px">' + m.jebakan.map(function (j) { return "<dt><b style=\"color:var(--ink)\">" + esc(j[0]) + "</b></dt><dd style=\"font-weight:400;margin-bottom:10px\">" + esc(j[1]) + "</dd>"; }).join("") + "</dl></div>";
   if (m.tips) h += '<div class="sec"><h2>Cara cepat dan batasnya</h2>' + m.tips.map(function (t) { return '<div class="card"><p style="margin:0 0 4px"><b>' + esc(t.tip) + '</b></p><p class="muted small" style="margin:0">Batasnya: ' + esc(t.batas) + "</p></div>"; }).join("") + "</div>";
   return pop ? h : h + '<div class="btns sec"><button class="btn red" data-act="latih" data-sub="' + id + '">Latihan ' + esc(s.nama.toLowerCase()) + "</button></div>";
@@ -1016,6 +1040,9 @@ var ACT = {
   "pakai-custom": function () { S.profil.mode = "custom"; save(); toast("Target disimpan: total " + target().total); render(true); },
   latih: function (el) { startLatihan("baru", el.dataset.sub); },
   ulas: function () { startLatihan("ulas", null); },
+  "ct-pilih": function (el) { var c = el.closest(".contoh"), key = c.dataset.sub + ":" + c.dataset.k; CT[key] = { p: +el.dataset.i, rev: true }; c.outerHTML = contohCard(c.dataset.sub, +c.dataset.k); },
+  "ct-buka": function (el) { var c = el.closest(".contoh"); CT[c.dataset.sub + ":" + c.dataset.k] = { p: null, rev: true }; c.outerHTML = contohCard(c.dataset.sub, +c.dataset.k); },
+  "ct-ulang": function (el) { var c = el.closest(".contoh"), sub = c.dataset.sub, k = +c.dataset.k; delete CT[sub + ":" + k]; c.outerHTML = contohCard(sub, k); var n = document.querySelector('.contoh[data-sub="' + sub + '"][data-k="' + k + '"]'); if (n) n.scrollIntoView({ block: "nearest" }); },
   "m-pop": function (el) { var id = el.dataset.sub; if (M[id]) dialog(M[id].judul, '<div class="pop">' + materiPage(id, true) + "</div>"); },
   lapor: function (el) { laporDialog(el.dataset.id); },
   "lapor-salin": function () { if ((S.lapor || []).length) copyText(laporTeks()); },

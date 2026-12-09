@@ -170,9 +170,9 @@
       } },
     { id: "kuadrat_vs_angka", level: 3, make: function (r) {
         var a = ri(r, 2, 12), u = r(), mode = u < 0.3 ? 0 : u < 0.6 ? 1 : u < 0.75 ? 2 : 3, q = mode === 0 ? a + ri(r, 1, 4) : mode === 1 ? -(a + ri(r, 1, 4)) : mode === 2 ? a : ri(r, -a + 1, a - 1);
-        var k = q > a ? 1 : q < -a ? 0 : 3;
+        var k = q > a ? 1 : q < -a ? 0 : 3, qs = q < 0 ? "−" + (-q) : String(q);
         return { data: "x² = " + a * a + "\nP = x\nQ = " + (q < 0 ? "−" + (-q) : q), k: k, cek: { t: "kuadrat", a2: a * a, q: q },
-          expl: "x² = " + a * a + " berarti x = " + a + " atau x = −" + a + ". " + (k === 1 ? "Kedua kemungkinan lebih kecil dari " + q + ", jadi P < Q." : k === 0 ? "Kedua kemungkinan lebih besar dari " + q + ", jadi P > Q." : "Untuk x = " + a + " dan x = −" + a + " hubungannya dengan " + q + " berbeda, jadi hubungan P dan Q tidak dapat ditentukan.") + " Jebakan umum: lupa bahwa x bisa negatif." };
+          expl: "x² = " + a * a + " berarti x = " + a + " atau x = −" + a + ". " + (k === 1 ? "Kedua kemungkinan lebih kecil dari " + qs + ", jadi P < Q." : k === 0 ? "Kedua kemungkinan lebih besar dari " + qs + ", jadi P > Q." : "Untuk x = " + a + " dan x = −" + a + " hubungannya dengan " + qs + " berbeda, jadi hubungan P dan Q tidak dapat ditentukan.") + " Jebakan umum: lupa bahwa x bisa negatif." };
       } },
     { id: "dua_kuadrat", level: 3, make: function (r) {
         var x1 = ri(r, 1, 7), x2 = ri(r, 1, 7), y1 = ri(r, 1, 7), y2 = ri(r, 1, 7);
@@ -211,7 +211,7 @@
         var s = pick(r, S), swap = r() < 0.5, k = s[3];
         if (swap && k < 2) k = 1 - k;
         var P = swap ? s[2] : s[1], Q = swap ? s[1] : s[2];
-        return { data: s[0] + "\nP = " + P + "\nQ = " + Q, k: k, cek: { t: "rentang", dom: s[0], P: P, Q: Q }, expl: s[4] + " Maka jawabannya: " + REL[k] + "." };
+        return { data: s[0] + "\nP = " + P + "\nQ = " + Q, k: k, cek: { t: "rentang", dom: s[0], P: P, Q: Q }, expl: s[4] + (swap ? " Di soal ini " + s[1] + " adalah Q dan " + s[2] + " adalah P, jadi jawabannya: " : " Maka jawabannya: ") + REL[k] + "." };   // v1.10: jelaskan bila P dan Q ditukar
       } },
     { id: "persen_naik_turun", level: 2, make: function (r) {
         var X = 1000 * ri(r, 20, 400), C = [[], [], []];   // kelompokkan pasangan menurut hasilnya: naik, turun, tetap
@@ -426,7 +426,7 @@
     { id: "operasi_simbol", level: 2, make: function (r) {
         var R = pick(r, RUMUS), sym = pick(r, SIMBOL), f = R.f, x = ri(r, 1, 6), y = ri(r, 1, 6), z = ri(r, 1, 6), kiri = r() < 0.5;
         if (x === y && y === z) return null;
-        var o = function (a, b) { return a + " " + sym + " " + b; }, inner, ans, ex, wrong, langkah;
+        var mn = function (v) { return typeof v === "number" && v < 0 ? "−" + (-v) : v; }, o = function (a, b) { return mn(a) + " " + sym + " " + mn(b); }, inner, ans, ex, wrong, langkah;
         if (kiri) {
           inner = f(x, y); ans = f(inner, z); ex = "(" + o(x, y) + ") " + sym + " " + z;
           wrong = [W(f(x, f(y, z)), "Kurung dihitung di tempat yang salah: " + o(x, "(" + o(y, z) + ")") + "."), W(f(f(y, x), z), "Urutan a dan b tertukar di dalam kurung: " + o(y, x) + " tidak sama dengan " + o(x, y) + "."), W(inner, "Baru menghitung isi kurung, operasi di luar kurung belum dikerjakan."), W(f(z, inner), "Urutan a dan b tertukar pada operasi kedua.")];

@@ -38,7 +38,7 @@ window.MATERI = {
     langkah: [
       ["Bedakan istilah yang mirip", "Patriotisme: rela berkorban untuk bangsa. Chauvinisme: cinta bangsa berlebihan sampai merendahkan bangsa lain. Primordialisme: keterikatan berlebihan pada suku, agama, atau daerah asal.", "", ""],
       ["Tonggak pergerakan", "Budi Utomo, 20 Mei 1908 (Hari Kebangkitan Nasional). Indische Partij, 1912 (Tiga Serangkai). Sumpah Pemuda, 28 Oktober 1928 (Kongres Pemuda II, lagu Indonesia Raya pertama diperdengarkan). Proklamasi, 17 Agustus 1945 di Jalan Pegangsaan Timur 56; naskah diketik Sayuti Melik.", "", ""],
-      ["Simbol negara (UU No. 24 Tahun 2009)", "Bendera lebar : panjang = 2 : 3. Setengah tiang tanda berkabung. Bendera rusak, robek, luntur, kusut, atau kusam dilarang dikibarkan. Bahasa Indonesia wajib dipakai untuk nama gedung, jalan, dan lembaga milik warga atau badan hukum Indonesia.", "", ""],
+      ["Simbol negara (UU No. 24 Tahun 2009)", "Ukuran bendera: lebar 2/3 dari panjang (2 : 3). Setengah tiang tanda berkabung. Bendera rusak, robek, luntur, kusut, atau kusam dilarang dikibarkan. Bahasa Indonesia wajib dipakai untuk nama gedung, jalan, dan lembaga milik warga atau badan hukum Indonesia.", "", ""],
       ["Soal kasus", "Pilih sikap yang menjaga persatuan, menghormati pihak lain, dan bertindak nyata, bukan sikap yang menghindar, membalas, atau mempermalukan.", "", ""]
     ],
     jebakan: [
@@ -74,8 +74,8 @@ window.MATERI = {
     langkah: [
       ["Dasar hukum", "Pasal 27 ayat (3): hak dan wajib ikut serta dalam upaya pembelaan negara. Pasal 30 ayat (1): hak dan wajib ikut serta dalam usaha pertahanan dan keamanan. Pasal 30 ayat (2): sistem pertahanan dan keamanan rakyat semesta; TNI dan Polri kekuatan utama, rakyat kekuatan pendukung.", "", ""],
       ["Lima nilai dasar (UU No. 23 Tahun 2019)", "Cinta tanah air; sadar berbangsa dan bernegara; setia pada Pancasila sebagai ideologi negara; rela berkorban untuk bangsa dan negara; kemampuan awal bela negara.", "", ""],
-      ["Jalur keikutsertaan (UU No. 3 Tahun 2002 Pasal 9 ayat 2)", "Pendidikan kewarganegaraan; pelatihan dasar kemiliteran secara wajib; pengabdian sebagai prajurit TNI secara sukarela atau wajib; pengabdian sesuai profesi. Komponen Cadangan bersifat sukarela.", "", ""],
-      ["Ancaman", "Militer: memakai kekuatan bersenjata (agresi, pemberontakan bersenjata, pelanggaran wilayah). Nonmiliter: ideologi, ekonomi, sosial budaya, narkoba, hoaks, serangan siber.", "", ""],
+      ["Jalur keikutsertaan (UU No. 3 Tahun 2002 Pasal 9 ayat 2)", "Pendidikan kewarganegaraan; pelatihan dasar kemiliteran secara wajib; pengabdian sebagai prajurit TNI secara sukarela atau wajib; pengabdian sesuai profesi. Warga negara menjadi anggota Komponen Cadangan secara sukarela (UU No. 23 Tahun 2019).", "", ""],
+      ["Ancaman", "Militer: memakai kekuatan bersenjata (agresi, pemberontakan bersenjata, pelanggaran wilayah). Nonmiliter: ideologi, ekonomi, sosial budaya, narkoba, hoaks, serangan siber. UU No. 23 Tahun 2019 juga menyebut ancaman hibrida, yaitu gabungan ancaman militer dan nonmiliter.", "", ""],
       ["Hari Bela Negara, 19 Desember", "Mengenang PDRI yang dipimpin Sjafruddin Prawiranegara di Sumatra Barat setelah Agresi Militer Belanda II (19 Desember 1948).", "", ""]
     ],
     jebakan: [
@@ -251,7 +251,7 @@ window.MATERI = {
     jebakan: [
       ["Membalik arah (q terjadi, lalu menyimpulkan p)", "Jika hujan, jalan licin. Jalan licin. Belum tentu hujan, karena jalan bisa licin karena hal lain. Tidak dapat disimpulkan."],
       ["Menyangkal syarat (p tidak terjadi, lalu menyimpulkan q tidak terjadi)", "Jika hujan, jalan licin. Tidak hujan. Belum tentu jalan tidak licin. Tidak dapat disimpulkan."],
-      ["Dua premis \"sebagian\" atau penghubung yang sama-sama \"semua … adalah B\"", "Sebagian A adalah B dan sebagian B adalah C: anggota B yang dimaksud bisa berbeda, jadi tidak ada kesimpulan pasti."]
+      ["Dua premis \"sebagian\", atau dua premis yang sama-sama berakhir \"adalah B\"", "Sebagian A adalah B dan sebagian B adalah C: anggota B yang dimaksud bisa berbeda, jadi tidak ada kesimpulan pasti. Begitu juga \"semua A adalah B\" dan \"semua C adalah B\": A dan C sama-sama di dalam B, tetapi belum tentu beririsan."]
     ],
     tips: [
       { tip: "Gambar lingkaran untuk setiap kelompok, lalu cari gambar yang membuat pilihan salah.", batas: "Untuk premis \"sebagian\", satu gambar saja bisa menyesatkan. Coba dua atau tiga kemungkinan gambar sebelum memilih." },
@@ -374,7 +374,7 @@ window.MATERI = {
       ["Uji beberapa angka untuk rentang", "Coba angka di dalam rentang, termasuk angka istimewa seperti 1 dan 2.", "a > 1, P = a², Q = 2a", "a = 1,5: 2,25 < 3. a = 3: 9 > 6. Hubungannya berubah, jadi tidak dapat ditentukan."],
       ["Pecahan yang sangat dekat: kali silang", "Untuk a/b dan c/d, bandingkan a × d dengan c × b.", "P = 31/32, Q = 25/26", "31 × 26 = 806 dan 25 × 32 = 800, jadi P > Q. Cara cepat: keduanya kurang dari 1 sebesar 1/32 dan 1/26. Kekurangan yang lebih kecil berarti nilainya lebih besar."],
       ["Luas dan keliling", "Untuk keliling yang sama, persegi punya luas terbesar. Untuk luas yang sama, persegi punya keliling terkecil.", "Persegi panjang 12 cm × 8 cm dan persegi yang kelilingnya sama", "Kelilingnya 2 × (12 + 8) = 40 cm, jadi sisi persegi 10 cm. Luas 96 cm² dibanding 100 cm²: persegi lebih luas."],
-      ["Samakan bentuk untuk mengurutkan", "Ubah pecahan dan persen ke desimal, lalu bandingkan digit demi digit.", "P = 3/8, Q = 36%, R = 0,37", "P = 0,375, Q = 0,36, R = 0,37. Urutan dari terkecil: Q < R < P."]
+      ["Samakan bentuk untuk mengurutkan", "Ubah pecahan dan persen ke desimal, lalu bandingkan digit demi digit.", "P = 3/8, Q = 36%, R = 0,37", "P = 0,375, Q = 0,36, R = 0,37. Urutan dari terkecil: Q < R < P."],
       ["Tiga data: hitung, urutkan, lalu cek yang sama", "Hitung P, Q, dan R satu per satu, lalu tulis urutannya dari yang terkecil. Kalau ada dua nilai sama, tulis dengan tanda =.", "P = 25% dari 72, Q = 3/4 × 24, R = 0,6 × 30", "P = 18, Q = 18, R = 18, jadi P = Q = R. Pilihan P < Q < R salah walaupun urutan hurufnya sama."],
       ["Tiga data dengan x: uji semua nilai x", "Kalau x hanya boleh beberapa bilangan bulat, hitung P, Q, R untuk setiap nilai x. Hubungannya bisa ditentukan hanya kalau urutannya sama untuk semua x.", "x bulat, 1 < x < 5; P = x², Q = 2x, R = 3x + 4", "x = 2: P = Q < R. x = 3: Q < P < R. Urutannya berubah, jadi tidak dapat ditentukan."],
     ],

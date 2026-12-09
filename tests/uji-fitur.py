@@ -198,6 +198,31 @@ async def main():
     # 18. gabung dengan data di browser ini tanpa file
     await pg.reload(); await pg.wait_for_selector("#u-file"); await pg.check("#u-lokal"); await pg.wait_for_selector("#u-isi")
     cek("ringkasan dari data di browser ini saja", "Tryout 1" in await pg.inner_text("#u-isi"), "")
+    # 19. v1.10: contoh soal di ringkasan materi (interaktif, tidak dicatat ke progres)
+    s0=json.dumps(await st(pg),sort_keys=True)
+    await pg.goto(U+"#materi"); await pg.wait_for_selector('[data-act="materi"][data-sub="berhitung"]')
+    await pg.click('[data-act="materi"][data-sub="berhitung"]'); await pg.wait_for_selector(".contoh")
+    nk=await pg.locator(".contoh").count()
+    await pg.click('.contoh[data-k="0"] [data-act="ct-pilih"][data-i="4"]'); t0=await pg.inner_text('.contoh[data-k="0"]')
+    benar="Benar" in t0 and "Cara cepat" in t0 and "Batasnya" in t0
+    await pg.click('.contoh[data-k="0"] [data-act="ct-ulang"]'); ulang=await pg.locator('.contoh[data-k="0"] .fb').count()==0
+    await pg.click('.contoh[data-k="1"] [data-act="ct-buka"]'); buka="jawabannya C" in await pg.inner_text('.contoh[data-k="1"]')
+    await pg.click('[data-act="materi"][data-sub=""]'); await pg.click('[data-act="materi"][data-sub="pelayanan_publik"]'); await pg.wait_for_selector(".contoh")
+    await pg.click('.contoh[data-k="0"] [data-act="ct-pilih"][data-i="2"]'); tk=await pg.inner_text('.contoh[data-k="0"]')
+    tkp="Skor pilihanmu: 5 dari 5" in tk and "Cara menilai" in tk
+    s1=json.dumps(await st(pg),sort_keys=True)
+    cek("contoh soal materi: jawab, pembahasan + cara cepat, coba lagi, buka tanpa menjawab, TKP berskor, tidak dicatat", nk==2 and benar and ulang and buka and tkp and s0==s1, str([nk,benar,ulang,buka,tkp,s0==s1]))
+    # 20. setiap halaman ringkasan materi tampil tanpa galat
+    e0=len(errs); await pg.goto(U+"#materi")
+    if await pg.locator('[data-act="materi"][data-sub=""]').count(): await pg.click('[data-act="materi"][data-sub=""]')
+    await pg.wait_for_selector('[data-act="materi"][data-sub="berhitung"]')
+    subs=await pg.eval_on_selector_all('[data-act="materi"][data-sub]', "els => els.map(e => e.dataset.sub).filter(Boolean)")
+    gagal=[]
+    for sb in subs:
+        await pg.click(f'[data-act="materi"][data-sub="{sb}"]'); await pg.wait_for_selector("text=← Semua materi")
+        if await pg.locator("#view h1").count()==0: gagal.append(sb)
+        await pg.click('[data-act="materi"][data-sub=""]')
+    cek("semua halaman ringkasan materi tampil tanpa galat", len(subs)>=21 and not gagal and len(errs)==e0, f"{len(subs)} halaman, gagal: {gagal}, galat: {errs[e0:][:1]}")
     # 10. penyimpanan diblokir: aplikasi tetap jalan
     ctx2=await b.new_context(); p2=await ctx2.new_page(); p2.on("pageerror",lambda e: errs.append("blok: "+str(e)))
     await p2.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})")
