@@ -3,7 +3,7 @@
 (function () {
 "use strict";
 var K = window.KETENTUAN, A = window.ACUAN, M = window.MATERI || {}, B = window.SKD_BANK, G = window.GEN_DERET;
-var KEY = "latihskd26.v1", DAY = 864e5, LET = "ABCDE", VERSI = "v1.9";
+var KEY = "latihskd26.v1", DAY = 864e5, LET = "ABCDE", VERSI = "v1.9.1";
 var view = document.getElementById("view"), runbar = document.getElementById("runbar");
 
 /* ---------- utilitas ---------- */

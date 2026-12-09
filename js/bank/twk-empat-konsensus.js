@@ -7,7 +7,7 @@
   /* ---------- Latihan ---------- */
   Q("L01", "latihan", 1, "Empat konsensus dasar berbangsa dan bernegara terdiri atas …",
     ["Pancasila, Sumpah Pemuda, Proklamasi, Bhinneka Tunggal Ika", "Proklamasi, Sumpah Pemuda, NKRI, Pancasila sebagai ideologi terbuka", "Pancasila, UUD NRI 1945, NKRI, Bhinneka Tunggal Ika", "Pancasila, Wawasan Nusantara, UUD NRI 1945, otonomi daerah yang luas", "UUD NRI 1945, Proklamasi, NKRI, Wawasan Nusantara beserta Ketahanan Nasional"],
-    2, "Empat konsensus (dulu disebut empat pilar) adalah Pancasila, UUD NRI 1945, Negara Kesatuan Republik Indonesia, dan Bhinneka Tunggal Ika.",
+    2, "Empat konsensus (MPR menyosialisasikannya dengan sebutan Empat Pilar) adalah Pancasila, UUD NRI 1945, Negara Kesatuan Republik Indonesia, dan Bhinneka Tunggal Ika.",
     ["Sumpah Pemuda dan Proklamasi adalah peristiwa sejarah, bukan bagian empat konsensus.", "Proklamasi dan Sumpah Pemuda tidak termasuk empat konsensus.", "", "Wawasan Nusantara dan otonomi daerah tidak termasuk empat konsensus.", "Proklamasi dan Wawasan Nusantara tidak termasuk empat konsensus."]),
   Q("L02", "latihan", 1, "Semboyan Bhinneka Tunggal Ika diambil dari kitab …",
     ["Arjunawiwaha karya Mpu Kanwa", "Pararaton yang ditulis pada masa Majapahit", "Bharatayuddha karya Mpu Sedah dan Mpu Panuluh", "Negarakertagama karya Mpu Prapanca", "Sutasoma karya Mpu Tantular"],
