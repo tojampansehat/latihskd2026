@@ -5,7 +5,7 @@
      bahas: pembahasan, salah: [alasan per opsi, kosongkan untuk kunci] }  */
 (function (root) {
   "use strict";
-  var items = [], byId = {};
+  var items = [], byId = {}, arsip = {};
   function check(it) {
     var e = [];
     if (!it.id || byId[it.id]) e.push("id kosong/ganda");
@@ -25,8 +25,13 @@
       arr.forEach(function (it) {
         var e = check(it);
         if (e.length) { root.SKD_BANK.errors.push(it.id + ": " + e.join(", ")); return; }
+        if (arsip[it.id]) it.pool = "arsip";              // v1.12: soal yang sudah diganti tetap ada untuk riwayat, tapi tidak dipakai lagi
         items.push(it); byId[it.id] = it;
       });
+    },
+    // menandai soal sebagai arsip; berlaku untuk soal yang sudah dimuat maupun yang dimuat sesudahnya (urutan file tidak berpengaruh)
+    arsipkan: function (ids) {
+      ids.forEach(function (id) { arsip[id] = 1; if (byId[id]) byId[id].pool = "arsip"; });
     },
     get: function (id) { return byId[id]; }
   };

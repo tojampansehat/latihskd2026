@@ -211,7 +211,7 @@
       deret: s.t.map(L).join(",  ") + ",  …",
       opsi: opts.map(function (o) { return L(o.v); }), kunci: opts.findIndex(function (o) { return o.key; }),
       salah: opts.map(function (o) { return o.key ? "" : o.why; }),
-      bahas: s.expl + " Tips: hafalkan patokan E = 5, J = 10, O = 15, T = 20, Y = 25."
+      bahas: s.expl + " Kiat: hafalkan patokan E = 5, J = 10, O = 15, T = 20, Y = 25."
     };
   }
   /* ---------- dua suku berikutnya: suku terakhir disembunyikan, peserta mencari dua suku ---------- */

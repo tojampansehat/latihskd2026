@@ -36,3 +36,17 @@ A(2*3+2===8 && 5*7+2===37 && 7*4+2===30 && 2+3+3===8 && 5+7+3!==37 && 2**3===8 &
 global.window=globalThis; require('../js/gen-deret.js');
 { const J=GEN_DERET.tabelCocok([[2,3,8],[5,7,37],[7,4,'x']]); A(Object.keys(J).join()==='30','tabel materi: semua rumus sederhana memberi x = 30'); }
 A(7*7+7===56 && (7+7)*4===56 && 7+49===56 && 8*7===56 && 49+7===56 && 49+2===51 && 7*2+7!==51 && 9*4!==51 && 7+4!==51 && 8*2!==51 && 121+13===134,'contoh tabel: lima rumus di baris 1, satu di baris 2, x = 134');
+// v1.13: kombinatorika dan peluang di ringkasan materi dan contoh soal
+const C=(n,k)=>{let x=1;for(let i=1;i<=k;i++)x=x*(n-k+i)/i;return Math.round(x);};
+A(C(40,2)===780 && 40*39===1560 && 40*39===2*C(40,2),'kombinasi 780, permutasi 1.560');
+A(C(19,2)===171 && 19*18/2===171,'Ani pasti ikut: C(19, 2) = 171');
+A(C(8,2)===28 && C(10,2)===45 && Math.abs(8/10*7/9-28/45)<1e-12,'peluang dua merah 28/45');
+A(C(6,2)*C(4,1)===60 && C(6,2)+4===19 && 6*4===24 && 6*C(4,2)===36 && C(10,3)===120,'contoh tim 2 pria 1 wanita = 60; pengecoh 19, 24, 36, 120');
+// teka-teki jujur–bohong (langkah materi analitis dan contoh soal): uji semua kemungkinan pelaku
+function jb(n, S, cond) { const ok=[]; for(let c=0;c<n;c++){ const v=S.map((f,i)=>f[0]==='saya'?c!==i:f[0]==='bukan'?c!==f[1]:f[0]==='tuduh'?c===f[1]:f[0]==='atau'?(c===f[1]||c===f[2]):null); S.forEach((f,i)=>{ if(f[0]==='bohong') v[i]=!v[f[1]]; }); const b=v.filter(Boolean).length; if(cond==='J'?b===1:b===n-1) ok.push(c);} return ok; }
+A(jb(4,[['saya'],['tuduh',2],['bohong',1],['bukan',0]],'J').join()==='0','langkah materi: hanya Rani (0) yang memenuhi');
+A(jb(5,[['saya'],['tuduh',2],['bohong',1],['bukan',4],['atau',0,1]],'B').join()==='1','contoh soal: hanya Bayu (1) yang memenuhi');
+// v1.14: soal cerita dua langkah dan rata-rata kelompok di ringkasan materi
+A(2500000*80*110/10000===2200000 && 2500000*90/100===2250000,'diskon 20% lalu biaya 10%: Rp2.200.000; jebakan Rp2.250.000');
+A(90/45+90/36===4.5 && 180/4.5===40 && (45+36)/2===40.5,'kecepatan rata-rata pergi-pulang 40 km/jam, bukan 40,5');
+A((50*70-20*76)/30===66 && 70-(76-70)===64,'rata-rata kelompok 66, jebakan 64');

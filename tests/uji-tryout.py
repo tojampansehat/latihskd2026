@@ -39,6 +39,17 @@ async def main():
             cek(f"{p_}: format kisi-kisi 2026 (matriks operasi antar-kolom, kotak kosong berpindah, PK tiga data)", any(i.startswith("GFM4_matriks_operasi") for i in ids) and any(i.startswith("GFM4_matriks_kosong") for i in ids) and any(i.startswith("GPK4_") for i in ids), "")
             tab = [i for i in ids if i.startswith("GDT_")]
             cek(f"{p_}: tepat satu soal deret angka bentuk tabel (v1.11)", len(tab) == 1 and sum(1 for i in ids if i.startswith("GD")) == 4, str(tab))
+            kmb = [i for i in ids if i.startswith("GSC3_")]
+            cek(f"{p_}: tepat satu soal kombinatorika/peluang, soal cerita tetap 4 (v1.13)", len(kmb) == 1 and sum(1 for i in ids if i.startswith("GSC")) == 4, str(kmb))
+            jb = [i for i in ids if i.startswith("GAN3_jujur_")]
+            cek(f"{p_}: tepat satu teka-teki jujur–bohong, analitis tetap 4 (v1.13)", len(jb) == 1 and sum(1 for i in ids if i.startswith("GAN")) == 4, str(len(jb)))
+            sc5 = [i for i in ids if i.startswith("GSC5_")]; an5 = [i for i in ids if i.startswith("GAN5_")]
+            cek(f"{p_}: dua soal cerita dua langkah dan dua analitis dua dimensi (v1.14)", len(sc5) == 2 and len(an5) == 2, f"{len(sc5)} {len(an5)}")
+            lv = await pg.evaluate("""ids => { const S = JSON.parse(localStorage.getItem('latihskd26.v1')), G = { deret_angka: GEN_DERET, berhitung: GEN_NUMERIK.berhitung, perbandingan_kuantitatif: GEN_NUMERIK.perbandingan_kuantitatif, soal_cerita: GEN_NUMERIK.soal_cerita, silogisme: GEN_VERBAL.silogisme, analitis: GEN_VERBAL.analitis, serial: GEN_FIGURAL.serial, analogi_gambar: GEN_FIGURAL.analogi_gambar, penalaran_matriks: GEN_FIGURAL.penalaran_matriks };
+                const L = { 1: 0, 2: 0, 3: 0 }; ids.forEach(id => { let it = SKD_BANK.get(id); if (!it && S.gen[id]) it = G[S.gen[id][0]].make(S.gen[id][1]); if (it && it.tes === 'TIU') L[it.level]++; }); return L; }""", ids)
+            cek(f"{p_}: TIU berisi tepat 4 soal level 1 (v1.14)", lv["1"] == 4 and lv["1"] + lv["2"] + lv["3"] == 35, str(lv))
+            tw = await pg.evaluate("""ids => { const L = { 1: 0, 2: 0, 3: 0 }, A = {}; ids.map(id => SKD_BANK.get(id)).filter(it => it && it.tes === 'TWK').forEach(it => { L[it.level]++; const a = (A[it.sub] = A[it.sub] || [0, 0, 0, 0]); a[it.level]++; }); return { L, rata: Object.values(A).every(a => a[1] === 1 && a[2] === 3 && a[3] === 2) }; }""", ids)
+            cek(f"{p_}: TWK 5 mudah / 15 sedang / 10 sulit, tiap aspek 1/3/2 (v1.15)", tw["L"]["1"] == 5 and tw["L"]["2"] == 15 and tw["L"]["3"] == 10 and tw["rata"], str(tw))
             fig = [i for i in ids if i[:3] in ("GFS", "GFA", "GFM")]
             cek(f"{p_}: semua soal gambar memakai pengecoh seimbang (v1.6)", len(fig) == 9 and all(i[:4] in ("GFS4", "GFA4", "GFM4") for i in fig), str(len(fig)))
             if p_ in ("to4", "to5", "to6"):

@@ -60,7 +60,7 @@
     ["menjelaskan bahwa hanya kecamatannya yang bisa disebutkan, bukan alamat lengkap", "memberikan alamatnya karena urusan utang piutang itu sah secara hukum", "menolak karena data kependudukan warga bersifat rahasia dan dilindungi undang-undang", "meminta persetujuan atasan terlebih dahulu", "menolak dengan sopan karena ada jalur hukum yang sah untuk menagih utang"],
     [2, 1, 4, 3, 5], "Data pribadi warga wajib dilindungi. Penolakan disampaikan dengan sopan disertai arahan jalur yang sah.",
     ["Sebagian data pribadi tetap tidak boleh dibuka.", "Alasan pribadi bukan dasar hukum membuka data kependudukan.", "Melindungi data, tetapi tanpa arahan jalur yang sah.", "Data pribadi tidak bisa dibuka hanya dengan izin atasan.", "Melindungi data dan tetap membantu dengan arahan."]),
-  Q("T104", "to1", 2, "Antrean layanan membludak karena dua rekan Anda sakit. Sikap Anda …",
+  Q("T104", "to1", 2, "Antrean layanan membeludak karena dua rekan Anda sakit. Sikap Anda …",
     ["menyampaikan kepada warga bahwa layanan lambat karena dua petugas sakit", "bekerja lebih cepat dari biasanya agar antrean yang panjang itu segera berkurang", "melayani seperti biasa sesuai kemampuan dan berharap antrean berkurang dengan sendirinya", "membatasi jumlah antrean hari itu agar layanan tetap teliti", "mengusulkan bantuan pegawai bagian lain sambil tetap melayani"],
     [1, 4, 3, 2, 5], "Mencari solusi sistemik sambil tetap melayani adalah sikap terbaik saat sumber daya terbatas.",
     ["Mengeluhkan kondisi internal kepada warga; tidak menyelesaikan masalah.", "Berusaha, tetapi berisiko menurunkan ketelitian.", "Standar, tanpa upaya mengatasi masalah.", "Merugikan warga tanpa mencari tambahan tenaga.", "Proaktif mencari bantuan dan tetap melayani."]),

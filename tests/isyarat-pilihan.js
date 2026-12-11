@@ -44,6 +44,8 @@ angka('berhitung', s => GEN_NUMERIK.berhitung.make(s), R(0, 3000).concat(R(1e9, 
 angka('soal cerita', s => GEN_NUMERIK.soal_cerita.make(s), R(0, 3000).concat(R(1e9, 3000)));
 angka('deret angka', s => GEN_DERET.make(s), R(0, 3000).concat(R(1e9, 3000)));
 angka('deret angka: tabel (v1.11)', s => GEN_DERET.make(s), R(3e9, 6000));
+angka('soal cerita: kombinatorika (v1.13)', s => { const it = GEN_NUMERIK.soal_cerita.make(s); return it && /^GSC3_/.test(it.id) ? it : null; }, R(3e9, 20000));
+angka('soal cerita: dua langkah (v1.14)', s => GEN_NUMERIK.soal_cerita.make(s), R(5e9, 20000));
 
 // pilihan kalimat: terpanjang dan terpendek
 function panjang(nama, gen, seeds, filt) {
@@ -53,5 +55,41 @@ function panjang(nama, gen, seeds, filt) {
 }
 panjang('silogisme', s => GEN_VERBAL.silogisme.make(s), R(0, 4000));
 panjang('analitis (pasti benar)', s => GEN_VERBAL.analitis.make(s), R(0, 4000).concat(R(1e9, 4000)), it => /q1/.test(it.pola));
-console.log(gagal ? '\n' + gagal + ' generator di atas ' + BATAS * 100 + '%' : '\nSemua generator aktif di bawah ' + BATAS * 100 + '% (menebak acak 20%).');
+// v1.14 analitis dua dimensi: pilihan berupa nama, kota, hari, atau pernyataan. Diuji: pilihan yang paling sering /
+// paling jarang disebut di syarat, dan (untuk "pasti benar") pilihan terpanjang/terpendek. Batas 30%.
+(function () {
+  const H = {};
+  for (const s of R(5e9, 8000)) {
+    const it = GEN_VERBAL.analitis.make(s); if (!it) continue;
+    const L = it.stem.split('\n').filter(l => l.startsWith('• ')).join(' '), tanya = it.stem.trim().split('\n').pop();
+    const jenis = it.pola === 'dua_dimensi_q1' ? 'pasti benar' : /^Ke kota/.test(tanya) ? 'kota mana' : /^Siapa/.test(tanya) ? 'siapa' : 'hari apa';
+    const sebut = o => jenis === 'pasti benar' ? o.split(/[ .]/).filter(w => w && /^[A-Z]/.test(w) && !/^(Petugas|Senin|Selasa|Rabu|Kamis|Jumat)$/.test(w)).reduce((t, w) => t + L.split(w).length - 1, 0) : L.split(o).length - 1;
+    const sk = f => { const v = it.opsi.map(f), mx = Math.max(...v), top = v.map((x, j) => x === mx ? j : -1).filter(j => j >= 0); return top.includes(it.kunci) ? 1 / top.length : 0; };
+    const u = { 'paling sering disebut': sk(sebut), 'paling jarang disebut': sk(o => -sebut(o)) };
+    if (jenis === 'pasti benar') { u.terpanjang = sk(o => o.length); u.terpendek = sk(o => -o.length); }
+    for (const k in u) { const h = (H[jenis] = H[jenis] || {}); h[k] = h[k] || [0, 0]; h[k][0] += u[k]; h[k][1]++; }
+  }
+  for (const j in H) { const v = {}; for (const k in H[j]) v[k] = H[j][k][0] / H[j][k][1]; lapor('analitis dua dimensi: ' + j, v, true); }
+})();
+// v1.13 teka-teki jujur–bohong: pilihannya lima nama, jadi yang diuji adalah isyarat dari isi pernyataan.
+// Batasnya 35%, bukan 30%: beberapa isyarat sebenarnya deduksi setengah jalan yang sah. Contoh: dengan syarat
+// "hanya satu yang jujur", dua orang yang sama-sama berkata "bukan saya" tidak mungkin keduanya berbohong,
+// jadi pelakunya hampir pasti salah satu dari mereka. Isyarat seperti itu tidak bisa dihapus tanpa merusak logikanya.
+(function () {
+  const H = {}, BJ = 0.35;
+  for (const s of R(3e9, 20000)) {
+    const it = GEN_VERBAL.analitis.make(s); if (!it || !/^jujur/.test(it.pola)) continue;
+    const L = it.stem.split('\n').filter(l => l.startsWith('• ')), N = L.map(l => l.slice(2).split(':')[0]), key = it.opsi[it.kunci];
+    const tag = it.pola + (/hanya satu orang yang berkata jujur/.test(it.stem) ? ' jujur' : ' bohong');
+    const sk = f => { const v = N.map((n, j) => L.reduce((t, l, i) => t + f(l.split(': ')[1], n, i === j), 0)); const mx = Math.max(...v), top = N.filter((n, j) => v[j] === mx); return top.includes(key) ? 1 / top.length : 0; };
+    const uji = { 'paling dituduh': (t, n) => t.startsWith('“' + n + ' yang ') ? 1 : 0, 'disebut bukan-X': (t, n) => t.startsWith('“Bukan ' + n + ' ') ? 1 : 0,
+      'disebut berbohong': (t, n) => t === '“' + n + ' berbohong.”' ? 1 : 0, 'paling sering disebut': (t, n) => t.includes(n) ? 1 : 0, 'paling jarang disebut': (t, n) => t.includes(n) ? -1 : 0,
+      'berkata bukan saya': (t, n, me) => me && t.startsWith('“Bukan saya') ? 1 : 0, 'berkata X berbohong': (t, n, me) => me && / berbohong\.”$/.test(t) ? 1 : 0, 'menuduh': (t, n, me) => me && / yang /.test(t) && !/^“(Bukan|Yang) /.test(t) ? 1 : 0 };
+    for (const k in uji) { const h = (H[tag] = H[tag] || {}); h[k] = h[k] || [0, 0]; h[k][0] += sk(uji[k]); h[k][1]++; }
+  }
+  for (const tag in H) { const v = {}; let mx = 0, nm = ''; for (const k in H[tag]) { const x = H[tag][k][0] / H[tag][k][1]; if (x > mx) { mx = x; nm = k; } }
+    const buruk = mx > BJ; if (buruk) gagal++;
+    console.log((buruk ? 'GAGAL ' : 'ok    ') + ' ' + ('jujur–bohong ' + tag).padEnd(42) + 'isyarat terkuat: ' + nm + ' ' + (mx * 100).toFixed(0) + '% (batas ' + BJ * 100 + '%)'); }
+})();
+console.log(gagal ? '\n' + gagal + ' generator di atas ' + BATAS * 100 + '%' : '\nSemua generator aktif di bawah ' + BATAS * 100 + '%, teka-teki jujur–bohong di bawah 35% (menebak acak 20%).');
 process.exit(gagal ? 1 : 0);

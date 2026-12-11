@@ -5,7 +5,7 @@ const dir = path.join(__dirname, '..', 'js', 'bank'); require(path.join(dir, 'co
 fs.readdirSync(dir).filter(f => f !== 'core.js' && f.endsWith('.js')).forEach(f => require(path.join(dir, f)));
 const TH = +(process.argv[2] || 0.5), STOP = new Set('yang dan di ke dari itu ini untuk dengan pada adalah atau anda sikap tersebut paling tepat berikut sebuah seorang dalam karena tidak akan lebih'.split(' '));
 const W = it => new Set(it.stem.toLowerCase().replace(/[^a-z0-9à-ÿ\s]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !STOP.has(w)));
-const its = SKD_BANK.items.map(it => ({ it, w: W(it) })); let n = 0;
+const its = SKD_BANK.items.filter(it => it.pool !== 'arsip').map(it => ({ it, w: W(it) })); let n = 0;
 for (let i = 0; i < its.length; i++) for (let j = i + 1; j < its.length; j++) {
   const a = its[i].w, b = its[j].w; if (!a.size || !b.size) continue;
   let inter = 0; a.forEach(x => { if (b.has(x)) inter++; }); const J = inter / (a.size + b.size - inter);

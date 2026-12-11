@@ -11,6 +11,7 @@
   function shuffle(a, r) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
   var BENTUK = ["lingkaran", "segitiga", "persegi", "segilima", "segienam"], SISI = [0, 3, 4, 5, 6];
+  var NB = ["lingkaran", "segitiga", "persegi", "segi lima", "segi enam"];   // v1.12: nama baku untuk pembahasan; BENTUK tetap dipakai di id soal
   var ISI = ["kosong", "arsir", "penuh"];
   var ARAH = { 0: "atas", 45: "kanan atas", 90: "kanan", 135: "kanan bawah", 180: "bawah", 225: "kiri bawah", 270: "kiri", 315: "kiri atas" };
   var POJOK = ["kiri atas", "kanan atas", "kanan bawah", "kiri bawah"], POJOK_XY = [[6, 6], [82, 6], [82, 82], [6, 82]];   // urutan searah jarum jam
@@ -133,8 +134,8 @@
     var ex = [];
     if (tipe === "r") ex.push("panah berputar " + Math.abs(stepR) + "° " + (stepR > 0 ? "searah" : "berlawanan arah") + " jarum jam setiap langkah");
     else ex.push("jumlah titik " + (stepJ > 0 ? "bertambah" : "berkurang") + " satu setiap langkah");
-    if (cyc.b) ex.push("bentuknya bergantian " + cyc.b.map(function (b) { return BENTUK[b]; }).join(" → ") + " lalu berulang");
-    else ex.push("bentuknya tetap " + BENTUK[base.b]);
+    if (cyc.b) ex.push("bentuknya bergantian " + cyc.b.map(function (b) { return NB[b]; }).join(" → ") + " lalu berulang");
+    else ex.push("bentuknya tetap " + NB[base.b]);
     if (cyc.i) ex.push("isinya bergantian " + cyc.i.map(function (x) { return ISI[x]; }).join(" → ") + " lalu berulang");
     else ex.push("isinya tetap " + ISI[base.i]);
     return { sub: "serial", level: level, pola: "serial_" + tipe + rules.length, stem: "Gambar yang tepat untuk melanjutkan pola berikut adalah …", svg: wrap(w, 100, body, "Empat gambar berurutan dan satu tanda tanya"),
@@ -206,7 +207,7 @@
       body += rr === 2 && cc === 2 ? qBox(x, y, S) : cellSVG(M[rr][cc], x, y, S);
     }
     var nm = { latin: "setiap baris dan setiap kolom memuat ketiga " , row: "sama dalam satu baris", col: "sama dalam satu kolom", "const": "sama di semua kotak" };
-    var ex = ["Bentuk: " + (ruleB === "latin" ? "setiap baris dan kolom memuat " + shapes.map(function (b) { return BENTUK[b]; }).join(", ") + " masing-masing sekali" : nm[ruleB])];
+    var ex = ["Bentuk: " + (ruleB === "latin" ? "setiap baris dan kolom memuat " + shapes.map(function (b) { return NB[b]; }).join(", ") + " masing-masing sekali" : nm[ruleB])];
     ex.push("isi: " + (ruleI === "latin" ? "setiap baris dan kolom memuat kosong, arsir, dan penuh masing-masing sekali" : nm[ruleI]));
     ex.push(tipe === "j" ? "jumlah titik " + (dc ? "bertambah " + dc + " ke kanan" : "tetap ke kanan") + (dr ? " dan bertambah " + dr + " ke bawah" : " dan tetap ke bawah") : "panah berputar " + Math.abs(dc) + "° " + (dc > 0 ? "searah" : "berlawanan arah") + " jarum jam setiap geser satu kotak ke kanan" + (dr ? ", dan " + dr + "° searah jarum jam setiap turun satu baris" : ", dan tidak berputar ketika turun satu baris"));
     return { sub: "penalaran_matriks", level: level, pola: "matriks_" + tipe + "_" + ruleB + "_" + ruleI, stem: "Gambar yang tepat untuk mengisi tanda tanya pada susunan berikut adalah …", svg: wrap(3 * S + 2 * G, 3 * S + 2 * G, body, "Susunan 3 kali 3 gambar dengan tanda tanya di kanan bawah"),
@@ -226,7 +227,7 @@
     var body = seq.slice(0, 4).map(function (c, k) { return cellSVG(c, k * 110, 0, 100); }).join("") + qBox(4 * 110, 0, 100);
     var ex = ["kotak kecil berpindah " + Math.abs(stepP) + " pojok " + (stepP === 2 ? "(bolak-balik ke pojok seberang)" : stepP > 0 ? "searah jarum jam" : "berlawanan arah jarum jam") + " setiap langkah"];
     if (base.r != null) ex.push("sekaligus panah berputar " + Math.abs(stepR) + "° " + (stepR > 0 ? "searah" : "berlawanan arah") + " jarum jam");
-    if (cyc.b) ex.push("bentuknya bergantian " + cyc.b.map(function (b) { return BENTUK[b]; }).join(" → ") + " lalu berulang");
+    if (cyc.b) ex.push("bentuknya bergantian " + cyc.b.map(function (b) { return NB[b]; }).join(" → ") + " lalu berulang");
     if (cyc.i) ex.push("isinya bergantian " + cyc.i.map(function (x) { return ISI[x]; }).join(" → ") + " lalu berulang");
     return { sub: "serial", level: level, pola: "serial_posisi" + (base.r != null ? "_putar" : cyc.b ? "_bentuk" : cyc.i ? "_isi" : ""), stem: "Gambar yang tepat untuk melanjutkan pola berikut adalah …", svg: wrap(5 * 110 - 10, 100, body, "Empat gambar berurutan dan satu tanda tanya"),
       key: key, o: o, bahas: "Perhatikan tiap unsur terpisah: " + ex.join("; ") + ". Gambar kelima: " + desc(key) + ".", cek: { t: "serial", seq: seq.slice(0, 4) } };
@@ -316,7 +317,7 @@
     }
     var nm = { row: "sama dalam satu baris", col: "sama dalam satu kolom", "const": "sama di semua kotak" };
     var ex = ["Kotak yang kosong ada di " + LETAK[mr][mc] + ", jadi baca aturannya dari baris dan kolom yang lengkap"];
-    ex.push("bentuk: " + (ruleB === "latin" ? "setiap baris dan kolom memuat " + shapes.map(function (b) { return BENTUK[b]; }).join(", ") + " masing-masing sekali" : nm[ruleB]));
+    ex.push("bentuk: " + (ruleB === "latin" ? "setiap baris dan kolom memuat " + shapes.map(function (b) { return NB[b]; }).join(", ") + " masing-masing sekali" : nm[ruleB]));
     ex.push("isi: " + (ruleI === "latin" ? "setiap baris dan kolom memuat kosong, arsir, dan penuh masing-masing sekali" : nm[ruleI]));
     ex.push(tipe === "j" ? "jumlah titik " + (dc ? "bertambah " + dc + " ke kanan" : "tetap ke kanan") + (dr ? " dan bertambah " + dr + " ke bawah" : " dan tetap ke bawah") : "panah berputar " + Math.abs(dc) + "° " + (dc > 0 ? "searah" : "berlawanan arah") + " jarum jam setiap geser satu kotak ke kanan" + (dr ? ", dan " + dr + "° searah jarum jam setiap turun satu baris" : ", dan tidak berputar ketika turun satu baris"));
     return { sub: "penalaran_matriks", level: level, pola: "matriks_kosong_" + tipe + "_" + ruleB + "_" + ruleI, stem: "Gambar yang tepat untuk mengisi tanda tanya pada susunan berikut adalah …", svg: wrap(3 * S + 2 * G, 3 * S + 2 * G, body, "Susunan 3 kali 3 gambar dengan tanda tanya di " + LETAK[mr][mc]),

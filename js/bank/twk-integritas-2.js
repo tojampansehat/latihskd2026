@@ -31,7 +31,7 @@
   Q("L17", "latihan", 2, "Lembaga negara yang bertugas memberikan perlindungan kepada saksi dan korban, termasuk pelapor dugaan tindak pidana, adalah …",
     ["Komisi Nasional Hak Asasi Manusia", "Lembaga Perlindungan Saksi dan Korban (LPSK)", "Komisi Aparatur Sipil Negara", "Badan Pemeriksa Keuangan", "Pusat Pelaporan dan Analisis Transaksi Keuangan"],
     1, "LPSK bertugas memberikan perlindungan dan bantuan kepada saksi dan korban, termasuk pelapor tindak pidana seperti korupsi.",
-    ["Komnas HAM menangani pelanggaran hak asasi manusia.", "", "KASN mengawasi sistem merit ASN.", "BPK memeriksa keuangan negara.", "PPATK menganalisis transaksi keuangan mencurigakan."]),
+    ["Komnas HAM menangani pelanggaran hak asasi manusia.", "", "KASN dulu mengawasi sistem merit ASN dan sudah dibubarkan melalui UU No. 20 Tahun 2023.", "BPK memeriksa keuangan negara.", "PPATK menganalisis transaksi keuangan mencurigakan."]),
   Q("L18", "latihan", 2, "Atasan meminta Gilang menampung dana kegiatan kantor di rekening pribadinya agar pencairan lebih cepat. Sikap Gilang yang paling tepat adalah …",
     ["menolak dan menyarankan memakai rekening resmi kantor", "menerima lalu memindahkannya ke rekening kantor sedikit demi sedikit", "menerima karena hanya untuk sementara waktu dan sudah diizinkan atasan", "menerima asalkan ada catatan tertulis dari atasan", "meminta bagian bunga dari dana yang ditampung"],
     0, "Dana negara harus dikelola melalui rekening resmi. Menampungnya di rekening pribadi berisiko penyalahgunaan dan melanggar aturan.",

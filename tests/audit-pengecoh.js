@@ -11,7 +11,7 @@ const W = t => new Set(t.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/
 let lemah = 0, soalLemah = 0, n = 0;
 const KASAR = /(mengejek|menertawakan|memarahi|membentak|mengusir|menyindir|memusuhi|membenci|mempermalukan|menghina|ikut menyebarkan|meneruskan pesan|memaki|mengancam|kasar|memukul|memalsukan|menyuap|ikut membagikan)/i;
 const per = {};
-for (const it of SKD_BANK.items) {
+for (const it of SKD_BANK.items.filter(x => x.pool !== 'arsip')) {
   if (it.tes === 'TKP') {
     const k = it.opsi.filter(o => KASAR.test(o)).length, p = per[it.sub] || (per[it.sub] = { n: 0, k1: 0, k2: 0 });
     p.n++; if (k >= 1) p.k1++; if (k >= 2) p.k2++;

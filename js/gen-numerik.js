@@ -36,12 +36,12 @@
     o = o || {}; var fmt = o.fmt || num, isF = Array.isArray(key), kv = fval(key), min = o.min == null ? 0 : o.min;
     var step = o.step || (isF ? [1, key[1]] : niceStep(key)), used = {}, pool = [];
     used[fmt(key)] = 1;
-    wrongs.forEach(function (w) { if (w == null) return; if (!(w && typeof w === "object" && !Array.isArray(w))) w = W(w); var v = w.v; if (v == null || (!isF && !Number.isInteger(v)) || fval(v) <= min) return; var t = fmt(v); if (used[t]) return; used[t] = 1; pool.push({ t: t, v: fval(v), why: w.why, raw: v }); });
+    wrongs.forEach(function (w) { if (w == null) return; if (!(w && typeof w === "object" && !Array.isArray(w))) w = W(w); var v = w.v; if (v == null || (!isF && !Number.isInteger(v)) || fval(v) <= min || (o.max != null && fval(v) >= o.max)) return; var t = fmt(v); if (used[t]) return; used[t] = 1; pool.push({ t: t, v: fval(v), why: w.why, raw: v }); });
     var below = pool.filter(function (x) { return x.v < kv; }), above = pool.filter(function (x) { return x.v > kv; });
-    var t = ri(r, 0, 4), add = function (raw) { var tt = fmt(raw); if (used[tt] || fval(raw) <= min || (!isF && !Number.isInteger(raw))) return null; used[tt] = 1; return { t: tt, v: fval(raw), why: "", raw: raw }; };
+    var t = ri(r, 0, 4), add = function (raw) { var tt = fmt(raw); if (used[tt] || fval(raw) <= min || (o.max != null && fval(raw) >= o.max) || (!isF && !Number.isInteger(raw))) return null; used[tt] = 1; return { t: tt, v: fval(raw), why: "", raw: raw }; };
     function filler(sign) {           // angka pengisi: berangkat dari kunci atau pengecoh lain, bergeser beberapa langkah
       for (var tries = 0; tries < 60; tries++) {
-        var anchors = [key].concat(pool.map(function (x) { return x.raw; })), a = anchors[ri(r, 0, anchors.length - 1)], k = ri(r, 1, 4);
+        var anchors = o.jangkarKunci ? [key] : [key].concat(pool.map(function (x) { return x.raw; })), a = anchors[ri(r, 0, anchors.length - 1)], k = ri(r, 1, 4);
         var v = isF ? fadd(a, F(sign * k * step[0], step[1])) : a + sign * k * step;
         if ((sign < 0 && fval(v) < kv) || (sign > 0 && fval(v) > kv)) { var x = add(v); if (x) return x; }
       }
@@ -388,13 +388,177 @@
           expl: "Jarak sebenarnya = " + dec(d) + " × " + num(k) + " = " + num(d * k) + " cm. Karena 1 km = 100.000 cm, hasilnya " + num(d * k) + " ÷ 100.000 = " + km + " km." };
       } }
   ];
-  function makeSC(seed) {
-    var v2 = seed >= 1e9, LIST = v2 ? SC2 : SC;
-    var r = v2 ? rng((seed - 1e9) * 15485863 + 31) : rng(seed * 15485863 + 29), fam = LIST[Math.floor(r() * LIST.length)], s = fam.make(r);
+
+  /* v1.13: kombinatorika dan peluang (ruang seed ≥ 3e9). Situs latihan lain memuat tipe ini; separuh seed di ruang ini
+     memakai tipe baru, separuh lagi mengulang soal v2 yang sama persis (lihat makeSC). */
+  function comb(n, k) { if (k < 0 || k > n) return 0; var x = 1; for (var i = 1; i <= k; i++) x = x * (n - k + i) / i; return Math.round(x); }
+  function perm(n, k) { var x = 1; for (var i = 0; i < k; i++) x *= (n - i); return x; }
+  var KELOMPOK = [["pegawai", "panitia kegiatan"], ["guru", "tim penyusun soal"], ["perawat", "tim vaksinasi keliling"], ["anggota karang taruna", "tim lomba"], ["staf", "tim audit internal"], ["mahasiswa magang", "kelompok proyek"]];
+  var SC3 = [
+    { id: "jabat_tangan", level: 2, make: function (r) {
+        var n = ri(r, 6, 30), ans = comb(n, 2), konteks = pick(r, [0, 1]);
+        var stem = konteks === 0 ? "Dalam sebuah rapat, " + n + " peserta saling berjabat tangan. Setiap dua orang berjabat tangan tepat satu kali. Banyak jabat tangan yang terjadi adalah …"
+          : "Sebanyak " + n + " tim mengikuti kompetisi. Setiap tim bertanding tepat satu kali melawan setiap tim lainnya. Banyak pertandingan yang dilaksanakan adalah …";
+        return { stem: stem, ans: ans, unit: konteks === 0 ? " kali" : " pertandingan", cek: { t: "kombinasi", n: n, k: 2 }, step: Math.max(1, Math.round(ans / 20)),
+          wrong: [W(n * (n - 1), "Setiap pasangan terhitung dua kali (A dengan B dan B dengan A)."), W(n * (n + 1) / 2, "Menjumlahkan 1 sampai " + n + ", padahal seharusnya 1 sampai " + (n - 1) + "."), W(comb(n - 1, 2), "Mengurangi satu " + (konteks === 0 ? "orang" : "tim") + " tanpa alasan."), W((n - 1) * (n - 1), "Mengalikan " + (n - 1) + " dengan " + (n - 1) + "; seharusnya " + n + " × " + (n - 1) + " lalu dibagi 2."), W(n - 1, "Itu hanya banyak " + (konteks === 0 ? "jabat tangan satu orang" : "pertandingan satu tim") + ".")],
+          expl: "Setiap pasangan dihitung sekali, jadi pakai kombinasi: C(" + n + ", 2) = " + n + " × " + (n - 1) + " : 2 = " + ans + ". Cara cepat: n × (n − 1) : 2." };
+      } },
+    { id: "kombinasi_tim", level: 2, make: function (r) {
+        var g = pick(r, KELOMPOK), n = ri(r, 6, 15), k = ri(r, 2, 4), ans = comb(n, k);
+        return { stem: "Dari " + n + " " + g[0] + " akan dipilih " + k + " orang untuk menjadi " + g[1] + ". Semua anggota tim memiliki tugas yang sama. Banyak cara memilih anggota tim tersebut adalah …",
+          ans: ans, unit: " cara", cek: { t: "kombinasi", n: n, k: k }, step: Math.max(1, Math.round(ans / 15)),
+          wrong: [W(perm(n, k), "Itu permutasi; urutan tidak penting karena tugas semua anggota sama."), W(perm(n, k) / k, "Membagi dengan " + k + ", padahal seharusnya dengan " + k + "! = " + perm(k, k) + "."), W(comb(n, k - 1), "Memilih " + (k - 1) + " orang, bukan " + k + "."), W(comb(n - 1, k), "Mengurangi satu calon tanpa alasan."), W(n * k, "Mengalikan " + n + " dengan " + k + " bukan cara menghitung kombinasi.")],
+          expl: "Urutan tidak penting, jadi pakai kombinasi: C(" + n + ", " + k + ") = " + perm(n, k) + " : " + perm(k, k) + " = " + ans + ". Pembilang " + perm(n, k) + " adalah " + Array.from({ length: k }, function (_, i) { return n - i; }).join(" × ") + ", penyebut " + k + "! = " + perm(k, k) + "." + (n - k < k ? " Kiat: C(" + n + ", " + k + ") = C(" + n + ", " + (n - k) + "), jadi cukup hitung yang lebih pendek." : "") };
+      } },
+    { id: "permutasi_jabatan", level: 2, make: function (r) {
+        var k = ri(r, 2, 3), n = k === 2 ? ri(r, 5, 16) : ri(r, 5, 12), jab = k === 2 ? "seorang ketua dan seorang sekretaris" : "seorang ketua, seorang sekretaris, dan seorang bendahara", ans = perm(n, k);
+        return { stem: "Dari " + n + " calon pengurus koperasi akan dipilih " + jab + ". Tidak ada yang boleh merangkap jabatan. Banyak susunan pengurus yang mungkin adalah …",
+          ans: ans, unit: " susunan", cek: { t: "permutasi", n: n, k: k }, tag: "k" + k, step: Math.max(1, Math.round(ans / 15)),
+          wrong: [W(comb(n, k), "Itu kombinasi; di sini urutan penting karena jabatannya berbeda."), W(Math.pow(n, k), "Menganggap satu orang boleh merangkap jabatan."), W(perm(n - 1, k), "Mengurangi satu calon tanpa alasan."), W(Array.from({ length: k }, function (_, i) { return n - i; }).reduce(function (a, b) { return a + b; }, 0), "Menjumlahkan pilihan tiap jabatan; seharusnya dikalikan."), W(n * k, "Mengalikan banyak calon dengan banyak jabatan.")],
+          expl: "Jabatan berbeda, jadi urutan penting (permutasi): P(" + n + ", " + k + ") = " + Array.from({ length: k }, function (_, i) { return n - i; }).join(" × ") + " = " + ans + "." };
+      } },
+    { id: "kombinasi_wajib", level: 3, make: function (r) {
+        var g = pick(r, KELOMPOK), n = ri(r, 7, 15), k = ri(r, 3, 4), nama = pick(r, ["Rina", "Dodi", "Sari", "Bima", "Laras"]), ans = comb(n - 1, k - 1);
+        return { stem: "Dari " + n + " " + g[0] + " akan dipilih " + k + " orang untuk menjadi " + g[1] + ". " + nama + " sudah pasti masuk tim karena menjadi penanggung jawab. Banyak cara memilih anggota tim yang lain adalah …",
+          ans: ans, unit: " cara", cek: { t: "wajib", n: n, k: k }, step: Math.max(1, Math.round(ans / 12)),
+          wrong: [W(comb(n, k), "Menghitung seolah " + nama + " belum pasti masuk."), W(comb(n - 1, k), "Itu banyak tim yang justru tidak memuat " + nama + "."), W(perm(n - 1, k - 1), "Itu permutasi; urutan anggota tidak penting."), W(comb(n, k - 1), nama + " masih ikut dihitung sebagai calon."), W(comb(n - 2, k - 1), "Mengeluarkan dua orang dari calon, padahal yang sudah pasti hanya " + nama + ".")],
+          expl: nama + " sudah pasti masuk, jadi tinggal memilih " + (k - 1) + " orang dari " + (n - 1) + " orang lainnya: C(" + (n - 1) + ", " + (k - 1) + ") = " + ans + "." };
+      } },
+    { id: "peluang_satu", level: 2, make: function (r) {
+        var m = ri(r, 2, 9), b = ri(r, 2, 9), h = ri(r, 1, 8), T = m + b + h, ans = F(m, T);
+        if (ans[1] === 1 || F(b, T)[0] === ans[0] && F(b, T)[1] === ans[1]) return null;
+        return { stem: "Sebuah kotak berisi " + m + " bola merah, " + b + " bola biru, dan " + h + " bola hijau. Satu bola diambil secara acak. Peluang terambil bola merah adalah …",
+          ans: ans, fmt: fr, cek: { t: "peluang1", m: m, b: b, h: h }, step: [1, ans[1]], max: 1,
+          wrong: [m < b + h ? W(F(m, b + h), "Itu perbandingan merah dengan bola lain, bukan dengan seluruh bola.") : null, W(F(b + h, T), "Itu peluang tidak terambil bola merah."), W(F(1, 3), "Ada tiga warna, tetapi jumlah bolanya tidak sama."), W(F(b, T), "Itu peluang bola biru."), W(F(h, T), "Itu peluang bola hijau."), W(F(1, T), "Itu peluang satu bola tertentu, bukan semua bola merah.")],
+          expl: "Peluang = banyak bola merah : banyak seluruh bola = " + m + " : " + T + " = " + fr(ans) + "." };
+      } },
+    { id: "peluang_dua", level: 3, make: function (r) {
+        var m = ri(r, 3, 7), b = ri(r, 3, 8), T = m + b, ans = F(comb(m, 2), comb(T, 2));
+        return { stem: "Dalam sebuah kotak terdapat " + m + " berkas berwarna merah dan " + b + " berkas berwarna biru. Dua berkas diambil sekaligus secara acak. Peluang keduanya berwarna merah adalah …",
+          ans: ans, fmt: fr, cek: { t: "peluang2", m: m, b: b }, step: [1, ans[1]], max: 1,
+          wrong: [W(F(m * m, T * T), "Menghitung seolah berkas pertama dikembalikan sebelum mengambil yang kedua."), W(F(m, T), "Itu peluang satu berkas merah saja."), W(F(comb(m, 2), perm(T, 2)), "Pembilang memakai kombinasi tetapi penyebut memakai permutasi."), W(F(m * (m - 1), T * T), "Pengambilan kedua masih dibagi " + T + ", padahal berkas tinggal " + (T - 1) + "."), m === b ? null : W(F(comb(b, 2), comb(T, 2)), "Itu peluang keduanya biru."), W(F(comb(m, 2), comb(T, 2) - comb(m, 2)), "Penyebutnya harus semua cara mengambil dua berkas, bukan cara yang tidak merah saja.")],
+          expl: "Cara mengambil dua merah = C(" + m + ", 2) = " + comb(m, 2) + ". Semua cara mengambil dua berkas = C(" + T + ", 2) = " + comb(T, 2) + ". Peluang = " + comb(m, 2) + "/" + comb(T, 2) + " = " + fr(ans) + "." };
+      } },
+    { id: "susunan_huruf", level: 2, make: function (r) {
+        var kata = pick(r, ["KARTU", "RUMAH", "DESA", "MEJA", "BUKU", "DATA", "KOTAK", "ANGKA", "PANTAI", "KERETA", "SEPATU", "MANGGA", "SELASA"]);
+        var hit = {}; kata.split("").forEach(function (c) { hit[c] = (hit[c] || 0) + 1; });
+        var n = kata.length, ulang = Object.keys(hit).filter(function (c) { return hit[c] > 1; }), bagi = 1;
+        ulang.forEach(function (c) { bagi *= perm(hit[c], hit[c]); });
+        var ans = perm(n, n) / bagi, ket = ulang.map(function (c) { return c + " muncul " + hit[c] + " kali"; }).join(" dan ");
+        return { stem: "Banyak susunan huruf berbeda yang dapat dibentuk dari semua huruf pada kata " + kata + " adalah …", tag: kata,
+          ans: ans, unit: " susunan", cek: { t: "huruf", kata: kata }, step: Math.max(1, Math.round(ans / 12)),
+          wrong: [bagi > 1 ? W(perm(n, n), "Huruf kembar dianggap berbeda; susunan yang sama jadi terhitung lebih dari sekali.") : W(perm(n, n) / 2, "Membagi 2 padahal tidak ada huruf kembar."),
+            W(perm(n - 1, n - 1) / bagi, "Memakai (" + n + " − 1)!, padahal kata itu terdiri atas " + n + " huruf."), W(n * (n - 1), "Hanya mengalikan dua faktor pertama dari " + n + "!."),
+            bagi > 1 ? W(perm(n, n) / (2 * bagi), "Membagi lebih banyak dari jumlah huruf kembar.") : W(perm(n, n) * 2, "Mengalikan 2 tanpa alasan."), W(Math.pow(2, n), "Memakai 2 pangkat " + n + "; itu banyak himpunan bagian, bukan susunan.")],
+          expl: "Ada " + n + " huruf, jadi susunannya " + n + "! = " + perm(n, n) + " kalau semua huruf berbeda." + (bagi > 1 ? " Karena " + ket + ", bagi dengan " + ulang.map(function (c) { return hit[c] + "!"; }).join(" × ") + " = " + bagi + ": " + perm(n, n) + " : " + bagi + " = " + ans + "." : " Semua hurufnya berbeda, jadi jawabannya " + ans + ".") };
+      } },
+    { id: "melingkar", level: 2, make: function (r) {
+        var n = ri(r, 4, 7), ans = perm(n - 1, n - 1);
+        return { stem: "Sebanyak " + n + " orang pejabat duduk mengelilingi sebuah meja bundar. Dua susunan dianggap sama jika yang satu hanya hasil memutar yang lain. Banyak susunan duduk yang berbeda adalah …",
+          ans: ans, unit: " susunan", cek: { t: "melingkar", n: n }, step: Math.max(1, Math.round(ans / 10)),
+          wrong: [W(perm(n, n), "Itu susunan dalam satu baris; pada meja bundar, putaran dianggap sama."), W(ans / 2, "Membagi 2 lagi; itu hanya berlaku jika susunan bolak-balik (seperti kalung) juga dianggap sama."), W(perm(n - 2, n - 2), "Mengurangi dua orang, padahal yang ditetapkan hanya satu."), W(n * (n - 1), "Hanya mengalikan dua faktor pertama.")],
+          expl: "Tetapkan satu orang sebagai patokan, lalu susun " + (n - 1) + " orang sisanya: (" + n + " − 1)! = " + (n - 1) + "! = " + ans + "." };
+      } },
+    { id: "berdampingan", level: 3, make: function (r) {
+        var n = ri(r, 4, 7), nm = shuffle(["Andi", "Bayu", "Citra", "Dina", "Eka", "Fajar"].slice(), r).slice(0, 2), ans = 2 * perm(n - 1, n - 1);
+        return { stem: "Sebanyak " + n + " orang, termasuk " + nm[0] + " dan " + nm[1] + ", akan berfoto dalam satu baris. " + nm[0] + " dan " + nm[1] + " harus selalu berdampingan. Banyak susunan foto yang mungkin adalah …",
+          ans: ans, unit: " susunan", cek: { t: "dampingan", n: n }, step: Math.max(1, Math.round(ans / 10)),
+          wrong: [W(perm(n - 1, n - 1), "Lupa bahwa " + nm[0] + " dan " + nm[1] + " bisa bertukar tempat (× 2)."), W(perm(n, n), "Mengabaikan syarat berdampingan."), W(perm(n, n) - ans, "Itu banyak susunan ketika keduanya tidak berdampingan."), W(2 * perm(n - 2, n - 2), "Hanya menyusun " + (n - 2) + " orang lain; kelompok " + nm[0] + "–" + nm[1] + " juga harus ikut disusun sebagai satu unit.")],
+          expl: "Anggap " + nm[0] + " dan " + nm[1] + " satu kelompok. Sekarang ada " + (n - 1) + " unit yang disusun: " + (n - 1) + "! = " + perm(n - 1, n - 1) + ". Di dalam kelompok, keduanya bisa bertukar tempat: × 2. Jadi " + perm(n - 1, n - 1) + " × 2 = " + ans + "." };
+      } },
+    { id: "dadu_jumlah", level: 2, make: function (r) {
+        var sum = ri(r, 3, 11), cnt = 0; for (var a = 1; a <= 6; a++) for (var b = 1; b <= 6; b++) if (a + b === sum) cnt++;
+        var ans = F(cnt, 36), pas = [];
+        for (var a2 = 1; a2 <= 6; a2++) { var b2 = sum - a2; if (b2 >= 1 && b2 <= 6) pas.push("(" + a2 + ", " + b2 + ")"); }
+        var unik = 0; for (var a3 = 1; a3 <= 6; a3++) { var b3 = sum - a3; if (b3 >= a3 && b3 <= 6) unik++; }
+        return { stem: "Dua buah dadu dilempar bersamaan satu kali. Peluang muncul jumlah mata dadu " + sum + " adalah …",
+          ans: ans, fmt: fr, cek: { t: "dadu", s: sum }, step: [1, ans[1]], max: 1,
+          wrong: [W(F(1, 11), "Ada 11 kemungkinan jumlah (2 sampai 12), tetapi peluang tiap jumlah tidak sama."), unik !== cnt ? W(F(unik, 36), "Pasangan seperti (1, 2) dan (2, 1) harus dihitung terpisah.") : null,
+            W(F(cnt, 12), "Ruang sampel dua dadu adalah 6 × 6 = 36, bukan 6 + 6."), W(F(1, 6), "Itu peluang satu mata tertentu pada satu dadu."), W(F(cnt + 1, 36), "Salah menghitung pasangan yang jumlahnya " + sum + "."), cnt > 1 ? W(F(cnt - 1, 36), "Ada pasangan yang terlewat.") : null],
+          expl: "Ruang sampel = 6 × 6 = 36. Pasangan berjumlah " + sum + ": " + pas.join(", ") + ", ada " + cnt + ". Peluang = " + cnt + "/36" + (ans[1] !== 36 ? " = " + fr(ans) : "") + "." };
+      } }
+  ];
+
+  /* v1.14: soal cerita dua langkah (ruang seed ≥ 5e9). Pengecoh utamanya hasil berhenti di langkah pertama
+     atau langkah yang dikerjakan dengan dasar yang salah. */
+  function lcm(a, b) { return a / gcd(a, b) * b; }
+  var PASANGAN_V = [[20, 30], [30, 45], [30, 60], [30, 70], [40, 60], [45, 90], [50, 75], [60, 90], [60, 100]];   // kecepatan rata-rata ≤ 100 km/jam supaya wajar
+  var BARANG = ["lemari arsip", "printer", "meja kerja", "proyektor", "kursi rapat", "pemindai dokumen"];
+  var SC5 = [
+    { id: "diskon_layanan", level: 3, make: function (r) {
+        var X = 50000 * ri(r, 6, 40), p = pick(r, [10, 15, 20, 25, 30, 40]), q = pick(r, [5, 10, 15, 20]), brg = pick(r, BARANG);
+        var setelah = X * (100 - p) / 100, ans = setelah * (100 + q) / 100;
+        if (!Number.isInteger(ans / 100) || !Number.isInteger(setelah)) return null;
+        return { stem: "Harga sebuah " + brg + " adalah " + rp(X) + ". Toko memberi diskon " + p + "%, lalu dari harga setelah diskon dikenakan biaya pengiriman dan pemasangan sebesar " + q + "%. Jumlah yang harus dibayar adalah …",
+          ans: ans, money: true, cek: { t: "diskon_layanan", X: X, p: p, q: q }, step: 5000,
+          wrong: [W(setelah, "Berhenti setelah diskon; biaya " + q + "% belum ditambahkan."), W(X * (100 - p + q) / 100, "Biaya " + q + "% dihitung dari harga awal (sama dengan menggabung −" + p + "% + " + q + "%), padahal seharusnya dari harga setelah diskon."),
+            W(setelah * (100 - q) / 100, "Biaya " + q + "% malah dikurangkan seperti diskon kedua."), W(X * (100 + q) / 100, "Diskon " + p + "% belum dikurangkan."), W(setelah * q / 100, "Itu hanya besar biayanya.")],
+          expl: "Langkah 1: harga setelah diskon = " + rp(X) + " × " + (100 - p) + "% = " + rp(setelah) + ". Langkah 2: tambah biaya " + q + "% dari harga itu: " + rp(setelah) + " × " + (100 + q) + "% = " + rp(ans) + "." };
+      } },
+    { id: "bagi_persen", level: 3, make: function (r) {
+        var a = ri(r, 1, 5), b = ri(r, 1, 5), c = ri(r, 2, 6), sm = a + b + c, unit = 50000 * ri(r, 2, 12), T = unit * sm, p = pick(r, [10, 20, 25, 40, 50]);
+        if (a === c || gcd(gcd(a, b), c) !== 1) return null;
+        var bagA = unit * a, bagC = unit * c, beri = bagC * p / 100, ans = bagA + beri, nm = shuffle(NAMA.slice(), r).slice(0, 3);
+        if (!Number.isInteger(beri / 1000)) return null;
+        return { stem: "Uang sebesar " + rp(T) + " dibagikan kepada " + nm[0] + ", " + nm[1] + ", dan " + nm[2] + " dengan perbandingan " + a + " : " + b + " : " + c + ". Kemudian " + nm[2] + " memberikan " + p + "% dari bagiannya kepada " + nm[0] + ". Uang " + nm[0] + " sekarang adalah …",
+          ans: ans, money: true, cek: { t: "bagi_persen", T: T, a: a, b: b, c: c, p: p }, step: 5000,
+          wrong: [W(bagA, "Berhenti di langkah pertama; pemberian dari " + nm[2] + " belum ditambahkan."), W(bagA + T * p / 100, p + "% dihitung dari seluruh uang, bukan dari bagian " + nm[2] + "."),
+            W(bagA + bagA * p / 100, p + "% dihitung dari bagian " + nm[0] + " sendiri."), W(bagC - beri, "Itu sisa uang " + nm[2] + ", bukan uang " + nm[0] + ".")],
+          expl: "Langkah 1: satu bagian = " + rp(T) + " ÷ " + sm + " = " + rp(unit) + ". Bagian " + nm[0] + " = " + a + " × " + rp(unit) + " = " + rp(bagA) + ", bagian " + nm[2] + " = " + c + " × " + rp(unit) + " = " + rp(bagC) + ". Langkah 2: " + nm[2] + " memberi " + p + "% × " + rp(bagC) + " = " + rp(beri) + ". Uang " + nm[0] + " = " + rp(bagA) + " + " + rp(beri) + " = " + rp(ans) + "." };
+      } },
+    { id: "kecepatan_rata", level: 3, make: function (r) {
+        var pv = pick(r, PASANGAN_V), balik = r() < 0.5, v1 = balik ? pv[1] : pv[0], v2 = balik ? pv[0] : pv[1], d = lcm(v1, v2) * (lcm(v1, v2) <= 150 ? ri(r, 1, 2) : 1);
+        var t1 = d / v1, t2 = d / v2, ans = 2 * d / (t1 + t2);
+        return { stem: "Sebuah mobil dinas menempuh jarak " + d + " km dari kota A ke kota B dengan kecepatan rata-rata " + v1 + " km/jam. Mobil itu kembali ke kota A melalui jalan yang sama dengan kecepatan rata-rata " + v2 + " km/jam. Kecepatan rata-rata mobil untuk seluruh perjalanan pergi-pulang adalah …",
+          ans: ans, unit: " km/jam", cek: { t: "rata_kecepatan", d: d, v1: v1, v2: v2 }, step: 2,
+          wrong: [W((v1 + v2) / 2, "Merata-rata kedua kecepatan begitu saja; waktu tempuh pergi dan pulang tidak sama, jadi bobotnya berbeda."), W(ans / 2, "Jarak yang dipakai hanya " + d + " km, padahal pergi-pulang " + (2 * d) + " km."),
+            W(Math.max(v1, v2), "Memakai kecepatan yang lebih besar saja."), W(Math.min(v1, v2), "Memakai kecepatan yang lebih kecil saja; hasilnya memang di antara keduanya, tetapi bukan salah satunya.")],
+          expl: "Langkah 1: waktu pergi = " + d + " ÷ " + v1 + " = " + t1 + " jam, waktu pulang = " + d + " ÷ " + v2 + " = " + t2 + " jam. Langkah 2: kecepatan rata-rata = jarak total ÷ waktu total = " + (2 * d) + " ÷ " + (t1 + t2) + " = " + ans + " km/jam. Hasilnya selalu lebih kecil daripada " + (v1 + v2) / 2 + " karena waktu lebih lama dihabiskan pada kecepatan yang lebih rendah." };
+      } },
+    { id: "kerja_berhenti", level: 3, make: function (r) {
+        var a = pick(r, [6, 8, 9, 10, 12, 15, 18, 20]), b = pick(r, [8, 10, 12, 15, 18, 20, 24, 30]);
+        if (a >= b) return null;
+        var W0 = lcm(a, b), ra = W0 / a, rb = W0 / b, k = ri(r, 1, 6), sisa = W0 - k * (ra + rb);
+        if (sisa <= 0 || sisa % rb) return null;
+        var tB = sisa / rb, ans = k + tB, nm = shuffle(NAMA.slice(), r).slice(0, 2), ber = a * b / (a + b);
+        return { stem: nm[0] + " dapat menyelesaikan penataan ulang arsip kantor sendirian dalam " + a + " hari, sedangkan " + nm[1] + " dalam " + b + " hari. Mereka bekerja bersama selama " + k + " hari, lalu " + nm[0] + " dipindahtugaskan sehingga " + nm[1] + " menyelesaikan sisanya sendirian. Lama seluruh pekerjaan itu adalah …",
+          ans: ans, unit: " hari", cek: { t: "kerja_berhenti", a: a, b: b, k: k }, step: 1,
+          wrong: [Number.isInteger(ber) ? W(ber, "Itu waktu kalau mereka bekerja bersama sampai selesai.") : null, W(k + b, "Lupa bahwa sebagian pekerjaan sudah selesai dalam " + k + " hari pertama."), W(tB, "Itu hanya waktu " + nm[1] + " bekerja sendirian; " + k + " hari pertama belum ditambahkan."),
+            (W0 - k * ra) % rb === 0 ? W(k + (W0 - k * ra) / rb, "Selama " + k + " hari pertama hanya pekerjaan " + nm[0] + " yang dihitung.") : null],
+          expl: "Anggap pekerjaan = " + W0 + " bagian (KPK " + a + " dan " + b + "). Per hari " + nm[0] + " mengerjakan " + ra + " bagian, " + nm[1] + " " + rb + " bagian. Langkah 1: " + k + " hari bersama = " + k + " × " + (ra + rb) + " = " + (k * (ra + rb)) + " bagian, sisa " + sisa + " bagian. Langkah 2: " + nm[1] + " menyelesaikan sisa dalam " + sisa + " ÷ " + rb + " = " + tB + " hari. Total = " + k + " + " + tB + " = " + ans + " hari." };
+      } },
+    { id: "rata_kelompok", level: 3, make: function (r) {
+        var N = pick(r, [20, 24, 25, 30, 32, 36, 40]), n1 = ri(r, 6, N - 6), M = ri(r, 62, 80), d1 = ri(r, 2, 10), m1 = M + d1, n2 = N - n1;
+        var jml2 = N * M - n1 * m1;
+        if (jml2 % n2) return null;
+        var ans = jml2 / n2, kel = pick(r, [["peserta pria", "peserta wanita"], ["peserta dari kantor pusat", "peserta dari kantor daerah"], ["peserta gelombang pertama", "peserta gelombang kedua"]]);
+        if (ans < 40 || ans === M - d1) return null;    // jebakan "M − selisih" harus salah
+        return { stem: "Rata-rata nilai " + N + " peserta pelatihan adalah " + M + ". Sebanyak " + n1 + " orang di antaranya adalah " + kel[0] + " dengan rata-rata nilai " + m1 + ". Rata-rata nilai " + kel[1] + " adalah …",
+          ans: ans, cek: { t: "rata_kelompok", N: N, M: M, n1: n1, m1: m1 }, step: 1,
+          wrong: [W(M - d1, "Menganggap selisih kedua kelompok dari rata-rata sama besar; itu hanya benar kalau jumlah orangnya sama."), jml2 % N === 0 ? W(jml2 / N, "Jumlah nilai " + kel[1] + " dibagi seluruh peserta (" + N + "), padahal seharusnya dibagi " + n2 + ".") : null,
+            jml2 % n1 === 0 ? W(jml2 / n1, "Jumlah nilai " + kel[1] + " dibagi " + n1 + ", padahal banyaknya " + n2 + " orang.") : null, W(M, "Rata-rata seluruh peserta belum tentu sama dengan rata-rata tiap kelompok."), (M + m1) % 2 === 0 ? W((M + m1) / 2, "Merata-rata dua angka rata-rata yang diketahui tidak menjawab pertanyaan.") : null],
+          expl: "Langkah 1: jumlah nilai seluruh peserta = " + N + " × " + M + " = " + (N * M) + ", jumlah nilai " + kel[0] + " = " + n1 + " × " + m1 + " = " + (n1 * m1) + ". Langkah 2: jumlah nilai " + kel[1] + " = " + (N * M) + " − " + (n1 * m1) + " = " + jml2 + ", dibagi " + n2 + " orang = " + ans + "." };
+      } }
+  ];
+  function makeSC5(seed) {
+    var r = rng((seed - 5e9) * 15485863 + 43), fam = SC5[Math.floor(r() * SC5.length)], s = fam.make(r);
     if (!s) return null;
     var f = s.fmt || function (v) { return s.money ? rp(v) : num(v) + (s.unit || ""); };
-    var key = f(s.ans), o = pilih(r, s.ans, s.wrong, { fmt: f, step: s.step || (s.money ? 5000 : 1) }); if (!o) return null;
-    return { id: (v2 ? "GSC2_" : "GSC_") + fam.id + "_" + s.stem.replace(/[^0-9]+/g, "_"), tes: "TIU", sub: "soal_cerita", level: fam.level, gen: true, pola: fam.id,
+    var o = pilih(r, s.ans, s.wrong, { fmt: f, step: s.step || (s.money ? 5000 : 1) }); if (!o) return null;
+    return { id: "GSC5_" + fam.id + "_" + s.stem.replace(/[^0-9]+/g, "_"), tes: "TIU", sub: "soal_cerita", level: fam.level, gen: true, pola: fam.id,
+      stem: s.stem, opsi: o.opsi, kunci: o.kunci, salah: o.salah, jawab: f(s.ans), cek: s.cek, bahas: s.expl };
+  }
+  function makeSC(seed) {
+    if (seed >= 5e9) return makeSC5(seed);                                 // v1.14: soal cerita dua langkah
+    var v3 = seed >= 3e9;
+    if (v3 && rng((seed - 3e9) * 7933 + 41)() >= 0.5) return makeSC(seed - 1.75e9);   // separuh ruang v3 = soal v2 (bagian ruang v2 yang tidak dipakai kursor latihan v2), tidak menambah tipe lain
+    var v2 = seed >= 1e9, LIST = v3 ? SC3 : v2 ? SC2 : SC;
+    var r = v3 ? rng((seed - 3e9) * 15485863 + 37) : v2 ? rng((seed - 1e9) * 15485863 + 31) : rng(seed * 15485863 + 29);
+    var fam = LIST[Math.floor(r() * LIST.length)], s = fam.make(r);
+    if (!s) return null;
+    var f = s.fmt || function (v) { return s.money ? rp(v) : num(v) + (s.unit || ""); };
+    var key = f(s.ans), o = pilih(r, s.ans, s.wrong, { fmt: f, step: s.step || (s.money ? 5000 : 1), max: s.max, jangkarKunci: s.max != null }); if (!o) return null;
+    return { id: (LIST === SC3 ? "GSC3_" : v2 ? "GSC2_" : "GSC_") + fam.id + "_" + (s.tag ? s.tag + "_" : "") + s.stem.replace(/[^0-9]+/g, "_"), tes: "TIU", sub: "soal_cerita", level: fam.level, gen: true, pola: fam.id,
       stem: s.stem, opsi: o.opsi, kunci: o.kunci, salah: o.salah, jawab: key, cek: s.cek, bahas: s.expl };
   }
 
@@ -659,6 +823,6 @@
   root.GEN_NUMERIK = {
     berhitung: { make: makeBHAll, v2: 1e9, families: BH.map(function (f) { return f.id; }).concat(BH2.map(function (f) { return f.id; })) },
     perbandingan_kuantitatif: { make: makePKAll, v2: 1e9, v3: 3e9, v3lama: 2e9, families: PK.map(function (f) { return f.id; }).concat(["urutan"]).concat(PK2.map(function (f) { return f.id; })).concat(PK3.map(function (f) { return f.id; })) },
-    soal_cerita: { make: makeSC, v2: 1e9, families: SC.concat(SC2).map(function (f) { return f.id; }) }
+    soal_cerita: { make: makeSC, v2: 1e9, v3: 3e9, v5: 5e9, families: SC.concat(SC2).concat(SC3).concat(SC5).map(function (f) { return f.id; }) }
   };
 })(typeof window !== "undefined" ? window : globalThis);

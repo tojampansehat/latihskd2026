@@ -33,7 +33,7 @@
   Q("T501", "to5", 1, "Lembaga negara yang berwenang mengawasi penyelenggaraan pelayanan publik dan menerima laporan maladministrasi adalah …",
     ["Badan Kepegawaian Negara", "Komisi Aparatur Sipil Negara", "Ombudsman Republik Indonesia", "Badan Pemeriksa Keuangan", "Komisi Informasi Pusat"],
     2, "Ombudsman RI (UU No. 37 Tahun 2008) mengawasi pelayanan publik dan menindaklanjuti laporan maladministrasi.",
-    ["BKN mengurus manajemen kepegawaian.", "KASN mengawasi penerapan sistem merit ASN.", "", "BPK memeriksa keuangan negara.", "Komisi Informasi menyelesaikan sengketa keterbukaan informasi publik."]),
+    ["BKN mengurus manajemen kepegawaian.", "KASN dulu mengawasi sistem merit ASN dan sudah dibubarkan melalui UU No. 20 Tahun 2023.", "", "BPK memeriksa keuangan negara.", "Komisi Informasi menyelesaikan sengketa keterbukaan informasi publik."]),
   Q("T502", "to5", 2, "Anda ditelepon seseorang yang mengaku petugas KPK. Ia menyebut nama Anda terseret sebuah kasus dan meminta sejumlah uang agar nama Anda dihapus. Sikap Anda …",
     ["menolak dan mengonfirmasi ke saluran resmi KPK", "menuruti permintaan karena takut diperiksa", "mentransfer uang agar nama baik Anda tidak tercemar", "menawar jumlah uang yang diminta", "meminta waktu untuk mengumpulkan uang"],
     0, "Penegak hukum tidak meminta uang untuk menghentikan perkara. Permintaan seperti itu adalah penipuan atau pemerasan dan perlu dikonfirmasi ke saluran resmi.",

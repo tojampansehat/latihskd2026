@@ -8,7 +8,7 @@ const files = process.argv.length > 2 ? process.argv.slice(2).map(f => path.reso
   : fs.readdirSync(dir).filter(f => f !== 'core.js' && f.endsWith('.js')).map(f => path.join(dir, f));
 files.forEach(f => require(f));
 const per = {};
-for (const it of SKD_BANK.items) {
+for (const it of SKD_BANK.items.filter(x => x.pool !== 'arsip')) {
   if (it.tes === 'TKP') continue;
   const L = it.opsi.map(o => o.length), mx = Math.max(...L), mn = Math.min(...L);
   const nmx = L.filter(x => x === mx).length, nmn = L.filter(x => x === mn).length;

@@ -3,7 +3,7 @@
 (function () {
 "use strict";
 var K = window.KETENTUAN, A = window.ACUAN, M = window.MATERI || {}, B = window.SKD_BANK, G = window.GEN_DERET;
-var KEY = "latihskd26.v1", DAY = 864e5, LET = "ABCDE", VERSI = "v1.11.1";
+var KEY = "latihskd26.v1", DAY = 864e5, LET = "ABCDE", VERSI = "v1.15.2";
 var view = document.getElementById("view"), runbar = document.getElementById("runbar");
 
 /* ---------- utilitas ---------- */
@@ -44,9 +44,19 @@ function bankCount(sub, pool) { return B.items.filter(function (it) { return it.
 
 var V2_TO = { deret_angka: 1, serial: 1, analogi_gambar: 1, soal_cerita: 1, berhitung: 1, perbandingan_kuantitatif: 1, analitis: 1 };   // sub yang ikut selang-seling v2 di paket 4–6 (sejak v1.4)
 var SLOT2026 = { perbandingan_kuantitatif: { ruang: "v3", pola: [/^tiga_/] },   // v1.5: format kisi-kisi 2026 di setiap paket
-  deret_angka: { ruang: "v3", pola: [/^tabel_/] } };                             // v1.11: satu soal deret angka bentuk tabel per paket (bukan label Format 2026)
+  deret_angka: { ruang: "v3", pola: [/^tabel_/] },                               // v1.11: satu soal deret angka bentuk tabel per paket (bukan label Format 2026)
+  soal_cerita: [{ ruang: "v3", pola: [/^(jabat_tangan|kombinasi_tim|kombinasi_wajib|permutasi_jabatan|susunan_huruf|melingkar|berdampingan|peluang_satu|peluang_dua|dadu_jumlah)$/] },   // v1.13: satu soal kombinatorika/peluang per paket
+    { ruang: "v5", pola: [/^(diskon_layanan|bagi_persen)$/, /^(kecepatan_rata|kerja_berhenti|rata_kelompok)$/] }],                                                   // v1.14: dua soal cerita dua langkah
+  analitis: [{ ruang: "v3", pola: [/^jujur_q/] },                                  // v1.13: satu teka-teki jujur–bohong per paket
+    { ruang: "v5", pola: [/^dua_dimensi_q0$/, /^dua_dimensi_q1$/] }] };            // v1.14: dua soal analitis dua dimensi
+// v1.14: soal TIU level 1 disisakan paling banyak 4 per paket, digilir di sub-materi yang memang punya soal mudah;
+// sisanya diganti soal level 2 dari sub-materi dan ruang seed yang sama, di nomor yang sama.
+// v1.14: kalau hanya sedikit soal jenis lama yang tersisa, dahulukan jenis ini supaya tidak hilang dari tryout
+var SIMPAN_LAMA = { analitis: /^melingkar_/ };
+var MUDAH_MAKS = 4, MUDAH_GILIR = ["deret_angka", "berhitung", "silogisme", "serial", "analogi_gambar"];
 // v1.6: soal gambar di semua paket diganti versi berpengecoh seimbang (ruang seed v4), dengan campuran jenis yang tetap
 var FIG4 = { serial: [/^serial_[rj]\d/, /^serial_posisi/, /^serial_/], analogi_gambar: [/^analogi_[rj]\d/, /^analogi_posisi/, /^analogi_/], penalaran_matriks: [/^matriks_[rj]_/, /^matriks_kosong/, /^matriks_operasi/] };
+var SIL4 = { silogisme: /^prop_/ };   // v1.12: silogisme jika–maka diganti versi berkalimat sebab-akibat yang wajar; bentuk logika dan nomor soal tetap
 var TOGEN = null, PAKET_TO = ["to1", "to2", "to3", "to4", "to5", "to6"], TO_BARU = { to4: 1, to5: 1, to6: 1 };
 function toGen() {                                    // soal generator untuk paket tryout, dihitung sekali dan selalu sama
   if (TOGEN) return TOGEN;
@@ -67,17 +77,63 @@ function toGen() {                                    // soal generator untuk pa
         });
         if (ganti.length === need) out = ganti;
       }
-      if (p !== "demo" && SLOT2026[sub]) {               // v1.5: format 2026 menggantikan soal terakhir sub-materi ini; nomor soal lain tetap
-        var sl = SLOT2026[sub], ns = GEN[sub][sl.ruang], t = ns + BASE[p], baru = [];
-        sl.pola.forEach(function (re) {
-          for (var g = 0; g < 5000; g++) { var it2 = genItem(sub, ++t); if (it2 && re.test(it2.pola) && !TOGEN.reserved[it2.id]) { TOGEN.reserved[it2.id] = 1; baru.push(it2); break; } }
+      if (p !== "demo" && SIL4[sub] && GEN[sub].v4) {
+        var t5 = GEN[sub].v4 + BASE[p];
+        out = out.map(function (it) {
+          if (!SIL4[sub].test(it.pola)) return it;
+          for (var g5 = 0; g5 < 5000; g5++) { var it5 = genItem(sub, ++t5); if (it5 && it5.pola === it.pola && !TOGEN.reserved[it5.id]) { TOGEN.reserved[it5.id] = 1; return it5; } }
+          return it;
         });
-        out = out.slice(0, need - baru.length).concat(baru);
+      }
+      if (p !== "demo" && SLOT2026[sub]) {               // v1.5: format 2026 menggantikan soal terakhir sub-materi ini; nomor soal lain tetap
+        var baru = [];
+        [].concat(SLOT2026[sub]).forEach(function (sl) {   // v1.14: boleh beberapa ruang seed per sub-materi
+          var t = GEN[sub][sl.ruang] + BASE[p];
+          sl.pola.forEach(function (re) {
+            for (var g = 0; g < 5000; g++) { var it2 = genItem(sub, ++t); if (it2 && re.test(it2.pola) && !TOGEN.reserved[it2.id]) { TOGEN.reserved[it2.id] = 1; baru.push(it2); break; } }
+          });
+        });
+        var sisa = need - baru.length, utama = SIMPAN_LAMA[sub] ? out.filter(function (it) { return SIMPAN_LAMA[sub].test(it.pola); }).slice(0, sisa) : [];
+        out = utama.concat(out.filter(function (it) { return utama.indexOf(it) < 0; })).slice(0, sisa).concat(baru);
       }
       TOGEN[p][sub] = out;
     });
   });
+  PAKET_TO.forEach(function (p, pi) { kurangiMudah(p, pi); });   // v1.14: setelah semua paket tersusun, supaya pengambilan soal paket lain tidak bergeser
+  TOGEN.mirip = {};                                   // v1.15.1: sidik isi soal tryout, supaya latihan tidak memakai soal yang isinya sama walau nomor seed-nya beda
+  ["to1", "to2", "to3", "demo", "to4", "to5", "to6"].forEach(function (p) { Object.keys(TOGEN[p]).forEach(function (sub) { TOGEN[p][sub].forEach(function (it) { sidikSoal(it).forEach(function (k) { TOGEN.mirip[k] = 1; }); }); }); });
   return TOGEN;
+}
+var SUB_ANGKA = { deret_angka: 1, berhitung: 1, perbandingan_kuantitatif: 1, soal_cerita: 1 };
+function sidikSoal(it) {                              // dua sidik: isi dengan nama orang/kota disamarkan, dan (soal hitungan) pola + semua angka + kunci
+  var rapi = function (t) { return String(t == null ? "" : t).replace(/\b[A-Z][a-z]+\b/g, "X").toLowerCase().replace(/\s+/g, " ").trim(); };
+  var k = [it.sub + "|" + it.pola + "|" + [it.stem, it.deret, it.tanya, it.svg].map(rapi).join("|") + "|" + it.opsi.map(rapi).sort().join("¦")];
+  var angka = [it.stem, it.deret, it.tanya, it.tabel ? JSON.stringify(it.tabel) : ""].join(" ").match(/\d+(?:[.,]\d+)?/g);
+  if (SUB_ANGKA[it.sub] && angka) k.push(it.sub + "#" + it.pola + "#" + angka.join(",") + "#" + rapi(it.opsi[it.kunci]));
+  return k;
+}
+function bukanTO(it) { var T = toGen(); return !T.reserved[it.id] && !sidikSoal(it).some(function (k) { return T.mirip[k]; }); }
+function kurangiMudah(p, pi) {
+  var tiu = Object.keys(GEN).filter(function (sub) { return SUBS[sub] && SUBS[sub].tes === "TIU"; }), simpan = {}, n = 0;
+  function mudahDi(sub) { return (TOGEN[p][sub] || []).filter(function (it) { return it.level === 1 && !simpan[it.id]; }); }
+  for (var k = 0; k < MUDAH_GILIR.length && n < MUDAH_MAKS; k++) { var m = mudahDi(MUDAH_GILIR[(pi + k) % MUDAH_GILIR.length]); if (m.length) { simpan[m[0].id] = 1; n++; } }
+  MUDAH_GILIR.concat(tiu).forEach(function (sub) { mudahDi(sub).forEach(function (it) { if (n < MUDAH_MAKS) { simpan[it.id] = 1; n++; } }); });
+  tiu.forEach(function (sub) {
+    TOGEN[p][sub] = TOGEN[p][sub].map(function (it) {
+      if (it.level !== 1 || simpan[it.id]) return it;
+      var ruang = Math.floor(it.seed / 1e9) * 1e9, t = ruang + BASE[p] + 500000;
+      var fig = FIG4[sub] ? FIG4[sub].filter(function (re) { return re.test(it.pola); })[0] : null, awalan = it.pola.split("_")[0];
+      for (var g = 0; g < 20000; g++) {
+        var c = genItem(sub, ++t);
+        if (!c || c.level !== 2 || TOGEN.reserved[c.id]) continue;
+        if (fig && !fig.test(c.pola)) continue;                                   // soal gambar: jenis slot sama (format 2026 tetap)
+        if (sub === "silogisme" && c.pola.split("_")[0] !== awalan) continue;     // kategorial tetap kategorial, jika–maka tetap jika–maka
+        if (sub === "deret_angka" && /^tabel_/.test(c.pola) !== /^tabel_/.test(it.pola)) continue;   // tabel diganti tabel, lainnya bukan tabel: soal tabel tetap satu per paket
+        TOGEN.reserved[c.id] = 1; return c;
+      }
+      return it;
+    });
+  });
 }
 function paket(p) {
   var T = toGen(), blok = { TWK: [], TIU: [], TKP: [] }, kurang = {}, ada = { TWK: 0, TIU: 0, TKP: 0 };
@@ -463,11 +519,11 @@ function pickLatihan(sub, n) {
   if (GEN[sub]) {
     // ruang seed: lama, v2 (tipe tambahan v1.2/v1.4/v1.5), v3 (tiga data; sejak v1.6 menunjuk ke ruang berpengecoh seimbang); soal baru diambil bergiliran dari tiap ruang
     var T = toGen(), ruang = GEN[sub].v4 ? [["_v4", GEN[sub].v4]]   // soal gambar: hanya versi berpengecoh seimbang (v1.6)
-      : [["", 0], ["_v2", GEN[sub].v2], ["_v3", GEN[sub].v3]].filter(function (x, i) { return i === 0 || x[1]; });
+      : [["", 0], ["_v2", GEN[sub].v2], ["_v3", GEN[sub].v3], ["_v5", GEN[sub].v5]].filter(function (x, i) { return i === 0 || x[1]; });   // v1.14: ruang v5 (soal cerita dua langkah, analitis dua dimensi)
     var sd = ruang.map(function (x) { return S.seeds[sub + x[0]] || 1; }), coba = 0;
     while (fresh.length < need && coba++ < 20000) {
       var k = fresh.length % ruang.length, it = genItem(sub, ruang[k][1] + sd[k]); sd[k]++;
-      if (it && !S.hist[it.id] && !T.reserved[it.id] && !used[it.id]) { fresh.push(it); used[it.id] = 1; }
+      if (it && !S.hist[it.id] && bukanTO(it) && !used[it.id]) { fresh.push(it); used[it.id] = 1; }
     }
     ruang.forEach(function (x, k) { S.seeds[sub + x[0]] = sd[k]; });
   } else {
@@ -548,7 +604,7 @@ function diagItems() {
   var T = toGen(), out = [];
   ORDER.forEach(function (sub) {
     var n = DIAG_PLAN[SUBS[sub].tes], got = [];
-    if (GEN[sub]) { var key = "diag_" + sub, s0 = S.seeds[key] || 1; while (got.length < n && s0 < 200000) { var it = genItem(sub, (GEN[sub].v4 || 0) + BASE.diag + s0); s0++; if (it && !T.reserved[it.id] && !S.hist[it.id]) got.push(it); } S.seeds[key] = s0; }
+    if (GEN[sub]) { var key = "diag_" + sub, s0 = S.seeds[key] || 1; while (got.length < n && s0 < 200000) { var it = genItem(sub, (GEN[sub].v4 || 0) + BASE.diag + s0); s0++; if (it && bukanTO(it) && !S.hist[it.id]) got.push(it); } S.seeds[key] = s0; }
     else { var pool = B.items.filter(function (x) { return x.sub === sub && x.pool === "latihan" && !S.hist[x.id]; }); if (pool.length < n) pool = B.items.filter(function (x) { return x.sub === sub && x.pool === "latihan"; }); got = shuffle(pool.slice()).slice(0, n); }
     out = out.concat(got);
   });
@@ -571,7 +627,7 @@ function finishTO(batal) {
   var items = runItems(), sk = { TWK: 0, TIU: 0, TKP: 0 }, det = [];
   items.forEach(function (it, i) { var p = R.pilih[i] == null ? null : R.pilih[i], r = record(it, p, R.t[i] || 0); schedule(it, r.ok, "baru"); sk[it.tes] += r.skor; det.push({ id: it.id, p: p, s: r.skor, ms: R.t[i] || 0, r: R.ragu[i] ? 1 : 0 }); });
   sk.total = sk.TWK + sk.TIU + sk.TKP;
-  var ses = { id: "s" + now(), mode: R.p === "demo" ? "demo" : R.p === "diag" ? "diag" : "to", paket: R.p, mulai: R.mulai, selesai: now(), n: items.length, skor: sk, det: det, jenis: S.profil ? S.profil.jenis : "umum", target: target().total };
+  var ses = { versi: VERSI, id: "s" + now(), mode: R.p === "demo" ? "demo" : R.p === "diag" ? "diag" : "to", paket: R.p, mulai: R.mulai, selesai: now(), n: items.length, skor: sk, det: det, jenis: S.profil ? S.profil.jenis : "umum", target: target().total };
   S.sesi.push(ses); S.run = null; RUNITEMS = null; trimSesi(); save(); closeModal(); hasilId = ses.id; location.hash = "#hasil";
 }
 function askFinish() {                                   // v1.7: seperti CAT BKN, Selesai Ujian baru aktif setelah semua soal dijawab
@@ -583,7 +639,7 @@ function askFinish() {                                   // v1.7: seperti CAT BK
 function vTryout() {
   if (S.run) return toSoal();
   var h = '<h1>Tryout SKD</h1><p class="muted" style="max-width:66ch">Format sama dengan SKD 2026: ' + K.skd.soal.total + " soal (TWK " + K.skd.soal.TWK + ", TIU " + K.skd.soal.TIU + ", TKP " + K.skd.soal.TKP + "), " + K.skd.menit + " menit (" + K.skd.menitTunanetra + " menit untuk pelamar disabilitas sensorik netra), dinilai dengan aturan resmi. Setiap paket memakai soal yang berbeda dan tidak dipakai di menu Latihan.</p><p class='note' style='max-width:66ch'>Seperti SKD sungguhan, <b>setiap paket hanya dinilai sekali</b>. Layar ujiannya mengikuti CAT BKN. Setelah selesai, pelajari pembahasannya dan ulangi soal yang salah.</p>";
-  h += '<p class="small muted" style="max-width:70ch">Saran: ' + esc(saranJarakTO()) + ' Semua paket memuat format kisi-kisi 2026: matriks operasi antar-kolom, kotak kosong yang berpindah, dan perbandingan kuantitatif tiga data. Paket 4–6 juga memuat tipe tambahan versi 1.2 dan 1.4.</p>';
+  h += '<p class="small muted" style="max-width:70ch">Saran: ' + esc(saranJarakTO()) + ' Semua paket memuat format kisi-kisi 2026: matriks operasi antar-kolom, kotak kosong yang berpindah, dan perbandingan kuantitatif tiga data. Paket 4–6 juga memuat tipe tambahan versi 1.2 dan 1.4.</p><p class="note" style="max-width:70ch"><b>Sejak versi 1.14,</b> bagian TIU setiap paket hanya memuat 4 soal mudah; sisanya soal sedang dan sulit, termasuk soal cerita dua langkah dan analitis dua dimensi. <b>Sejak versi 1.15,</b> bagian TWK setiap paket berisi 5 soal mudah, 15 sedang, dan 10 sulit (1, 3, dan 2 per aspek). Paket yang dikerjakan sebelum versi itu lebih mudah, jadi nilainya tidak sepenuhnya sebanding dengan paket yang dikerjakan sesudahnya.</p>';
   h += '<div class="g3">' + PAKET_TO.map(function (p, k) {
     var pk = paket(p), rs = resmiPaket(p), nSalah = rs ? soalSalah(rs).length : 0;
     return '<div class="card"><h3>Tryout ' + (k + 1) + " " + (pk.siap ? chip("siap", "ok") : chip("sedang disusun", "warn")) + "</h3>" + ["TWK", "TIU", "TKP"].map(function (t) { return '<div class="meter"><span class="small">' + t + '</span><div class="bar' + (pk.ada[t] === K.skd.soal[t] ? " ok" : "") + '"><span style="width:' + pct(pk.ada[t], K.skd.soal[t]) + '%"></span></div><span class="small n">' + pk.ada[t] + "/" + K.skd.soal[t] + "</span></div>"; }).join("") +
@@ -726,7 +782,7 @@ var KS = null, KILAT_N = 10, KILAT_DET = 50;
 var GAME = { deret: { judul: "Kilat Deret", sub: "deret_angka", base: "kilat", ket: "deret angka" }, hitung: { judul: "Kilat Hitung", sub: "berhitung", base: "kilat_hitung", ket: "berhitung: pecahan, persen, akar, trik perkalian" } };
 function startKilat(mode) {
   var g = GAME[mode] || GAME.deret, T = toGen(), out = [], key = "kilat_" + mode, s = S.seeds[key] || (mode === "deret" && S.seeds.kilat) || 1;
-  while (out.length < KILAT_N) { var it = genItem(g.sub, BASE[g.base] + s); s++; if (it && !T.reserved[it.id]) out.push(it); }
+  while (out.length < KILAT_N) { var it = genItem(g.sub, BASE[g.base] + s); s++; if (it && bukanTO(it)) out.push(it); }
   S.seeds[key] = s; save();
   KS = { mode: mode, items: out, i: 0, ans: [], t0: now(), lock: false }; render(true);
 }

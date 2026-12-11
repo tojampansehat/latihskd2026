@@ -4,7 +4,7 @@ import json, re, os, subprocess, itertools
 HERE = os.path.dirname(os.path.abspath(__file__))
 items = json.loads(subprocess.check_output(['node', '-e', """
 const path=require('path'); global.window=globalThis; require(path.join(%r,'..','js','gen-verbal.js'));
-const out=[]; for (const sub of ['silogisme','analitis']) { const seen=new Set(); const seeds=[]; for (let s=1;s<=6000;s++) seeds.push(s); if (GEN_VERBAL[sub].v2) for (let s=1;s<=6000;s++) seeds.push(GEN_VERBAL[sub].v2+s); for (const s of seeds){ const it=GEN_VERBAL[sub].make(s); if(it&&!seen.has(it.id)){seen.add(it.id); out.push(it);} } }
+const out=[]; for (const sub of ['silogisme','analitis']) { const seen=new Set(); const seeds=[]; for (let s=1;s<=6000;s++) seeds.push(s); if (GEN_VERBAL[sub].v2) for (let s=1;s<=6000;s++) seeds.push(GEN_VERBAL[sub].v2+s); if (GEN_VERBAL[sub].v4) for (let s=1;s<=6000;s++) seeds.push(GEN_VERBAL[sub].v4+s); if (GEN_VERBAL[sub].v3) for (let s=1;s<=6000;s++) seeds.push(GEN_VERBAL[sub].v3+s); if (GEN_VERBAL[sub].v5) for (let s=1;s<=6000;s++) seeds.push(GEN_VERBAL[sub].v5+s); for (const s of seeds){ const it=GEN_VERBAL[sub].make(s); if(it&&!seen.has(it.id)){seen.add(it.id); out.push(it);} } }
 process.stdout.write(JSON.stringify(out));""" % HERE]))
 TIDAK = 'Tidak dapat ditarik kesimpulan yang pasti.'
 problems = []; stats = {}
@@ -138,8 +138,118 @@ def ml_check(it):
     elif names[who.pop()] != O[it['kunci']]: bad(it, 'kunci salah')
     if names[t] in O: bad(it, 'orang yang ditanya ikut jadi pilihan')
 
+# ---------- jujur–bohong ----------
+def jb_check(it):
+    """Dibaca ulang dari teks: nama, tindakan, lima pernyataan, syarat, pertanyaan. Semua kemungkinan pelaku diuji."""
+    st = it['stem']; O = it['opsi']
+    m = re.search(r'yaitu (.+?), (?:dimintai|membicarakan)', st); names = re.split(r', (?:dan )?', m[1])
+    act = re.search(r'Hanya satu di antara mereka yang (.+?)\.', st)[1]
+    lines = re.findall(r'^• (\w+): “(.+)”$', st, re.M)
+    if [l[0] for l in lines] != names or len(names) != 5: raise ValueError('daftar pembicara tidak cocok')
+    idx = {n: i for i, n in enumerate(names)}; S = []
+    for spk, t in lines:
+        if t == f'Bukan saya yang {act}.': S.append(('saya', idx[spk]))
+        elif (mm := re.fullmatch(rf'Bukan (\w+) yang {re.escape(act)}\.', t)): S.append(('bukan', idx[mm[1]]))
+        elif (mm := re.fullmatch(rf'Yang {re.escape(act)} adalah (\w+) atau (\w+)\.', t)): S.append(('atau', idx[mm[1]], idx[mm[2]]))
+        elif (mm := re.fullmatch(rf'(\w+) yang {re.escape(act)}\.', t)): S.append(('tuduh', idx[mm[1]]))
+        elif (mm := re.fullmatch(r'(\w+) berbohong\.', t)): S.append(('bohong', idx[mm[1]]))
+        else: raise ValueError('pernyataan tak terbaca: ' + t)
+    def nilai(c):
+        v = [None] * 5
+        def ev(i, depth=0):
+            if depth > 5: raise ValueError('rujukan berputar')
+            k = S[i]
+            if k[0] == 'saya': return c != i
+            if k[0] == 'bukan': return c != k[1]
+            if k[0] == 'tuduh': return c == k[1]
+            if k[0] == 'atau': return c in (k[1], k[2])
+            return not ev(k[1], depth + 1)
+        return [ev(i) for i in range(5)]
+    jujur1 = 'hanya satu orang yang berkata jujur' in st
+    if not jujur1 and 'hanya satu orang yang berbohong' not in st: raise ValueError('syarat tidak terbaca')
+    ok = [c for c in range(5) if sum(nilai(c)) == (1 if jujur1 else 4)]
+    if len(ok) != 1: bad(it, f'pelaku yang memenuhi syarat = {len(ok)}'); return
+    tanya = st.strip().split('\n')[-1]
+    if tanya.endswith(f'siapa yang {act}?'): jawab = names[ok[0]]
+    elif tanya.endswith('siapa yang berkata jujur?') and jujur1: jawab = names[nilai(ok[0]).index(True)]
+    elif tanya.endswith('siapa yang berbohong?') and not jujur1: jawab = names[nilai(ok[0]).index(False)]
+    else: raise ValueError('pertanyaan tidak cocok dengan syarat')
+    if sorted(O) != sorted(names): bad(it, 'pilihan bukan kelima nama')
+    if O[it['kunci']] != jawab: bad(it, f'kunci {O[it["kunci"]]}, seharusnya {jawab}')
+
+# ---------- analitis dua dimensi (v1.14) ----------
+HARI5 = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat']
+def dd_parse(t, N, K):
+    t = t.rstrip('.'); ni = {n: i for i, n in enumerate(N)}; ki = {k: i for i, k in enumerate(K)}; hi = {h: i for i, h in enumerate(HARI5)}
+    pats = [(r'Petugas ke (\w+) tidak bertugas pada hari (\w+)', lambda m: ('kotabukanhari', ki[m[1]], hi[m[2]])),
+            (r'Petugas ke (\w+) bertugas pada hari (\w+)', lambda m: ('kotahari', ki[m[1]], hi[m[2]])),
+            (r'Petugas ke (\w+) bertugas lebih awal daripada petugas ke (\w+)', lambda m: ('kotasebelum', ki[m[1]], ki[m[2]])),
+            (r'Petugas ke (\w+) bertugas tepat sehari setelah (\w+)', lambda m: ('kotatepat', ki[m[1]], ni[m[2]])),
+            (r'(\w+) tidak bertugas pada hari (\w+)', lambda m: ('bukanhari', ni[m[1]], hi[m[2]])),
+            (r'(\w+) bertugas pada hari (\w+)', lambda m: ('hari', ni[m[1]], hi[m[2]])),
+            (r'(\w+) tidak bertugas ke (\w+)', lambda m: ('bukankota', ni[m[1]], ki[m[2]])),
+            (r'(\w+) bertugas ke (\w+)', lambda m: ('kota', ni[m[1]], ki[m[2]])),
+            (r'(\w+) bertugas lebih awal daripada (\w+)', lambda m: ('sebelum', ni[m[1]], ni[m[2]])),
+            (r'(\w+) bertugas tepat sehari sebelum (\w+)', lambda m: ('tepat', ni[m[1]], ni[m[2]]))]
+    for pt, f in pats:
+        m = re.fullmatch(pt, t)
+        if m: return f(m)
+    raise ValueError('syarat tak terbaca: ' + t)
+def dd_ok(c, D, Kp):           # D[orang] = hari, Kp[orang] = kota
+    t = c[0]; owner = {k: i for i, k in enumerate(Kp)}
+    if t == 'hari': return D[c[1]] == c[2]
+    if t == 'bukanhari': return D[c[1]] != c[2]
+    if t == 'kota': return Kp[c[1]] == c[2]
+    if t == 'bukankota': return Kp[c[1]] != c[2]
+    if t == 'kotahari': return D[owner[c[1]]] == c[2]
+    if t == 'kotabukanhari': return D[owner[c[1]]] != c[2]
+    if t == 'sebelum': return D[c[1]] < D[c[2]]
+    if t == 'tepat': return D[c[2]] == D[c[1]] + 1
+    if t == 'kotasebelum': return D[owner[c[1]]] < D[owner[c[2]]]
+    if t == 'kotatepat': return D[owner[c[1]]] == D[c[2]] + 1
+def dd_solve(cons):
+    hari = [c for c in cons if c[0] in ('hari', 'bukanhari', 'sebelum', 'tepat')]; kota = [c for c in cons if c[0] in ('kota', 'bukankota')]
+    silang = [c for c in cons if c not in hari and c not in kota]
+    PD = [P for P in itertools.permutations(range(5)) if all(dd_ok(c, P, (0, 1, 2, 3, 4)) for c in hari)]
+    PK = [P for P in itertools.permutations(range(5)) if all(dd_ok(c, (0, 1, 2, 3, 4), P) for c in kota)]
+    return [(D, Kp) for D in PD for Kp in PK if all(dd_ok(c, D, Kp) for c in silang)]
+DD_CEK_LEBIH = [0]
+def dd_check(it):
+    st = it['stem']; O = it['opsi']
+    N = re.split(r', (?:dan )?', re.search(r'Lima pegawai, yaitu (.+?), ditugaskan', st)[1]); K = re.split(r', (?:dan )?', re.search(r'kota yang berbeda, yaitu (.+?)\. Setiap', st)[1])
+    if len(N) != 5 or len(K) != 5 or len(set(N)) != 5 or len(set(K)) != 5: raise ValueError('daftar nama/kota rusak')
+    cons = [dd_parse(x, N, K) for x in re.findall(r'^• (.+)$', st, re.M)]
+    if not 5 <= len(cons) <= 7: bad(it, f'jumlah syarat {len(cons)}')
+    sols = dd_solve(cons)
+    if not sols: bad(it, 'tidak ada susunan'); return
+    if DD_CEK_LEBIH[0] < 300:     # syarat berlebih dibuang: menghapus satu syarat mana pun harus menambah kemungkinan
+        DD_CEK_LEBIH[0] += 1
+        for i in range(len(cons)):
+            if len(dd_solve(cons[:i] + cons[i + 1:])) == len(sols): bad(it, 'ada syarat berlebih: %s' % (cons[i],)); break
+    tanya = st.strip().split('\n')[-1]
+    if (m := re.fullmatch(r'Ke kota mana (\w+) bertugas\?', tanya)): jw = {K[Kp[N.index(m[1])]] for D, Kp in sols}
+    elif (m := re.fullmatch(r'Siapa yang bertugas ke (\w+)\?', tanya)): jw = {N[Kp.index(K.index(m[1]))] for D, Kp in sols}
+    elif (m := re.fullmatch(r'Pada hari apa petugas ke (\w+) bertugas\?', tanya)): jw = {HARI5[D[Kp.index(K.index(m[1]))]] for D, Kp in sols}
+    elif tanya == 'Pernyataan berikut yang pasti benar adalah …':
+        good = [o for o in O if all(dd_ok(dd_parse(o, N, K), D, Kp) for D, Kp in sols)]
+        if good != [O[it['kunci']]]: bad(it, 'pasti benar: %s' % good)
+        return
+    else: raise ValueError('pertanyaan tak terbaca: ' + tanya)
+    if len(jw) != 1: bad(it, 'jawaban tidak tunggal: %s' % jw)
+    elif jw.pop() != O[it['kunci']]: bad(it, 'kunci salah')
+
 for it in items:
     stats[it['pola']] = stats.get(it['pola'], 0) + 1
+    if it['pola'].startswith('dua_dimensi'):
+        try:
+            if len(set(it['opsi'])) != 5: bad(it, 'pilihan kembar')
+            dd_check(it)
+        except Exception as e: bad(it, 'gagal diperiksa: %s %s' % (type(e).__name__, e))
+        continue
+    if it['pola'].startswith('jujur'):
+        try: jb_check(it)
+        except Exception as e: bad(it, 'gagal diperiksa: %s %s' % (type(e).__name__, e))
+        continue
     if it['pola'].startswith('melingkar'):
         try:
             if len(set(it['opsi'])) != 5: bad(it, 'pilihan kembar')

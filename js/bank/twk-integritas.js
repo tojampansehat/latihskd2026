@@ -10,7 +10,7 @@
     ["Kecepatan kerja adalah soal kinerja, bukan integritas.", "Hubungan baik penting, tetapi bukan inti integritas.", "", "Perintah yang melanggar aturan justru harus ditolak. Patuh tanpa kecuali bukan integritas.", "Bekerja lembur tidak otomatis menunjukkan integritas."]),
   Q("L02", "latihan", 1, "Menurut UU Pemberantasan Tindak Pidana Korupsi, pegawai negeri yang menerima gratifikasi wajib melaporkannya kepada KPK paling lambat …",
     ["7 hari kerja sejak diterima", "14 hari kerja sejak diterima", "30 hari kerja sejak diterima", "60 hari kerja sejak diterima", "akhir tahun anggaran berjalan"],
-    2, "Pasal 12C UU No. 20 Tahun 2001 menetapkan laporan gratifikasi kepada KPK paling lambat 30 hari kerja sejak gratifikasi diterima.",
+    2, "Pasal 12C UU Pemberantasan Tindak Pidana Korupsi menetapkan laporan gratifikasi kepada KPK paling lambat 30 hari kerja sejak gratifikasi diterima.",
     ["Batas waktunya bukan 7 hari kerja.", "Batas waktunya bukan 14 hari kerja.", "", "Batas waktunya bukan 60 hari kerja.", "Batas waktunya dihitung sejak diterima, bukan akhir tahun."]),
   Q("L03", "latihan", 2, "Setelah pelayanan selesai, seorang warga memaksa memberikan amplop berisi uang kepada Sari sebagai tanda terima kasih. Sikap Sari yang paling tepat adalah …",
     ["menolak dengan sopan sambil menjelaskan aturannya", "menerima tetapi meminta warga merahasiakannya", "menolak dengan nada tinggi agar warga tidak mengulanginya", "menerima lalu membagikannya kepada rekan satu loket", "menerima karena pelayanan sudah selesai dan diberikan dengan ikhlas"],
@@ -47,7 +47,7 @@
 
   /* ---------- Tryout 1 ---------- */
   Q("T101", "to1", 1, "Nilai dasar Aparatur Sipil Negara yang disingkat BerAKHLAK terdiri atas …",
-    ["berorientasi pelayanan, akuntabel, kompeten, harmonis, loyal, adaptif, kolaboratif", "bersih, akurat, konsisten, hormat, logis, amanah, kritis", "berorientasi kinerja, antusias, kreatif, hemat, lincah, andal, adaptif, dan kompetitif", "berintegritas, aman, kuat, handal, lugas, aspiratif, kokoh", "berani, adil, kreatif, hemat, layak, aktif, komunikatif"],
+    ["berorientasi pelayanan, akuntabel, kompeten, harmonis, loyal, adaptif, kolaboratif", "bersih, akurat, konsisten, hormat, logis, amanah, kritis", "berorientasi kinerja, antusias, kreatif, hemat, lincah, andal, adaptif, dan kompetitif", "berintegritas, aman, kuat, tangguh, lugas, aspiratif, kokoh", "berani, adil, kreatif, hemat, layak, aktif, komunikatif"],
     0, "BerAKHLAK adalah nilai dasar ASN: Berorientasi pelayanan, Akuntabel, Kompeten, Harmonis, Loyal, Adaptif, dan Kolaboratif. Nilai ini kini juga tercantum dalam UU No. 20 Tahun 2023 tentang ASN.",
     ["", "Susunan ini bukan nilai dasar ASN.", "Susunan ini bukan nilai dasar ASN.", "Susunan ini bukan nilai dasar ASN.", "Susunan ini bukan nilai dasar ASN."]),
   Q("T102", "to1", 2, "Seorang pegawai memakai mobil dinas untuk mengantar keluarganya berlibur pada akhir pekan. Tindakan itu terutama melanggar prinsip …",

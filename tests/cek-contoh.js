@@ -51,7 +51,7 @@ const idIsi = it => 'ID:' + it.id.replace(/_R\d+$/, ''), teks = it => it.svg ? n
 for (const sub in MATERI_CONTOH) {
   const g = GEN[sub], cs = MATERI_CONTOH[sub].filter(c => c.gen); if (!g || !cs.length) continue;
   const target = {}; cs.forEach(c => { const it = g.make(c.gen); if (!it) return; target[idIsi(it)] = c.gen; if (teks(it)) target[teks(it)] = c.gen; });
-  const ruang = new Set([0, g.v2, g.v3, g.v3lama, g.v4].filter(x => x != null)), dobel = [];
+  const ruang = new Set([0, g.v2, g.v3, g.v3lama, g.v4, g.v5].filter(x => x != null)), dobel = [];
   ruang.forEach(sp => {
     const seeds = []; for (let i = 1; i <= 20000; i++) seeds.push(sp + i); BASE.forEach(b => { for (let i = 1; i <= 400; i++) seeds.push(sp + b + i); });
     seeds.forEach(sd => { const it = g.make(sd); if (!it) return; const t = target[idIsi(it)] || (teks(it) && target[teks(it)]); if (t && t !== sd) dobel.push(t + ' = seed ' + sd); });

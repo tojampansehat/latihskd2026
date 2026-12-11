@@ -261,20 +261,24 @@ window.MATERI = {
 
   analitis: {
     judul: "Analitis",
-    inti: "Soal analitis memberi beberapa syarat tentang urutan, posisi, atau jadwal, lalu meminta kamu menentukan susunan yang memenuhi semuanya. Kuncinya menulis slot posisi dan mengisinya dari syarat yang paling mengikat.",
+    inti: "Soal analitis memberi beberapa syarat tentang urutan, posisi, atau jadwal, lalu meminta kamu menentukan susunan yang memenuhi semuanya. Kuncinya menulis slot posisi dan mengisinya dari syarat yang paling mengikat. Jenis lain yang sering muncul di latihan adalah teka-teki jujur–bohong: siapa pelakunya jika hanya satu orang yang jujur (atau berbohong).",
     langkah: [
       ["Tulis slot posisi", "Buat kotak 1 sampai 5 (atau Senin sampai Jumat) di kertas buram.", "", ""],
       ["Isi syarat yang pasti dulu", "Posisi tertentu (\"tiba kedua\") dan pasangan yang menempel (\"tepat sebelum\") paling banyak mengurangi kemungkinan.", "Ani tiba kedua. Bayu tiba tepat sebelum Cahya. Dimas tidak tiba keempat. (4 orang)", "Ani di posisi 2. Bayu–Cahya harus berdampingan, jadi hanya bisa di posisi 3–4. Sisa posisi 1 untuk Dimas: Dimas – Ani – Bayu – Cahya."],
       ["Ubah \"lebih awal/lebih tinggi\" menjadi rantai", "A sebelum B dan B sebelum C berarti A … B … C, tetapi jaraknya belum tentu berdekatan.", "", ""],
       ["Untuk soal \"pasti benar\", cari contoh yang membantah", "Sebuah pilihan pasti benar hanya kalau benar di semua susunan yang mungkin. Satu susunan yang membantah sudah cukup untuk mencoretnya.", "", ""],
       ["Duduk melingkar: letakkan satu orang dulu", "Meja bundar bisa diputar tanpa mengubah siapa di sebelah siapa. Jadi taruh satu orang di kursi mana saja, lalu isi yang lain relatif terhadapnya.", "", ""],
+      ["Dua dimensi (orang, kota, hari): pakai satu tabel", "Buat lima baris Senin–Jumat dengan dua kolom, nama dan kota. Syarat \"petugas ke X\" menunjuk kolom kota, bukan nama. Isi dulu syarat yang menetapkan hari atau kota, lalu \"tepat sehari\", baru \"lebih awal\" dan \"tidak\".", "Rani bertugas hari Rabu. Petugas ke Ambon bertugas tepat sehari setelah Rani. Sofi bertugas ke Ambon.", "Rani di baris Rabu, jadi petugas ke Ambon di baris Kamis. Sofi ke Ambon, berarti Sofi bertugas hari Kamis. Tiga syarat ini sudah mengisi dua baris."],
+      ["Teka-teki jujur–bohong: uji setiap kemungkinan", "Anggap satu orang sebagai pelaku, lalu tandai tiap pernyataan benar atau salah. Kemungkinan yang jumlah benar/salahnya sesuai syarat adalah jawabannya. Lebih cepat lagi: cari dua pernyataan yang saling bertentangan, karena tepat satu di antaranya benar.", "Hanya satu yang jujur. Rani: “Bukan saya yang memecahkan gelas.” Sofi: “Tono yang memecahkan gelas.” Tono: “Sofi berbohong.” Umar: “Bukan Rani yang memecahkan gelas.”", "Sofi dan Tono saling bertentangan, jadi satu-satunya orang jujur ada di antara mereka. Berarti Rani dan Umar berbohong. Rani berbohong artinya Rani pelakunya, dan Umar yang berbohong juga menunjuk Rani. Cek: hanya pernyataan Tono yang benar."],
       ["Kanan dan kiri saat menghadap ke tengah", "Bayangkan kamu duduk di kursi orang itu dan menghadap ke tengah. Pada gambar meja dari atas, kanannya berada pada arah berlawanan jarum jam.", "Enam orang. A duduk tepat di sebelah kanan B. C duduk berhadapan dengan B.", "Gambar enam kursi dan taruh B di kursi paling bawah. B menghadap ke atas, jadi kanannya kursi kanan bawah: A di sana. C di kursi paling atas, berhadapan dengan B."]
     ],
     jebakan: [
       ["Kanan dan kiri dilihat dari kertas", "Kanan seseorang dihitung dari arah hadapnya. Orang di kursi paling atas gambar menghadap ke bawah, jadi kanannya ada di sisi kiri kertas."],
       ["\"Bersebelahan\" dianggap \"tepat di sebelah kanan\"", "Bersebelahan bisa di kanan atau di kiri. Hanya \"tepat di sebelah kanan\" atau \"kiri\" yang menentukan sisinya."],
       ["\"Lebih awal\" dianggap \"tepat sebelum\"", "A tiba lebih awal daripada B tidak berarti A tepat sebelum B. Bisa ada orang lain di antaranya."],
-      ["Berhenti di satu susunan", "Kalau masih ada susunan lain yang memenuhi syarat, pernyataan yang benar di susunanmu belum tentu pasti benar."]
+      ["Berhenti di satu susunan", "Kalau masih ada susunan lain yang memenuhi syarat, pernyataan yang benar di susunanmu belum tentu pasti benar."],
+      ["\"Petugas ke X\" dibaca sebagai nama orang", "Petugas ke Medan bisa siapa saja. Syarat itu hanya menempelkan kota ke hari atau ke urutan, sampai ada syarat lain yang menyebut siapa yang bertugas ke Medan."],
+      ["\"Y berbohong\" dibaca sebagai tuduhan", "Pernyataan itu tidak berarti Y pelakunya. Artinya pernyataan Y salah, sehingga si pembicara dan Y selalu berlawanan: tepat satu di antara mereka yang jujur."]
     ],
     tips: [
       { tip: "Kerjakan pertanyaan \"jika …\" dengan menambahkan syarat itu ke slot, lalu ulangi pengisian.", batas: "Syarat tambahan hanya berlaku untuk pertanyaan itu, bukan untuk soal lain yang memakai cerita yang sama." },
@@ -323,7 +327,7 @@ window.MATERI = {
     inti: "Susunan 3 × 3 gambar dengan satu kotak kosong. Pola bisa berjalan per baris, per kolom, atau keduanya. Setiap unsur (bentuk, isi, jumlah, arah) bisa punya aturan sendiri.",
     langkah: [
       ["Cek baris dulu, lalu kolom", "Untuk setiap unsur, tanyakan: sama dalam satu baris? sama dalam satu kolom? atau setiap baris memuat ketiga variasinya masing-masing sekali?", "", ""],
-      ["Aturan \"masing-masing sekali\"", "Kalau baris pertama berisi lingkaran, persegi, segilima, dan baris kedua juga memuat ketiganya dalam urutan lain, baris ketiga pasti juga memuat ketiganya. Kotak kosong diisi bentuk yang belum muncul di baris itu.", "", ""],
+      ["Aturan \"masing-masing sekali\"", "Kalau baris pertama berisi lingkaran, persegi, segi lima, dan baris kedua juga memuat ketiganya dalam urutan lain, baris ketiga pasti juga memuat ketiganya. Kotak kosong diisi bentuk yang belum muncul di baris itu.", "", ""],
       ["Aturan bertambah", "Jumlah titik atau putaran panah bisa bertambah tetap ke kanan dan ke bawah. Hitung selisih ke kanan dan ke bawah dari kotak yang lengkap.", "", ""],
       ["Kotak kosong bisa di mana saja", "Tanda tanya tidak selalu di kanan bawah. Ambil aturannya dari baris dan kolom yang lengkap, lalu terapkan ke kotak kosong dari dua arah: baris dan kolomnya.", "", ""],
       ["Operasi antar-kolom (gambar garis)", "Gambar ketiga tiap baris bisa hasil operasi gambar pertama dan kedua: digabung semua; garis yang sama hilang dan sisanya digabung; hanya garis yang sama yang tersisa; atau gambar pertama dikurangi garis yang ada di gambar kedua. Uji keempatnya pada baris 1 dan 2, lalu pakai yang cocok untuk baris 3.", "", ""]
@@ -394,7 +398,7 @@ window.MATERI = {
 
   soal_cerita: {
     judul: "Soal cerita",
-    inti: "Soal cerita menguji kemampuan menerjemahkan cerita menjadi hitungan. Sebagian besar soal SKD memakai beberapa pola yang berulang: diskon, untung-rugi, kecepatan, pekerjaan, rata-rata, perbandingan, dan umur.",
+    inti: "Soal cerita menguji kemampuan menerjemahkan cerita menjadi hitungan. Sebagian besar soal SKD memakai beberapa pola yang berulang: diskon, untung-rugi, kecepatan, pekerjaan, rata-rata, perbandingan, dan umur. Situs latihan juga sering memuat kombinatorika dan peluang, jadi pola itu ikut dibahas di sini.",
     langkah: [
       ["Diskon bertingkat dikalikan, bukan dijumlah", "Diskon kedua dihitung dari harga setelah diskon pertama.", "Rp200.000, diskon 20% lalu 10%", "200.000 × 0,8 × 0,9 = Rp144.000, bukan Rp140.000 (diskon 30% sekaligus)."],
       ["Untung dan rugi dihitung dari harga beli", "Persentase untung = untung ÷ harga beli × 100%.", "Beli Rp20.000, jual Rp25.000", "Untung Rp5.000. 5.000 ÷ 20.000 × 100% = 25%."],
@@ -402,7 +406,12 @@ window.MATERI = {
       ["Jumlah pekerja × hari tetap", "Hitung total pekerjaan dalam satuan orang-hari.", "12 orang 15 hari; setelah 5 hari ditambah 3 orang", "Total 180 orang-hari, sisa 12 × 10 = 120. Dengan 15 orang: 120 ÷ 15 = 8 hari."],
       ["Berpapasan: kecepatan dijumlah", "Dua kendaraan yang saling mendekat memperpendek jarak dengan kecepatan gabungan. Kalau searah (menyusul), kecepatannya dikurangi.", "Jarak 130 km, 80 km/jam dan 50 km/jam", "130 ÷ (80 + 50) = 1 jam."],
       ["Rata-rata: kerjakan dengan jumlah", "Ubah rata-rata menjadi jumlah dulu.", "18 siswa rata-rata 70, ditambah 1 siswa menjadi 68", "19 × 68 − 18 × 70 = 1.292 − 1.260 = 32."],
-      ["Harga awal dari harga akhir: bagi", "Kalau harga naik p%, harga akhir = harga awal × (100 + p)%.", "Setelah naik 25% menjadi Rp150.000", "150.000 ÷ 1,25 = Rp120.000, bukan 150.000 − 25%."]
+      ["Harga awal dari harga akhir: bagi", "Kalau harga naik p%, harga akhir = harga awal × (100 + p)%.", "Setelah naik 25% menjadi Rp150.000", "150.000 ÷ 1,25 = Rp120.000, bukan 150.000 − 25%."],
+      ["Kombinasi atau permutasi: apakah urutan penting?", "Tukar dua orang yang terpilih. Kalau hasilnya tetap sama (tim dengan tugas sama), pakai kombinasi: kalikan k angka menurun dari n, lalu bagi k!. Kalau hasilnya berbeda (ketua dan wakil), pakai permutasi: kalikan saja, tanpa dibagi.", "Dari 40 orang dipilih 2 orang untuk tim; lalu dari 40 orang dipilih ketua dan wakil", "Tim: 40 × 39 ÷ 2 = 780. Ketua dan wakil: 40 × 39 = 1.560. Hasil permutasi selalu k! kali hasil kombinasi."],
+      ["Syarat khusus: urus dulu bagian yang sudah pasti", "Kalau satu orang pasti ikut, pilih sisanya dari orang lain. Duduk melingkar: tetapkan satu orang, jadi (n − 1)!. Dua orang harus berdampingan: anggap satu unit, susun, lalu kalikan 2.", "Dari 20 orang dipilih 3 orang, dan Ani pasti ikut", "Tinggal memilih 2 dari 19 orang: 19 × 18 ÷ 2 = 171."],
+      ["Soal dua langkah: tulis hasil antaranya", "Banyak pengecoh adalah hasil berhenti di langkah pertama. Tulis hasil langkah 1, lalu tanyakan dasar langkah 2: harga awal, harga setelah diskon, atau bagian orang tertentu?", "Rp2.500.000, diskon 20%, lalu biaya pemasangan 10% dari harga setelah diskon", "Langkah 1: 2.500.000 × 0,8 = 2.000.000. Langkah 2: 2.000.000 × 1,1 = Rp2.200.000. Rp2.250.000 (−20% + 10% = −10% sekaligus) adalah jebakan."],
+      ["Kecepatan rata-rata = jarak total ÷ waktu total", "Jangan merata-rata dua kecepatan begitu saja. Hitung dulu waktu setiap bagian perjalanan.", "90 km pergi dengan 45 km/jam, pulang lewat jalan yang sama dengan 36 km/jam", "Waktu: 2 jam + 2,5 jam = 4,5 jam. Rata-rata = 180 ÷ 4,5 = 40 km/jam, bukan (45 + 36) ÷ 2 = 40,5."],
+      ["Peluang = yang diminta ÷ semua kemungkinan", "Hitung keduanya dengan cara yang sama. Dua dadu punya 6 × 6 = 36 kemungkinan, karena (1, 2) dan (2, 1) dihitung terpisah.", "Kotak berisi 8 bola merah dan 2 bola putih, diambil 2 sekaligus. Peluang keduanya merah?", "Cara dua merah: 8 × 7 ÷ 2 = 28. Semua cara: 10 × 9 ÷ 2 = 45. Peluangnya 28/45."]
     ],
     jebakan: [
       ["Persen dari angka yang salah", "Untung dihitung dari harga beli, harga awal didapat dengan membagi. Baca dulu \"dari apa\" persentasenya."],
@@ -411,7 +420,10 @@ window.MATERI = {
       ["Campuran larutan", "Kadar campuran = total zat murni ÷ total volume. Merata-rata kadar langsung hanya benar kalau volumenya sama."],
       ["Bunga tunggal per tahun", "Bunga n bulan = tabungan × persen × n/12. Jawaban yang diminta biasanya jumlah tabungan (awal + bunga), bukan bunganya saja."],
       ["Himpunan", "Yang ikut keduanya terhitung dua kali, jadi kurangi sekali: A + B − keduanya. Sisanya dari total adalah yang tidak ikut keduanya."],
-      ["Skala peta", "1 km = 100.000 cm. Kalikan jarak di peta dengan angka skala, lalu bagi 100.000 untuk mendapat kilometer."]
+      ["Skala peta", "1 km = 100.000 cm. Kalikan jarak di peta dengan angka skala, lalu bagi 100.000 untuk mendapat kilometer."],
+      ["Rata-rata kelompok", "Kalau rata-rata 50 peserta 70 dan 20 di antaranya rata-ratanya 76, sisanya bukan 64 (70 − 6). Selisih hanya seimbang kalau jumlah orangnya sama. Hitung lewat jumlah: (50 × 70 − 20 × 76) ÷ 30 = 66."],
+      ["Kombinasi dan permutasi tertukar", "Pilihan jawaban hampir selalu memuat keduanya. Tim dengan tugas sama: urutan tidak penting, jadi dibagi k!. Jabatan berbeda: urutan penting, jadi tidak dibagi."],
+      ["Pengambilan kedua tanpa dikembalikan", "Kalau diambil sekaligus atau tidak dikembalikan, isi kotak berkurang. 8/10 × 8/10 hanya benar kalau bola pertama dikembalikan; yang benar 8/10 × 7/9 = 28/45."]
     ],
     tips: [
       { tip: "Masukkan pilihan jawaban ke soal (uji balik).", batas: "Paling efektif untuk soal umur dan persamaan. Untuk soal yang banyak langkahnya, menghitung langsung biasanya lebih cepat." },

@@ -28,9 +28,14 @@ window.MATERI_CONTOH = {
     { gen: 500000000, kunci: "B", judul: "Sebagian dan tidak ada",
       cepat: "Pola \"sebagian A adalah B\" ditambah \"tidak ada B yang C\" selalu menghasilkan \"sebagian A bukan C\". Kenali polanya, lalu cari pilihan yang subjeknya A (penerima beasiswa).",
       batas: "Perhatikan subjeknya. Pilihan C dan E sama-sama terlalu kuat: penerima beasiswa yang bukan donatur tetap bisa saja ikut pelatihan." },
-    { gen: 500000001, kunci: "D", judul: "Silogisme berantai dan kontraposisi",
+    { judul: "Silogisme berantai dan kontraposisi",
+      stem: "Premis 1: Jika jadwal vaksinasi diumumkan, maka warga datang ke posyandu.\nPremis 2: Jika warga datang ke posyandu, maka cakupan imunisasi meningkat.\n\nKesimpulan yang tepat adalah …",
+      opsi: ["Jika jadwal vaksinasi tidak diumumkan, maka cakupan imunisasi tidak meningkat.", "Jika cakupan imunisasi meningkat, maka jadwal vaksinasi tidak diumumkan.", "Jika cakupan imunisasi tidak meningkat, maka jadwal vaksinasi tidak diumumkan.", "Cakupan imunisasi meningkat.", "Tidak dapat ditarik kesimpulan yang pasti."],
+      kunci: 2,
+      bahas: "Gabungkan kedua premis: jika jadwal vaksinasi diumumkan (p), maka cakupan imunisasi meningkat (r). Bentuk setaranya (kontraposisi): jika cakupan imunisasi tidak meningkat, maka jadwal vaksinasi tidak diumumkan.",
+      salah: ["Ini menyangkal syarat (jika tidak p maka tidak r), dan itu tidak sah.", "Arahnya terbalik (jika r maka tidak p), dan itu tidak sah.", "", "Premis tidak menyebut jadwal benar-benar diumumkan, jadi r belum pasti terjadi.", "Ada kesimpulan pasti: jika p maka r, atau bentuk setaranya."],
       cepat: "Dari \"jika p maka q\" dan \"jika q maka r\", kesimpulannya \"jika p maka r\" atau bentuk setaranya \"jika tidak r maka tidak p\". Kalau bentuk pertama tidak ada di pilihan, cari bentuk kedua.",
-      batas: "Pilihan C juga memakai kata \"tidak\", tetapi arahnya terbalik (jika r maka tidak p), dan itu tidak sah. Cocokkan p dan r-nya, jangan hanya bentuk kalimatnya." }
+      batas: "Pilihan B juga memakai kata \"tidak\", tetapi arahnya terbalik (jika r maka tidak p), dan itu tidak sah. Pilihan A juga keliru karena menyangkal syarat. Cocokkan p dan r-nya, jangan hanya bentuk kalimatnya." }
   ],
 
   analitis: [
@@ -39,12 +44,20 @@ window.MATERI_CONTOH = {
       batas: "Untuk soal \"pasti benar\", jangan berhenti di satu susunan. Pilihan A (Eka keempat) benar di dua dari tiga susunan, tetapi tidak pasti." },
     { gen: 1500000000, kunci: "D", judul: "Duduk melingkar",
       cepat: "Tulis rantai ke arah kanan dari dua syarat \"tepat di sebelah kanan\": Laras → Irfan → Hana. Dengan enam kursi, orang yang berhadapan berjarak 3 kursi. Hitung 3 kursi ke kanan dari Hana: kursi itu tepat sebelum Laras. Itulah kursi Kevin, jadi Laras pasti tepat di sebelah kanan Kevin.",
-      batas: "Kanan dihitung dari arah hadap orangnya. Untuk orang yang menghadap ke tengah, arah kanan pada gambar meja dari atas adalah berlawanan arah jarum jam. Konsistenlah memakai satu arah." }
+      batas: "Kanan dihitung dari arah hadap orangnya. Untuk orang yang menghadap ke tengah, arah kanan pada gambar meja dari atas adalah berlawanan arah jarum jam. Konsistenlah memakai satu arah." },
+    { judul: "Jujur–bohong",
+      stem: "Pintu gudang kantor tidak terkunci semalam. Lima satpam, yaitu Arif, Bayu, Candra, Dimas, dan Edo, dimintai keterangan. Hanya satu di antara mereka yang lupa mengunci pintu gudang.\n\n• Arif: “Bukan saya yang lupa mengunci pintu gudang.”\n• Bayu: “Candra yang lupa mengunci pintu gudang.”\n• Candra: “Bayu berbohong.”\n• Dimas: “Bukan Edo yang lupa mengunci pintu gudang.”\n• Edo: “Yang lupa mengunci pintu gudang adalah Arif atau Bayu.”\n\nJika diketahui hanya satu orang yang berbohong, siapa yang lupa mengunci pintu gudang?",
+      opsi: ["Arif", "Bayu", "Candra", "Dimas", "Edo"],
+      kunci: 1,
+      bahas: "Candra menyebut Bayu berbohong, jadi tepat satu di antara mereka berbohong. Karena hanya satu orang yang berbohong, Arif, Dimas, dan Edo pasti jujur. Arif jujur berarti bukan Arif. Edo jujur berarti pelakunya Arif atau Bayu, jadi Bayu. Cek: Dimas benar (bukan Edo), Candra benar, dan hanya Bayu yang salah karena menuduh Candra. Yang berbohong justru pelakunya sendiri.",
+      salah: ["Jika Arif yang lupa, pernyataan Arif dan Bayu sama-sama salah: ada dua yang berbohong.", "", "Jika Candra yang lupa, pernyataan Candra dan Edo salah: ada dua yang berbohong.", "Jika Dimas yang lupa, pernyataan Bayu dan Edo salah: ada dua yang berbohong.", "Jika Edo yang lupa, pernyataan Bayu, Dimas, dan Edo salah: ada tiga yang berbohong."],
+      cepat: "Cari dulu pasangan yang saling bertentangan: Candra berkata \"Bayu berbohong\". Tepat satu dari mereka salah, jadi tiga orang lainnya pasti jujur. Dari pernyataan Arif dan Edo saja jawabannya langsung terlihat: Bayu.",
+      batas: "Jalan pintas ini butuh pasangan yang saling bertentangan. Kalau tidak ada, uji lima kemungkinan pelaku satu per satu dan hitung pernyataan yang salah." }
   ],
 
   serial: [
     { gen: 3500000004, kunci: "E", judul: "Coret lewat unsur yang tetap",
-      cepat: "Bentuknya tetap segienam, jadi coret A, C, dan D. Tersisa B dan E yang berbeda isinya. Isi berulang kosong → arsir → penuh, sehingga gambar kelima arsir: E. Arah panah tidak perlu dihitung.",
+      cepat: "Bentuknya tetap segi enam, jadi coret A, C, dan D. Tersisa B dan E yang berbeda isinya. Isi berulang kosong → arsir → penuh, sehingga gambar kelima arsir: E. Arah panah tidak perlu dihitung.",
       batas: "Mencoret lewat unsur yang tetap hanya berhasil kalau pilihan memang berbeda di unsur itu. Kalau semua pilihan berbentuk sama, putaran panah tetap harus dihitung." },
     { gen: 3500000007, kunci: "B", judul: "Kotak kecil dan panah",
       cepat: "Lacak kotak kecil dulu: berpindah satu pojok searah jarum jam, jadi di gambar kelima ia ada di pojok kiri atas. Hanya B dan D yang cocok. Lalu panah: berputar 45° berlawanan arah jarum jam setiap langkah, sehingga menunjuk ke kiri: B.",
@@ -53,10 +66,10 @@ window.MATERI_CONTOH = {
 
   analogi_gambar: [
     { gen: 3500000004, kunci: "A", judul: "Unsur yang tidak berubah",
-      cepat: "Dari gambar pertama ke kedua, bentuknya tidak berubah. Jadi jawabannya harus berbentuk sama dengan gambar ketiga, yaitu segienam. Hanya A yang segienam.",
+      cepat: "Dari gambar pertama ke kedua, bentuknya tidak berubah. Jadi jawabannya harus berbentuk sama dengan gambar ketiga, yaitu segi enam. Hanya A yang segi enam.",
       batas: "Pastikan dulu unsur itu memang tidak berubah di pasangan pertama. Di soal lain jumlah sisi bisa bertambah, dan cara ini justru menjebak." },
     { gen: 3500000007, kunci: "E", judul: "Dua perubahan sekaligus",
-      cepat: "Bentuk tidak berubah, jadi jawabannya segilima seperti gambar ketiga: tersisa C dan E. Kotak kecil berpindah satu pojok searah jarum jam. Di C kotaknya masih di pojok yang sama dengan gambar ketiga, jadi jawabannya E.",
+      cepat: "Bentuk tidak berubah, jadi jawabannya segi lima seperti gambar ketiga: tersisa C dan E. Kotak kecil berpindah satu pojok searah jarum jam. Di C kotaknya masih di pojok yang sama dengan gambar ketiga, jadi jawabannya E.",
       batas: "Kalau masih tersisa dua pilihan, cek unsur yang berubah satu per satu. Pengecoh sering hanya lupa menerapkan salah satu perubahan." }
   ],
 
@@ -93,7 +106,15 @@ window.MATERI_CONTOH = {
       batas: "Mengalikan sisa persentase hanya cepat kalau hasil kalinya mudah, seperti 60% × 75%. Kalau tidak, hitung bertahap seperti di pembahasan." },
     { gen: 1500000099, kunci: "D", judul: "Menyusul",
       cepat: "Ubah menjadi soal mengejar jarak. Saat Fajar berangkat (09.00), Kartika sudah 60 km di depan. Fajar mendekat 90 − 60 = 30 km setiap jam, jadi butuh 60 ÷ 30 = 2 jam. 09.00 + 2 jam = 11.00. Pilihan 10.00 adalah jebakan untuk yang menghitung 2 jam dari keberangkatan Kartika.",
-      batas: "Selisih kecepatan hanya untuk dua kendaraan yang searah. Kalau berlawanan arah (berpapasan), kecepatannya dijumlahkan." }
+      batas: "Selisih kecepatan hanya untuk dua kendaraan yang searah. Kalau berlawanan arah (berpapasan), kecepatannya dijumlahkan." },
+    { judul: "Kombinasi dengan syarat",
+      stem: "Dari 6 pegawai pria dan 4 pegawai wanita akan dibentuk tim monitoring beranggotakan 3 orang, terdiri atas 2 pria dan 1 wanita. Semua anggota tim memiliki tugas yang sama. Banyak cara membentuk tim tersebut adalah …",
+      opsi: ["19 cara", "24 cara", "36 cara", "60 cara", "120 cara"],
+      kunci: 3,
+      bahas: "Pilih 2 pria dari 6: 6 × 5 ÷ 2 = 15 cara. Pilih 1 wanita dari 4: 4 cara. Kedua pilihan terjadi bersamaan (2 pria dan 1 wanita), jadi dikalikan: 15 × 4 = 60 cara.",
+      salah: ["Menjumlahkan 15 + 4. Pilihan pria dan wanita terjadi bersamaan, jadi dikalikan.", "Hanya memilih 1 pria: 6 × 4.", "Tertukar menjadi 1 pria dan 2 wanita: 6 × (4 × 3 ÷ 2) = 36.", "", "Itu memilih 3 orang dari 10 tanpa memperhatikan syarat 2 pria dan 1 wanita: 10 × 9 × 8 ÷ 6 = 120."],
+      cepat: "Pecah menjadi dua pilihan kecil, pria dulu lalu wanita. Kata \"dan\" berarti hasilnya dikalikan: 15 × 4 = 60.",
+      batas: "Aturan kali hanya untuk pilihan yang terjadi bersamaan. Kalau soalnya \"tim berisi 3 pria atau 3 wanita\", hitung masing-masing lalu jumlahkan." }
   ],
 
   deret_angka: [

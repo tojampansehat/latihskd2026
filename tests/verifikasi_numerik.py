@@ -244,6 +244,88 @@ for it in items:
                 has(f"1 : {c['k']:,}".replace(',', '.'), f"{ds} cm"); exp = f'{int(ans)} km'
             elif t == 'awal':
                 ans = Fr(c['Y']) * 100 / (100 + (c['p'] if c['up'] else -c['p'])); has(rp(c['Y']), f"{c['p']}%"); exp = rp(ans)
+            elif t in ('kombinasi', 'permutasi', 'wajib'):
+                # dibaca ulang dari teks soal, bukan dari cek
+                m1 = re.search(r'Dari (\d+) .*? dipilih (\d+) orang', st); m2 = re.search(r'(\d+) (?:peserta|tim) ', st)
+                if t == 'permutasi':
+                    n = int(re.search(r'Dari (\d+) calon', st)[1]); k = 3 if 'bendahara' in st else 2
+                    if 'merangkap' not in st: bad(it, 'larangan rangkap jabatan tidak disebut')
+                    ans = math.perm(n, k); unit = ' susunan'
+                elif t == 'wajib':
+                    n, k = int(m1[1]), int(m1[2])
+                    if 'sudah pasti masuk' not in st: bad(it, 'syarat wajib tidak disebut')
+                    ans = math.comb(n - 1, k - 1); unit = ' cara'
+                elif m1:
+                    n, k = int(m1[1]), int(m1[2])
+                    if 'tugas yang sama' not in st: bad(it, 'tidak jelas bahwa urutan tidak penting')
+                    ans = math.comb(n, k); unit = ' cara'
+                else:
+                    n = int(m2[1]); k = 2
+                    if 'tepat satu kali' not in st: bad(it, 'tidak jelas tiap pasangan sekali')
+                    ans = math.comb(n, 2); unit = ' kali' if 'peserta' in st else ' pertandingan'
+                if (n, k) != (c['n'], c['k']): bad(it, 'angka soal berbeda dari data generator')
+                exp = f'{ans:,}'.replace(',', '.') + unit
+            elif t in ('peluang1', 'peluang2'):
+                if t == 'peluang1':
+                    m = re.search(r'berisi (\d+) bola merah, (\d+) bola biru, dan (\d+) bola hijau', st); r_, b_, h_ = map(int, m.groups())
+                    ans = Fr(r_, r_ + b_ + h_)
+                else:
+                    m = re.search(r'terdapat (\d+) berkas berwarna merah dan (\d+) berkas berwarna biru', st); r_, b_ = map(int, m.groups())
+                    if 'sekaligus' not in st: bad(it, 'cara pengambilan tidak jelas')
+                    ans = Fr(math.comb(r_, 2), math.comb(r_ + b_, 2))
+                exp = f'{ans.numerator}/{ans.denominator}'
+                for o in it['opsi']:
+                    v = parse_val(o)
+                    if not 0 < v < 1: bad(it, f'pilihan peluang {o} di luar (0, 1)')
+            elif t == 'huruf':
+                kata = re.search(r'pada kata ([A-Z]+) adalah', st)[1]
+                # hitung dengan mendaftar semua susunan berbeda (tanpa rumus)
+                from itertools import permutations
+                ans = len(set(permutations(kata))); exp = f'{ans:,}'.replace(',', '.') + ' susunan'
+            elif t == 'melingkar':
+                n = int(re.search(r'Sebanyak (\d+) orang', st)[1])
+                if 'memutar' not in st: bad(it, 'aturan putaran tidak disebut')
+                from itertools import permutations
+                kanon = set()
+                for p_ in permutations(range(n)):
+                    i0 = p_.index(0); kanon.add(p_[i0:] + p_[:i0])
+                ans = len(kanon); exp = f'{ans:,}'.replace(',', '.') + ' susunan'
+            elif t == 'dampingan':
+                n = int(re.search(r'Sebanyak (\d+) orang', st)[1])
+                from itertools import permutations
+                ans = sum(1 for p_ in permutations(range(n)) if abs(p_.index(0) - p_.index(1)) == 1); exp = f'{ans:,}'.replace(',', '.') + ' susunan'
+            elif t == 'dadu':
+                sm = int(re.search(r'jumlah mata dadu (\d+)', st)[1])
+                ans = Fr(sum(1 for a_ in range(1, 7) for b_ in range(1, 7) if a_ + b_ == sm), 36); exp = f'{ans.numerator}/{ans.denominator}'
+                for o in it['opsi']:
+                    if not 0 < parse_val(o) < 1: bad(it, f'pilihan peluang {o} di luar (0, 1)')
+            # v1.14: soal cerita dua langkah, dibaca ulang dari teks soal
+            elif t == 'diskon_layanan':
+                m = re.search(r'adalah (Rp[\d.]+)\. Toko memberi diskon (\d+)%, lalu dari harga setelah diskon dikenakan biaya .*? sebesar (\d+)%', st)
+                X = parse_val(m[1]); p_, q_ = int(m[2]), int(m[3])
+                if (X, p_, q_) != (c['X'], c['p'], c['q']): bad(it, 'angka soal berbeda dari data generator')
+                ans = X * (100 - p_) / 100 * (100 + q_) / 100; assert ans.denominator == 1; exp = rp(ans)
+            elif t == 'bagi_persen':
+                m = re.search(r'Uang sebesar (Rp[\d.]+) dibagikan kepada (\w+), (\w+), dan (\w+) dengan perbandingan (\d+) : (\d+) : (\d+)\. Kemudian (\w+) memberikan (\d+)% dari bagiannya kepada (\w+)\. Uang (\w+) sekarang', st)
+                T = parse_val(m[1]); nm = [m[2], m[3], m[4]]; rs = [int(m[5]), int(m[6]), int(m[7])]
+                bag = {nm[i]: T * rs[i] / sum(rs) for i in range(3)}
+                beri = bag[m[8]] * int(m[9]) / 100; bag[m[8]] -= beri; bag[m[10]] += beri
+                ans = bag[m[11]]; assert ans.denominator == 1; exp = rp(ans)
+            elif t == 'rata_kecepatan':
+                m = re.search(r'jarak (\d+) km dari kota A ke kota B dengan kecepatan rata-rata (\d+) km/jam\. .*? kecepatan rata-rata (\d+) km/jam\. Kecepatan rata-rata mobil untuk seluruh perjalanan pergi-pulang', st)
+                d_, v1, v2 = int(m[1]), int(m[2]), int(m[3])
+                ans = Fr(2 * d_) / (Fr(d_, v1) + Fr(d_, v2)); assert ans.denominator == 1; exp = f'{int(ans)} km/jam'
+            elif t == 'kerja_berhenti':
+                m = re.search(r'sendirian dalam (\d+) hari, sedangkan \w+ dalam (\d+) hari\. Mereka bekerja bersama selama (\d+) hari', st)
+                a_, b_, k_ = int(m[1]), int(m[2]), int(m[3])
+                sisa = 1 - k_ * (Fr(1, a_) + Fr(1, b_))
+                if not 0 < sisa < 1: bad(it, 'pekerjaan sudah selesai sebelum satu orang berhenti')
+                ans = k_ + sisa * b_; assert ans.denominator == 1; exp = f'{int(ans)} hari'
+            elif t == 'rata_kelompok':
+                m = re.search(r'Rata-rata nilai (\d+) peserta pelatihan adalah (\d+)\. Sebanyak (\d+) orang di antaranya adalah .*? dengan rata-rata nilai (\d+)\.', st)
+                N_, M_, n1, m1 = map(int, m.groups())
+                ans = Fr(N_ * M_ - n1 * m1, N_ - n1); assert ans.denominator == 1; exp = str(int(ans))
+                if not 0 <= ans <= 100: bad(it, 'rata-rata di luar 0–100')
             else: bad(it, 'tipe tidak dikenal'); continue
             if exp != key_text: bad(it, f'jawaban {exp} != kunci {key_text}')
     except Exception as ex:
