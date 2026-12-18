@@ -50,3 +50,35 @@ A(jb(5,[['saya'],['tuduh',2],['bohong',1],['bukan',4],['atau',0,1]],'B').join()=
 A(2500000*80*110/10000===2200000 && 2500000*90/100===2250000,'diskon 20% lalu biaya 10%: Rp2.200.000; jebakan Rp2.250.000');
 A(90/45+90/36===4.5 && 180/4.5===40 && (45+36)/2===40.5,'kecepatan rata-rata pergi-pulang 40 km/jam, bukan 40,5');
 A((50*70-20*76)/30===66 && 70-(76-70)===64,'rata-rata kelompok 66, jebakan 64');
+// v1.16: cara cepat baru. Selain contoh di materi, setiap aturan umum diuji dengan banyak angka lain,
+// karena cara cepat hanya berguna kalau tetap benar untuk soal dengan angka berbeda.
+const acak=(a,b)=>a+Math.floor(Math.random()*(b-a+1)); const semua=(n,f)=>{for(let i=0;i<n;i++) if(!f()) return false; return true;};
+A(65*65===4225 && 115*115===13225 && 11*12===132,'kuadrat berakhiran 5: 65² dan 115²');
+A(semua(500,()=>{const n=acak(0,99), x=10*n+5; return x*x===n*(n+1)*100+25;}),'aturan berakhiran 5 berlaku untuk 5 sampai 995');
+A(53*53===2809 && 2500+2*50*3+9===2809 && 97*97===9409 && 10000-2*100*3+9===9409,'53² = 2.809 dan 97² = 9.409');
+A(semua(500,()=>{const a=acak(1,20)*10, b=acak(-9,9); return (a+b)**2===a*a+2*a*b+b*b;}),'(a ± b)² untuk a kelipatan 10');
+A(36*25===900 && 36/4*100===900 && 16*125===2000 && 16/8*1000===2000 && 37*25===925 && 37/4===9.25,'36 × 25 = 900, 16 × 125 = 2.000, 37 × 25 = 925');
+A(semua(500,()=>{const n=acak(1,9999); return n*5===n/2*10 && n*25===n/4*100 && n*125===n/8*1000;}),'kali 5, 25, 125 = bagi 2, 4, 8 lalu tambah nol');
+A([1,4,9,6,5,0].every(u=>[...Array(10).keys()].filter(d=>d*d%10===u).join()==={1:'1,9',4:'2,8',9:'3,7',6:'4,6',5:'5',0:'0'}[u]),'satuan akar kuadrat: 1↔1/9, 4↔2/8, 9↔3/7, 6↔4/6, 5↔5, 0↔0');
+A([...Array(1000).keys()].every(n=>![2,3,7,8].includes(n*n%10)),'kuadrat tidak pernah berakhiran 2, 3, 7, 8');
+A(23-47===-24 && ((3-7)%10+10)%10===6,'angka satuan menyesatkan bila hasil negatif: 23 − 47 = −24');
+A(semua(2000,()=>{const a=acak(1,9999), b=acak(1,9999), c=acak(1,999); const r=a*b-c+a; return r<0 || r%10===(((a%10)*(b%10)-c%10+a%10)%10+10)%10;}),'angka satuan benar untuk +, −, × bila hasil positif');
+A(Math.abs(0.16*25-4)<1e-12 && 25*16/100===4,'16% × 25 = 25% × 16 = 4');
+A(semua(500,()=>{const a=acak(1,200), b=acak(1,999); return Math.abs(a/100*b-b/100*a)<1e-9;}),'a% dari b = b% dari a');
+A(1.5*1.5-2*1.5<0 && 3*3-2*3>0 && 2*2-2*2===0,'a² − 2a berubah tanda di a = 2');
+A(Math.abs(1.2*0.8-0.96)<1e-12 && Math.abs(1.2*0.9-1.08)<1e-12,'naik-turun 20%: 0,96; naik 20% turun 10%: 1,08');
+A(semua(500,()=>{const p=acak(1,90)/100; return Math.abs((1+p)*(1-p)-(1-p*p))<1e-12 && Math.abs((1-p)*(1+p)-(1+p)*(1-p))<1e-12;}),'naik p% lalu turun p% = turun p²/100 persen, urutan tidak berpengaruh');
+A(200000*0.72===144000 && 20+10-20*10/100===28,'diskon 20% lalu 10% = 28%');
+A(semua(500,()=>{const a=acak(1,90), b=acak(1,90); return Math.abs((1-a/100)*(1-b/100)-(1-(a+b-a*b/100)/100))<1e-12;}),'diskon a% lalu b% = a + b − ab/100 persen');
+A(2*45*36/(45+36)===40,'kecepatan rata-rata 2 × 45 × 36 ÷ 81 = 40');
+A(semua(500,()=>{const v1=acak(10,120), v2=acak(10,120), d=acak(10,500); return Math.abs(2*d/(d/v1+d/v2)-2*v1*v2/(v1+v2))<1e-9;}),'rumus 2v₁v₂/(v₁+v₂) berlaku untuk jarak pergi = pulang');
+A(semua(500,()=>{const v1=acak(10,120), v2=acak(10,120), t=acak(1,5); return Math.abs((v1*t+v2*t)/(2*t)-(v1+v2)/2)<1e-9;}),'kalau lamanya sama, rata-ratanya (v₁ + v₂)/2');
+A(Math.abs(1/6+1/12+1/4-1/2)<1e-12,'kerja tiga orang: 1/6 + 1/12 + 1/4 = 1/2, jadi 2 jam');
+A(semua(500,()=>{const a=acak(1,30), b=acak(1,30); return Math.abs(1/(1/a+1/b)-a*b/(a+b))<1e-9;}),'(a × b)/(a + b) sama dengan 1/(1/a + 1/b) untuk dua orang');
+A(36-12===24 && 48-24===24 && 36/12===3 && 48/24===2,'selisih umur tetap 24, perbandingan 3 : 1 menjadi 2 : 1');
+A(C(10,8)===45 && C(10,2)===45 && 10*9/2===45,'memilih 8 dari 10 = memilih 2 dari 10 = 45');
+A(semua(300,()=>{const n=acak(1,25), k=acak(0,n); return C(n,k)===C(n,n-k);}),'C(n, k) = C(n, n − k)');
+A(3*2===6 && 6+4===10 && 10*2===20 && 20+4===24 && 24*2===48 && 48+4===52,'deret operasi bergantian: 52');
+A(17+16===33 && [3-2,5-3,9-5,17-9].join()==='1,2,4,8','deret selisih berlipat: 33');
+A([1,2,3,4,5].map(n=>n**3-1).join()==='0,7,26,63,124' && 6**3-1===215,'deret kubik − 1: 215');
+A([11,13,17,19,23,29].map(p=>p+1).join()==='12,14,18,20,24,30' && 31+1===32 && 30+4!==32,'deret prima + 1: 32 (selisih bergantian 2, 4 memberi 34)');

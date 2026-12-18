@@ -118,6 +118,7 @@ textarea{min-height:140px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace}
 .opt.fig svg{width:100%;max-width:92px;height:auto;color:var(--ink)}
 .opt.fig .bub{margin:0}
 .opt.fig .why{font-size:12px;margin:0}
+.figwhy{list-style:none;padding:0;margin:10px 0 0;max-width:600px;font-size:14px;color:var(--mute)}.figwhy li{margin:3px 0}.figwhy b{color:var(--ink,inherit)}
 @media(max-width:600px){.opts.figs{gap:5px}.opt.fig{padding:6px 2px}.opt.fig .bub{width:24px;height:24px;font-size:12px}}
 .fb{margin-top:16px;padding:14px 16px;border-radius:10px;background:var(--shade);border:1px solid var(--line);max-width:76ch}
 .fb h3{margin:0 0 6px}

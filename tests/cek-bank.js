@@ -23,7 +23,11 @@ for (const [k, v] of Object.entries(perSub)) {
 }
 const sum = t => K.subMateri[t].reduce((a, s) => a + (K.komposisiTO[s.id] || 0), 0);
 if (sum('TWK') !== K.skd.soal.TWK || sum('TIU') !== K.skd.soal.TIU || sum('TKP') !== K.skd.soal.TKP) masalah.push('komposisi tryout tidak sama dengan jumlah soal resmi');
-for (const L of MATERI.deret_angka.langkah) { if (Array.isArray(L[4][0])) { const J = Object.keys(GEN_DERET.tabelCocok(L[4])); if (J.join() !== String(L[5])) masalah.push('contoh materi tabel salah atau ambigu: ' + L[2] + ' → ' + J.join('/')); continue; } const P = GEN_DERET.predictions(L[4]); if (!P.length || P.some(p => p !== L[5])) masalah.push('contoh materi deret salah atau ambigu: ' + L[2]); }
+// v1.16: aturan "bilangan prima berurutan + c" tidak ada di GEN_DERET.predictions, jadi dihitung sendiri di sini
+function prediksiPrima(t) { const isP = x => x > 1 && [...Array(Math.floor(Math.sqrt(x)) - 1).keys()].every(i => x % (i + 2)); const out = [];
+  for (let c = -5; c <= 10; c++) { const q = t.map(x => x - c); if (!q.every(isP)) continue; let ok = true; for (let i = 1; i < q.length; i++) for (let y = q[i - 1] + 1; y < q[i]; y++) if (isP(y)) ok = false; if (!ok) continue; let nx = q[q.length - 1] + 1; while (!isP(nx)) nx++; out.push(nx + c); }
+  return out; }
+for (const L of MATERI.deret_angka.langkah) { if (Array.isArray(L[4][0])) { const J = Object.keys(GEN_DERET.tabelCocok(L[4])); if (J.join() !== String(L[5])) masalah.push('contoh materi tabel salah atau ambigu: ' + L[2] + ' → ' + J.join('/')); continue; } const P = GEN_DERET.predictions(L[4]).concat(prediksiPrima(L[4])); if (!P.length || P.some(p => p !== L[5])) masalah.push('contoh materi deret salah atau ambigu: ' + L[2]); }
 console.log('Soal tulisan tangan:', B.items.length, JSON.stringify(perSub));
 peringatan.forEach(p => console.log('PERINGATAN', p));
 masalah.forEach(p => console.log('MASALAH', p));

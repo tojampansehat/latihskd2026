@@ -2,10 +2,11 @@
 Membaca teks soal yang tampil, menerjemahkannya ke logika, lalu menguji semua model."""
 import json, re, os, subprocess, itertools
 HERE = os.path.dirname(os.path.abspath(__file__))
+NSEED = int(os.environ.get('NSEED', 6000))   # jumlah seed per ruang; bisa dikecilkan untuk uji cepat
 items = json.loads(subprocess.check_output(['node', '-e', """
 const path=require('path'); global.window=globalThis; require(path.join(%r,'..','js','gen-verbal.js'));
-const out=[]; for (const sub of ['silogisme','analitis']) { const seen=new Set(); const seeds=[]; for (let s=1;s<=6000;s++) seeds.push(s); if (GEN_VERBAL[sub].v2) for (let s=1;s<=6000;s++) seeds.push(GEN_VERBAL[sub].v2+s); if (GEN_VERBAL[sub].v4) for (let s=1;s<=6000;s++) seeds.push(GEN_VERBAL[sub].v4+s); if (GEN_VERBAL[sub].v3) for (let s=1;s<=6000;s++) seeds.push(GEN_VERBAL[sub].v3+s); if (GEN_VERBAL[sub].v5) for (let s=1;s<=6000;s++) seeds.push(GEN_VERBAL[sub].v5+s); for (const s of seeds){ const it=GEN_VERBAL[sub].make(s); if(it&&!seen.has(it.id)){seen.add(it.id); out.push(it);} } }
-process.stdout.write(JSON.stringify(out));""" % HERE]))
+const out=[]; for (const sub of ['silogisme','analitis']) { const seen=new Set(); const seeds=[]; for (let s=1;s<=%d;s++) seeds.push(s); if (GEN_VERBAL[sub].v2) for (let s=1;s<=%d;s++) seeds.push(GEN_VERBAL[sub].v2+s); if (GEN_VERBAL[sub].v4) for (let s=1;s<=%d;s++) seeds.push(GEN_VERBAL[sub].v4+s); if (GEN_VERBAL[sub].v3) for (let s=1;s<=%d;s++) seeds.push(GEN_VERBAL[sub].v3+s); if (GEN_VERBAL[sub].v5) for (let s=1;s<=%d;s++) seeds.push(GEN_VERBAL[sub].v5+s); for (const s of seeds){ const it=GEN_VERBAL[sub].make(s); if(it&&!seen.has(it.id)){seen.add(it.id); out.push(it);} } }
+process.stdout.write(JSON.stringify(out));""" % ((HERE,) + (NSEED,) * 5)]))
 TIDAK = 'Tidak dapat ditarik kesimpulan yang pasti.'
 problems = []; stats = {}
 def bad(it, m): problems.append((it['id'][:60], m))
@@ -60,6 +61,92 @@ def pv(f, m):
 def prop_ent(prem, f):
     mods = [m for m in range(8) if all(pv(p, m) for p in prem)]
     return bool(mods) and all(pv(f, m) for m in mods)
+
+# ---------- v1.16: alasan pengecoh silogisme (dibaca dari teks, diuji ulang dengan model sendiri) ----------
+ADA = 'Premis ini menghasilkan kesimpulan yang pasti, jadi pilihan ini keliru. Lihat kunci dan pembahasannya.'
+def cat_mungkin(prem, st, ind):
+    return any(cat_true(st, m) and all(cat_true(p, m) for p in prem) for m in cat_models(True, ind))
+def cat_neg_sama(a, b, ind):        # a benar tepat ketika b salah, di semua model
+    return all(cat_true(a, m) != cat_true(b, m) for m in cat_models(False, ind))
+def prop_conj(t, P):
+    t = t.strip()
+    for sep in [', tetapi ', ' dan ']:
+        i = t.find(sep)
+        while i >= 0:
+            try: return [prop_lit(t[:i], P), prop_lit(t[i + len(sep):], P)]
+            except ValueError: i = t.find(sep, i + 1)
+    return [prop_lit(t, P)]
+def kapital(t): return t[0].upper() + t[1:]
+def cek_alasan_sil(it, prem_txt):
+    stats['alasan_sil'] = stats.get('alasan_sil', 0)
+    O, c, S = it['opsi'], it['cek'], it.get('salah')
+    if not S or len(S) != 5: bad(it, 'alasan pengecoh tidak ada'); return
+    kunci = O[it['kunci']]
+    if S[it['kunci']]: bad(it, 'kunci diberi alasan salah')
+    kat = c['t'] == 'kat'
+    if kat: T, nama = c['terms'], c['nama']; ind = bool(nama); prem = [cat_parse(t, T, nama) for t in prem_txt]
+    else: P = c['props']; prem = [prop_parse(t, P) for t in prem_txt]; mods = [m for m in range(8) if all(pv(q, m) for q in prem)]
+    for i, o in enumerate(O):
+        if i == it['kunci']: continue
+        r = S[i]; stats['alasan_sil'] += 1
+        if not r: bad(it, 'pengecoh tanpa alasan: ' + o); continue
+        if o == TIDAK:
+            if r != ADA or kunci == TIDAK: bad(it, 'alasan TIDAK keliru')
+            continue
+        m = re.match(r'^Pasti salah\. Premis justru memastikan (.+)\.$', r)
+        if m:
+            if kat:
+                x = cat_parse(kapital(m[1]) + '.', T, nama); st = cat_parse(o, T, nama)
+                if not (cat_ent(prem, x, True, ind) and not cat_mungkin(prem, st, ind) and cat_neg_sama(x, st, ind)): bad(it, 'klaim pasti salah keliru: ' + r)
+            else:
+                xs = prop_conj(m[1], P); f = prop_parse(o, P)
+                if not all(prop_ent(prem, x) for x in xs) or any(pv(f, mm) for mm in mods): bad(it, 'klaim pasti salah keliru: ' + r)
+            continue
+        m = re.match(r'^Belum pasti\. Premis sama sekali tidak menyebut (.+)\.$', r)
+        if m:
+            if not kat or m[1] not in T or m[1] not in o or any(m[1] in t for t in prem_txt): bad(it, 'klaim tidak disebut keliru: ' + r)
+            continue
+        m = re.match(r'^Belum pasti\. (.*?)Premis masih memungkinkan (.+)\.$', r)
+        if not m: bad(it, 'alasan tidak dikenali: ' + r); continue
+        label, x = m[1].strip(), m[2]
+        if kat:
+            st = cat_parse(o, T, nama); xn = cat_parse(kapital(x) + '.', T, nama) if not (nama and x.startswith(nama)) else cat_parse(x + '.', T, nama)
+            if cat_ent(prem, st, True, ind) or not cat_mungkin(prem, st, ind) or not cat_mungkin(prem, xn, ind) or not cat_neg_sama(xn, st, ind): bad(it, 'klaim belum pasti keliru: ' + r)
+            if label:
+                m2 = re.match(r'^Ini membalik "semua": semua (.+) adalah (.+), tetapi belum tentu sebaliknya\.$', label)
+                m3 = nama and re.match(r'^' + re.escape(nama) + r' termasuk (.+), tetapi belum tentu semua (.+) adalah (.+)\.$', label)
+                m4 = re.match(r'^Yang bukan (.+) masih bisa saja (.+)\.$', label)
+                if m2:
+                    y, z = T.index(m2[1]), T.index(m2[2])
+                    if st != ('A', z, y) or not cat_ent(prem, ('A', y, z), True, ind): bad(it, 'label membalik semua keliru')
+                elif m3:
+                    y = T.index(m3[1])
+                    if m3[2] != m3[1] or ('N+', y, None) not in prem or cat_ent(prem, ('A', y, T.index(m3[3])), True, ind) or st != ('N+', T.index(m3[3]), None): bad(it, 'label termasuk keliru')
+                elif m4:
+                    a, b = T.index(m4[1]), T.index(m4[2])
+                    if ('N-', a, None) not in prem or ('A', a, b) not in prem or st != ('N-', b, None): bad(it, 'label yang bukan keliru')
+                else: bad(it, 'label tidak dikenali: ' + label)
+        else:
+            f = prop_parse(o, P); xs = prop_conj(x, P)
+            if all(pv(f, mm) for mm in mods) or not any(pv(f, mm) for mm in mods) or not any(all(pv(q, mm) for q in xs) for mm in mods): bad(it, 'klaim belum pasti keliru: ' + r)
+            if f[0] == 'imp' and [f[1], ('lit', f[2][1], not f[2][2])] != xs: bad(it, 'negasi implikasi keliru: ' + r)
+            if f[0] == 'lit' and xs != [('lit', f[1], not f[2])]: bad(it, 'negasi literal keliru: ' + r)
+            if label:
+                pos = lambda v: ('lit', v, False)
+                m2 = re.match(r'^Pilihan ini membalik urutan "jika … maka …" \(dari "jika p maka ([qr])" menjadi "jika \1 maka p"\)\.$', label)
+                m3 = re.match(r'^Pilihan ini hanya menambahkan "tidak" pada kedua bagian\. Yang setara dengan "jika p maka ([qr])" adalah "jika tidak \1 maka tidak p"\.$', label)
+                if m2 or m3:
+                    v = 1 if (m2 or m3)[1] == 'q' else 2
+                    ref = ('imp', pos(0), pos(v))
+                    if not prop_ent(prem, ref): bad(it, 'hubungan acuan tidak benar')
+                    want = ('imp', pos(v), pos(0)) if m2 else ('imp', ('lit', 0, True), ('lit', v, True))
+                    if f != want: bad(it, 'label urutan/tidak keliru: ' + o)
+                    if 'p = "' + P[0][0] + '"' not in it['bahas']: bad(it, 'huruf p tidak cocok dengan pembahasan')
+                elif label == 'Bagian "maka" terjadi tidak berarti bagian "jika" pasti terjadi.':
+                    if not any(q[0] == 'imp' and q[1] == f and q[2] in prem for q in prem): bad(it, 'label maka-terjadi keliru')
+                elif label == 'Bagian "jika" tidak terjadi tidak berarti bagian "maka" pasti tidak terjadi.':
+                    if not any(q[0] == 'imp' and ('lit', q[2][1], not q[2][2]) == f and ('lit', q[1][1], not q[1][2]) in prem for q in prem): bad(it, 'label jika-tidak keliru')
+                else: bad(it, 'label tidak dikenali: ' + label)
 
 # ---------- analitis ----------
 ORD = ['pertama', 'kedua', 'ketiga', 'keempat', 'kelima', 'keenam']; HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat']
@@ -127,6 +214,20 @@ def ml_check(it):
     if 'pasti benar' in last:
         good = [o for o in O if all(ml_holds(ml_parse(o, names), P) for P in sols)]
         if good != [O[it['kunci']]]: bad(it, 'pasti benar: %s' % good)
+        S = it.get('salah') or [None] * 5; low = {n.lower(): i for i, n in enumerate(names)}
+        for i, o in enumerate(O):
+            if i == it['kunci']: continue
+            r = S[i]; c = ml_parse(o, names); stats['alasan_an'] = stats.get('alasan_an', 0) + 1
+            m = r and re.fullmatch(r'Belum pasti\. Susunan (.+) \(ditelusuri ke arah kanan\) memenuhi semua syarat, tetapi pernyataan ini salah pada susunan itu\.', r)
+            if m:
+                urut = [low[x.lower()] for x in m[1].split(' → ')]
+                if len(urut) != 7 or urut[0] != urut[-1] or len(set(urut[:6])) != 6: bad(it, 'susunan contoh rusak'); continue
+                P = [None] * 6; seat = 0
+                for x in urut[:6]: P[x] = seat; seat = KANAN6[seat]      # orang berikutnya duduk di kanan orang sebelumnya
+                if not all(ml_holds(k, P) for k in cons) or ml_holds(c, P): bad(it, 'contoh susunan tidak membantah: ' + o)
+            elif r == 'Tidak mungkin benar. Tidak ada susunan yang memenuhi semua syarat sekaligus membuat pernyataan ini benar.':
+                if any(ml_holds(c, P) for P in sols): bad(it, 'klaim tidak mungkin keliru: ' + o)
+            else: bad(it, 'alasan pengecoh tidak ada/dikenali: ' + str(r))
         return
     mm = re.fullmatch(r'Siapa yang duduk (tepat di sebelah kanan|tepat di sebelah kiri|berhadapan dengan) (\w+)\?', last)
     low = {n.lower(): i for i, n in enumerate(names)}; t = low[mm[2].lower()]
@@ -276,6 +377,7 @@ for it in items:
             if not correct and TIDAK in O: correct = [TIDAK]
             if len(correct) != 1: bad(it, 'jumlah jawaban benar = %d %s' % (len(correct), correct))
             elif correct[0] != O[it['kunci']]: bad(it, 'kunci %s, seharusnya %s' % (O[it['kunci']], correct[0]))
+            cek_alasan_sil(it, prem_txt)
         else:
             names, ctx = c['nama'], c['t']; n = len(names)
             cons = [an_parse(x, ctx, names) for x in re.findall(r'^• (.+)$', it['stem'], re.M)]
@@ -288,6 +390,19 @@ for it in items:
             if 'pasti benar' in last:
                 good = [o for o in O if all(an_holds(an_parse(o, ctx, names), P) for P in sols)]
                 if good != [O[it['kunci']]]: bad(it, 'pasti benar: %s' % good)
+                S = it.get('salah') or [None] * 5
+                for i, o in enumerate(O):
+                    if i == it['kunci']: continue
+                    r = S[i]; cc = an_parse(o, ctx, names); stats['alasan_an'] = stats.get('alasan_an', 0) + 1
+                    m = r and re.fullmatch(r'Belum pasti\. Urutan (.+) memenuhi semua syarat, tetapi pernyataan ini salah pada urutan itu\.', r)
+                    if m:
+                        urut = [low[x.lower()] for x in m[1].split(' – ')]
+                        if sorted(urut) != list(range(n)): bad(it, 'urutan contoh rusak'); continue
+                        P = [urut.index(x) for x in range(n)]
+                        if not all(an_holds(k, P) for k in cons) or an_holds(cc, P): bad(it, 'contoh urutan tidak membantah: ' + o)
+                    elif r == 'Tidak mungkin benar. Tidak ada urutan yang memenuhi semua syarat sekaligus membuat pernyataan ini benar.':
+                        if any(an_holds(cc, P) for P in sols): bad(it, 'klaim tidak mungkin keliru: ' + o)
+                    else: bad(it, 'alasan pengecoh tidak ada/dikenali: ' + str(r))
             else:
                 mm = re.search(r'tiba (%s)\?$' % '|'.join(ORD), last) or re.search(r'hari (%s)\?$' % '|'.join(HARI), last) or re.search(r'urutan ke-(\d) dari yang tertinggi\?$', last)
                 pos = an_patterns(ctx)['posval'](mm[1])
@@ -296,6 +411,7 @@ for it in items:
                 elif names[who.pop()].lower() != O[it['kunci']].lower(): bad(it, 'kunci salah')
     except Exception as e:
         bad(it, 'gagal diperiksa: %s %s' % (type(e).__name__, e))
-print('diperiksa:', len(items), 'soal,', len(stats), 'pola')
+print('diperiksa:', len(items), 'soal,', len([k for k in stats if not k.startswith('alasan_')]), 'pola')
+print('alasan pengecoh diperiksa: silogisme', stats.get('alasan_sil', 0), '| analitis pasti benar', stats.get('alasan_an', 0))
 print('masalah:', len(problems))
 for p in problems[:15]: print(' ', p)

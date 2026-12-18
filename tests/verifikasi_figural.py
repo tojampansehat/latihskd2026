@@ -58,6 +58,83 @@ def preds_seq(vals, numeric, modu=None):
     if len(set(vals[:3])) == 3 and vals[3] == vals[0]: P.add(vals[1])
     return P
 problems = []; stats = {}
+
+# ---------- v1.16: alasan pengecoh jebakan, diuji ulang dari gambar yang tampil ----------
+IDX = {'b': 0, 'i': 1, 'j': 2, 'r': 3, 'p': 4}; MODV = {'r': 360, 'p': 4}
+def md(a, v): return v % MODV[a] if a in MODV else v
+KL_SERIAL = {'panahnya belum diputar dari gambar keempat': ('r', 'tetap'), 'jumlah titiknya belum diubah dari gambar keempat': ('j', 'tetap'), 'kotak kecilnya belum dipindah dari gambar keempat': ('p', 'tetap'),
+    'panahnya berputar ke arah sebaliknya': ('r', 'balik'), 'jumlah titiknya berubah ke arah sebaliknya': ('j', 'balik'), 'kotak kecilnya berpindah ke arah sebaliknya': ('p', 'balik'),
+    'panahnya diputar satu langkah terlalu jauh': ('r', 'lebih'), 'jumlah titiknya kelebihan satu langkah': ('j', 'lebih'), 'kotak kecilnya dipindah satu langkah terlalu jauh': ('p', 'lebih'),
+    'bentuknya masih sama dengan gambar keempat, padahal bentuk berganti setiap langkah': ('b', 'salin'), 'isinya masih sama dengan gambar keempat, padahal isi berganti setiap langkah': ('i', 'salin'),
+    'bentuknya tidak mengikuti urutan pergantian bentuk': ('b', 'siklus'), 'isinya tidak mengikuti urutan pergantian isi': ('i', 'siklus')}
+KL_ANALOGI = {'panahnya belum diputar': ('r', 'tetap'), 'jumlah titiknya belum diubah': ('j', 'tetap'), 'kotak kecilnya belum dipindah': ('p', 'tetap'), 'bentuknya belum diubah': ('b', 'tetap'), 'isinya belum diubah': ('i', 'tetap'),
+    'panahnya diputar ke arah sebaliknya': ('r', 'balik'), 'jumlah titiknya diubah ke arah sebaliknya': ('j', 'balik'), 'kotak kecilnya dipindah ke arah sebaliknya': ('p', 'balik'), 'jumlah sisi bentuknya diubah ke arah sebaliknya': ('b', 'balik')}
+TEKS_OP = {'gabungan semua garis gambar pertama dan kedua': OPS['gabung'], 'garis yang ada di kedua gambar hilang, garis lainnya digabung': OPS['beda'], 'hanya garis yang ada di kedua gambar': OPS['sama'],
+    'garis gambar pertama dikurangi garis yang juga ada di gambar kedua': OPS['kurang'], 'garis gambar kedua dikurangi garis yang juga ada di gambar pertama': OPS['kurang2']}
+def klausa(r, kamus):
+    body = r[0].lower() + r[1:]
+    if not body.endswith('.'): return None
+    out = []
+    for k in body[:-1].split('; '):
+        if k not in kamus: return None
+        out.append(kamus[k])
+    return out
+def cek_alasan_fig(it, opts, stem=None, grid=None, G=None):
+    S = it.get('salah') or [None] * 5; K = opts[it['kunci']]
+    if S[it['kunci']]: bad(it, 'kunci diberi alasan salah')
+    for n, o in enumerate(opts):
+        r = S[n]
+        if n == it['kunci'] or not r: continue
+        stats['alasan_fig'] = stats.get('alasan_fig', 0) + 1
+        beda = {a for a in IDX if o[IDX[a]] != K[IDX[a]]} if G is None else None
+        if G is not None:
+            m = re.fullmatch(r'Ini hasil aturan lain: (.+)\. Baris pertama dan kedua tidak mengikuti aturan itu\.', r)
+            F = m and TEKS_OP.get(m[1])
+            if not F or F(G[2, 0], G[2, 1]) != o or (F(G[0, 0], G[0, 1]) == G[0, 2] and F(G[1, 0], G[1, 1]) == G[1, 2]): bad(it, 'alasan operasi keliru: ' + r)
+            continue
+        if it['sub'] == 'serial':
+            S3 = stem[3]
+            if r == 'Sama persis dengan gambar keempat; polanya belum dilanjutkan.':
+                if o != S3: bad(it, 'bukan salinan gambar keempat')
+                continue
+            ks = klausa(r, KL_SERIAL)
+            if ks is None or {a for a, _ in ks} != beda or len(ks) != len(beda): bad(it, 'alasan serial tidak dikenali/tidak lengkap: ' + r); continue
+            for a, jenis in ks:
+                x = IDX[a]; vals = [c[x] for c in stem]
+                if jenis == 'tetap': ok = o[x] == S3[x] != K[x]
+                elif jenis in ('balik', 'lebih'):
+                    d = {md(a, vals[k + 1] - vals[k]) for k in range(3)}
+                    if len(d) != 1: ok = False
+                    else:
+                        d = d.pop(); ok = d != 0 and md(a, S3[x] + d) == K[x] and o[x] == (md(a, S3[x] - d) if jenis == 'balik' else md(a, K[x] + d))
+                elif jenis == 'salin': ok = o[x] == S3[x] and all(vals[k] != vals[k + 1] for k in range(3))
+                else: ok = o[x] in vals and o[x] not in (K[x], S3[x]) and len(set(vals)) > 1
+                if not ok: bad(it, 'klaim serial keliru: %s (%s)' % (a, jenis))
+        elif it['sub'] == 'analogi_gambar':
+            A, B, C = stem
+            if r.startswith('Sama dengan gambar kedua.'):
+                if o != B: bad(it, 'bukan salinan gambar kedua')
+                continue
+            if r == 'Sama dengan gambar ketiga; perubahannya belum diterapkan.':
+                if o != C: bad(it, 'bukan salinan gambar ketiga')
+                continue
+            ks = klausa(r, KL_ANALOGI)
+            if ks is None or {a for a, _ in ks} != beda or len(ks) != len(beda): bad(it, 'alasan analogi tidak dikenali/tidak lengkap: ' + r); continue
+            for a, jenis in ks:
+                x = IDX[a]
+                if jenis == 'tetap': ok = A[x] != B[x] and o[x] == C[x] != K[x]
+                else:
+                    t = md(a, B[x] - A[x]); ok = t != 0 and md(a, C[x] + t) == K[x] and o[x] == md(a, C[x] - t) and (a != 'b' or 0 not in (A[x], B[x], C[x], K[x], o[x]))
+                if not ok: bad(it, 'klaim analogi keliru: %s (%s)' % (a, jenis))
+        else:
+            m = re.fullmatch(r'(Arah panahnya|Jumlah titiknya) disalin dari kotak di (kiri|kanan|atas|bawah) tanda tanya, padahal (arah panah|jumlah titik) berubah dari kotak itu ke kotak tanda tanya\.', r)
+            if not m: bad(it, 'alasan matriks tidak dikenali: ' + r); continue
+            a = 'r' if m[1] == 'Arah panahnya' else 'j'; x = IDX[a]
+            mr, mc = [(i, j) for i in range(3) for j in range(3) if grid[i][j] is None][0]
+            dr, dc = {'kiri': (0, -1), 'kanan': (0, 1), 'atas': (-1, 0), 'bawah': (1, 0)}[m[2]]
+            nb = grid[mr + dr][mc + dc] if 0 <= mr + dr < 3 and 0 <= mc + dc < 3 else None
+            if beda != {a} or nb is None or nb[x] != o[x] or nb[x] == K[x] or (m[3] == 'arah panah') != (a == 'r'): bad(it, 'klaim matriks keliru: ' + r)
+
 def bad(it, m): problems.append((it['id'][:50], m))
 for it in items:
     stats[it['pola']] = stats.get(it['pola'], 0) + 1
@@ -79,6 +156,7 @@ for it in items:
             if len(jaw) != 1: bad(it, 'tafsiran operasi ganda/tidak ada: %d' % len(jaw)); continue
             ans = jaw.pop(); match = [i for i, o in enumerate(opts) if o == ans]
             if match != [it['kunci']]: bad(it, 'kunci %s, cocok %s' % (it['kunci'], match))
+            cek_alasan_fig(it, opts, G=G)
         except Exception as e: bad(it, 'gagal diperiksa: %s %s' % (type(e).__name__, e))
         continue
     try:
@@ -149,9 +227,13 @@ for it in items:
         ans = tuple(list(pred[n])[0] for n in names)
         match = [i for i, o in enumerate(opts) if o == ans]
         if match != [it['kunci']]: bad(it, 'kunci %s, cocok %s, jawaban %s' % (it['kunci'], match, ans))
+        if it['sub'] == 'penalaran_matriks':
+            gd = G if it['pola'].startswith('matriks_kosong') else [stem[0:3], stem[3:6], stem[6:8] + [None]]
+            cek_alasan_fig(it, opts, grid=gd)
+        else: cek_alasan_fig(it, opts, stem=stem)
     except Exception as e:
         bad(it, 'gagal diperiksa: %s %s' % (type(e).__name__, e))
-print('diperiksa:', len(items), 'soal,', len(stats), 'pola')
+print('diperiksa:', len(items), 'soal,', len([k for k in stats if k != 'alasan_fig']), 'pola; alasan pengecoh jebakan diperiksa:', stats.get('alasan_fig', 0))
 print('masalah:', len(problems))
 from collections import Counter
 print(Counter(m.split(':')[0][:40] for _, m in problems).most_common(8))

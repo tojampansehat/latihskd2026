@@ -366,13 +366,99 @@
   }
   function makeMatriksV2(r) { return r() < 0.5 ? makeMatriksOperasi(r) : makeMatriksKosong(r); }
 
+  /* v1.16: alasan hanya untuk pengecoh jebakan, dihitung dari gambar yang tampil (tanpa r()):
+     serial  : gambar keempat disalin, putaran/perpindahan/jumlah titik belum dilanjutkan, arah terbalik, kelebihan satu langkah,
+               atau bentuk/isi tidak mengikuti urutan pergantian;
+     analogi : gambar kedua atau ketiga disalin, perubahan belum diterapkan, atau arah perubahan terbalik;
+     operasi : hasil aturan lain (misalnya gabungan, padahal garis yang sama seharusnya hilang).
+     Pengecoh yang salah pada unsur lain (bukan jebakan) dibiarkan tanpa alasan. */
+  var MODA = { r: 360, p: 4, j: 0 };
+  function geser(at, v, d) { return MODA[at] ? mod(v + d, MODA[at]) : v + d; }
+  function selisih(at, a, b) { return MODA[at] ? mod(b - a, MODA[at]) : b - a; }
+  var KATA = {
+    tetap: { r: "panahnya belum diputar", j: "jumlah titiknya belum diubah", p: "kotak kecilnya belum dipindah", b: "bentuknya belum diubah", i: "isinya belum diubah" },
+    balik: { r: "panahnya diputar ke arah sebaliknya", j: "jumlah titiknya diubah ke arah sebaliknya", p: "kotak kecilnya dipindah ke arah sebaliknya", b: "jumlah sisi bentuknya diubah ke arah sebaliknya" },
+    lebih: { r: "panahnya diputar satu langkah terlalu jauh", j: "jumlah titiknya kelebihan satu langkah", p: "kotak kecilnya dipindah satu langkah terlalu jauh" },
+    siklus: { b: "bentuknya tidak mengikuti urutan pergantian bentuk", i: "isinya tidak mengikuti urutan pergantian isi" }
+  };
+  function kalimat(d) { if (!d.length) return null; var t = d.join("; "); return t.charAt(0).toUpperCase() + t.slice(1) + "."; }
+  function alasanSerial(o, key, seq) {
+    var last = seq[3];
+    if (same(o, last)) return "Sama persis dengan gambar keempat; polanya belum dilanjutkan.";
+    var d = [];
+    for (var n = 0; n < ATR.length; n++) {
+      var at = ATR[n]; if (o[at] === key[at] || (o[at] == null && key[at] == null)) continue;
+      if (o[at] == null || key[at] == null) return null;
+      var vals = seq.map(function (c) { return c[at]; }), langkah = vals.slice(1).map(function (v, k) { return selisih(at, vals[k], v); });
+      if (at !== "b" && at !== "i") {
+        var dd = langkah[0]; if (!langkah.every(function (x) { return x === dd; }) || geser(at, last[at], dd) !== key[at] || dd === 0) return null;
+        if (o[at] === last[at]) d.push(KATA.tetap[at] + " dari gambar keempat");
+        else if (o[at] === geser(at, last[at], -dd)) d.push(KATA.balik[at].replace("diputar", "berputar").replace("diubah", "berubah").replace("dipindah", "berpindah"));
+        else if (o[at] === geser(at, key[at], dd)) d.push(KATA.lebih[at]);
+        else return null;
+      } else {
+        if (vals.every(function (v) { return v === vals[0]; })) return null;        // unsur tetap: pengecoh biasa
+        if (vals.indexOf(o[at]) < 0) return null;
+        d.push(o[at] === last[at] ? (at === "b" ? "bentuknya" : "isinya") + " masih sama dengan gambar keempat, padahal " + (at === "b" ? "bentuk" : "isi") + " berganti setiap langkah" : KATA.siklus[at]);
+      }
+    }
+    return kalimat(d);
+  }
+  function alasanAnalogi(o, key, A, B, C) {
+    if (same(o, B)) return "Sama dengan gambar kedua. Perubahannya diterapkan pada gambar ketiga, bukan disalin dari gambar kedua.";
+    if (same(o, C)) return "Sama dengan gambar ketiga; perubahannya belum diterapkan.";
+    var d = [];
+    for (var n = 0; n < ATR.length; n++) {
+      var at = ATR[n]; if (o[at] === key[at] || (o[at] == null && key[at] == null)) continue;
+      if (o[at] == null || key[at] == null || A[at] === B[at]) return null;      // unsur yang memang tidak berubah: pengecoh biasa
+      if (o[at] === C[at]) { d.push(KATA.tetap[at]); continue; }
+      if (at === "i" || (at === "b" && [A.b, B.b, C.b, key.b, o.b].indexOf(0) >= 0)) return null;   // lingkaran tidak punya sisi
+      var t = selisih(at, A[at], B[at]);
+      if (selisih(at, C[at], key[at]) !== t) return null;
+      if (o[at] === geser(at, C[at], -t) && KATA.balik[at]) d.push(KATA.balik[at]); else return null;
+    }
+    return kalimat(d);
+  }
+  function samaG(a, b) { return urut(a).join() === urut(b).join(); }
+  function alasanOperasi(o, key, M) {
+    var ks = Object.keys(OPS);
+    for (var n = 0; n < ks.length; n++) {
+      var F = OPS[ks[n]].f;
+      if (!samaG(F(M[2][0], M[2][1]), o.g)) continue;
+      if (samaG(F(M[0][0], M[0][1]), M[0][2]) && samaG(F(M[1][0], M[1][1]), M[1][2])) continue;   // aturan itu juga cocok: bukan jebakan yang bisa dijelaskan
+      return "Ini hasil aturan lain: " + OPS[ks[n]].t + ". Baris pertama dan kedua tidak mengikuti aturan itu.";
+    }
+    return null;
+  }
+  function alasanMatriks(o, key, M) {        // panah atau jumlah titik disalin dari kotak yang bersebelahan dengan tanda tanya
+    var beda = ATR.filter(function (at) { return o[at] !== key[at]; }), mr, mc;
+    if (beda.length !== 1 || (beda[0] !== "r" && beda[0] !== "j") || o[beda[0]] == null) return null;
+    for (var rr = 0; rr < 3; rr++) for (var cc = 0; cc < 3; cc++) if (!M[rr][cc]) { mr = rr; mc = cc; }
+    var at = beda[0], tetangga = [[0, -1, "kiri"], [0, 1, "kanan"], [-1, 0, "atas"], [1, 0, "bawah"]];
+    for (var n = 0; n < 4; n++) {
+      var x = mr + tetangga[n][0], y = mc + tetangga[n][1];
+      if (x < 0 || x > 2 || y < 0 || y > 2 || M[x][y][at] !== o[at]) continue;
+      return (at === "r" ? "Arah panahnya" : "Jumlah titiknya") + " disalin dari kotak di " + tetangga[n][2] + " tanda tanya, padahal " + (at === "r" ? "arah panah" : "jumlah titik") + " berubah dari kotak itu ke kotak tanda tanya.";
+    }
+    return null;
+  }
+  function alasanFig(opsi, key, cek) {
+    return opsi.map(function (o) {
+      if (same(o, key)) return null;
+      if (cek.t === "serial") return alasanSerial(o, key, cek.seq);
+      if (cek.t === "analogi") return alasanAnalogi(o, key, cek.A, cek.B, cek.C);
+      if (cek.t === "operasi") return alasanOperasi(o, key, cek.M);
+      if (cek.t === "matriks") return alasanMatriks(o, key, cek.M);
+      return null;
+    });
+  }
   function wrapItem(seed, maker, prefix) {
     var r = rng(seed * 69069 + 13), s = maker(r);
     if (!s) return null;
     var opsiTxt = s.o.opsi.map(desc);
     if (new Set(opsiTxt).size !== 5) return null;
     return { id: prefix + "_" + s.pola + "_" + JSON.stringify(s.cek).replace(/[^0-9]+/g, "").slice(0, 120) + "_" + opsiTxt.join("|").replace(/[^a-z0-9]+/gi, "").slice(0, 60), tes: "TIU", sub: s.sub, level: s.level, gen: true, pola: s.pola,
-      stem: s.stem, svg: s.svg, opsi: opsiTxt, opsiSvg: s.o.opsi.map(optSVG), kunci: s.o.kunci, jawab: desc(s.key), bahas: s.bahas, cek: Object.assign({ opsi: s.o.opsi }, s.cek) };
+      stem: s.stem, svg: s.svg, opsi: opsiTxt, opsiSvg: s.o.opsi.map(optSVG), kunci: s.o.kunci, jawab: desc(s.key), bahas: s.bahas, salah: alasanFig(s.o.opsi, s.key, s.cek), cek: Object.assign({ opsi: s.o.opsi }, s.cek) };
   }
   function seimbang(seed, makers, prefix) {          // ruang seed 3e9: jenis soal dipilih dari seed, pengecoh seimbang
     var k = Math.floor(rng((seed - 3e9) * 7919 + 29)() * makers.length);

@@ -3,7 +3,7 @@
 (function () {
 "use strict";
 var K = window.KETENTUAN, A = window.ACUAN, M = window.MATERI || {}, B = window.SKD_BANK, G = window.GEN_DERET;
-var KEY = "latihskd26.v1", DAY = 864e5, LET = "ABCDE", VERSI = "v1.15.2";
+var KEY = "latihskd26.v1", DAY = 864e5, LET = "ABCDE", VERSI = "v1.16";
 var view = document.getElementById("view"), runbar = document.getElementById("runbar");
 
 /* ---------- utilitas ---------- */
@@ -248,7 +248,11 @@ function optsHTML(it, o) {   // o: { pilih, reveal, act }
     var live = o.act && !o.reveal;
     if (fig) return '<li><button class="' + cls + ' fig"' + (live ? ' data-act="' + o.act + '" data-i="' + i + '"' : " disabled") + ' aria-pressed="' + (o.pilih === i) + '"><span class="bub" aria-hidden="true">' + LET[i] + "</span>" + it.opsiSvg[i] + '<span class="sr">Pilihan ' + LET[i] + ": " + esc(t) + "</span>" + (o.reveal ? '<span class="why">' + esc(t) + "</span>" : "") + "</button></li>";
     return '<li><button class="' + cls + '"' + (live ? ' data-act="' + o.act + '" data-i="' + i + '"' : " disabled") + ' aria-pressed="' + (o.pilih === i) + '"><span class="bub" aria-hidden="true">' + LET[i] + '</span><span><span class="sr">Pilihan ' + LET[i] + ": </span>" + esc(t) + why + "</span>" + pts + "</button></li>";
-  }).join("") + "</ul>";
+  }).join("") + "</ul>" + (fig && o.reveal && it.salah ? figWhy(it) : "");
+}
+function figWhy(it) {   // v1.16: alasan pengecoh gambar terlalu panjang untuk kotak kecil, jadi ditulis di bawah susunan pilihan
+  var L = it.opsi.map(function (t, i) { return it.salah[i] ? "<li><b>" + LET[i] + ".</b> " + esc(it.salah[i]) + "</li>" : ""; }).join("");
+  return L ? '<ul class="figwhy" aria-label="Kenapa pilihan ini salah">' + L + "</ul>" : "";
 }
 function fbHTML(it, p) {
   var h;

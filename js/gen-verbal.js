@@ -86,6 +86,61 @@
     return c;
   }
 
+  /* ---- v1.16: alasan pengecoh silogisme ----
+     Dihitung dengan model yang sama dengan pemeriksa kunci (anggapan baku: setiap kelompok punya anggota) dan tanpa
+     memanggil r(), sehingga soal, pilihan, dan kunci dari seed mana pun tidak berubah. Setiap pengecoh dibuktikan
+     "belum pasti" (ada keadaan yang memenuhi semua premis tetapi membuat pengecoh salah) atau "pasti salah". */
+  var ADA_KESIMPULAN = "Premis ini menghasilkan kesimpulan yang pasti, jadi pilihan ini keliru. Lihat kunci dan pembahasannya.";
+  function mungkin(prem, st, models, truth) { return models.some(function (md) { return truth(st, md) && prem.every(function (p) { return truth(p, md); }); }); }
+  function tanpaTitik(s) { return s.replace(/\.$/, ""); }
+  function huruf1(s, nama) { return nama && s.indexOf(nama) === 0 ? s : s.charAt(0).toLowerCase() + s.slice(1); }
+  function negCat(st) { return { k: { A: "O", O: "A", E: "I", I: "E", "N+": "N-", "N-": "N+" }[st.k], x: st.x, y: st.y }; }
+  function alasanKat(form, T, nama, opsi, keyTxt, mI) {
+    var cands = catCandidates(form), disebut = {};
+    form.p.forEach(function (p) { disebut[p.x] = 1; if (p.y != null) disebut[p.y] = 1; });
+    return opsi.map(function (o) {
+      if (o === keyTxt) return null;
+      if (o === TIDAK) return ADA_KESIMPULAN;
+      var st = cands.filter(function (c) { return catText(c, T, nama) === o; })[0];
+      if (!st) return null;
+      var neg = huruf1(tanpaTitik(catText(negCat(st), T, nama)), nama);
+      if (!mungkin(form.p, st, mI, catTrue)) return "Pasti salah. Premis justru memastikan " + neg + ".";
+      var asing = [st.x, st.y].filter(function (t) { return t != null && !disebut[t]; });
+      if (asing.length) return "Belum pasti. Premis sama sekali tidak menyebut " + T[asing[0]] + ".";
+      var pre = "";
+      if (st.k === "A" && entails(form.p, S("A", st.y, st.x), mI, catTrue)) pre = "Ini membalik \"semua\": semua " + T[st.y] + " adalah " + T[st.x] + ", tetapi belum tentu sebaliknya. ";
+      else if (st.k === "N+") form.p.forEach(function (p) { if (p.k === "A" && p.x === st.x && form.p.some(function (q) { return q.k === "N+" && q.x === p.y; })) pre = nama + " termasuk " + T[p.y] + ", tetapi belum tentu semua " + T[p.y] + " adalah " + T[p.x] + ". "; });
+      else if (st.k === "N-") form.p.forEach(function (p) { if (p.k === "A" && p.y === st.x && form.p.some(function (q) { return q.k === "N-" && q.x === p.x; })) pre = "Yang bukan " + T[p.x] + " masih bisa saja " + T[p.y] + ". "; });
+      return "Belum pasti. " + pre + "Premis masih memungkinkan " + neg + ".";
+    });
+  }
+  function negLit(f) { return L(f.v, !f.neg); }
+  function samaF(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  function alasanProp(form, P, opsi, keyTxt) {
+    var cands = propCandidates(form);
+    return opsi.map(function (o) {
+      if (o === keyTxt) return null;
+      if (o === TIDAK) return ADA_KESIMPULAN;
+      var f = cands.filter(function (c) { return psent(c, P) === o; })[0];
+      if (!f) return null;
+      var bisa = mungkin(form.p, f, PMODELS, ptruth), neg;
+      if (f.t === "lit") neg = ptext(negLit(f), P);
+      else { var nb = negLit(f.b); neg = ptext(f.a, P) + (f.a.neg !== nb.neg ? ", tetapi " : " dan ") + ptext(nb, P); }
+      if (!bisa) return "Pasti salah. Premis justru memastikan " + neg + ".";
+      var pre = "", R = /^HS/.test(form.id) ? IMP(L(0), L(2)) : form.id === "DS" ? null : form.p[0];   // R: hubungan "jika p maka q" yang benar (keduanya tanpa "tidak")
+      if (f.t === "imp" && R) {
+        var q = R.b.v === 2 ? "r" : "q";
+        if (samaF(f, IMP(R.b, R.a))) pre = "Pilihan ini membalik urutan \"jika … maka …\" (dari \"jika p maka " + q + "\" menjadi \"jika " + q + " maka p\"). ";
+        else if (samaF(f, IMP(negLit(R.a), negLit(R.b)))) pre = "Pilihan ini hanya menambahkan \"tidak\" pada kedua bagian. Yang setara dengan \"jika p maka " + q + "\" adalah \"jika tidak " + q + " maka tidak p\". ";
+      } else if (f.t === "lit") form.p.forEach(function (g) {
+        if (g.t !== "imp") return;
+        if (samaF(f, g.a) && form.p.some(function (h) { return samaF(h, g.b); })) pre = "Bagian \"maka\" terjadi tidak berarti bagian \"jika\" pasti terjadi. ";
+        if (samaF(f, negLit(g.b)) && form.p.some(function (h) { return samaF(h, negLit(g.a)); })) pre = "Bagian \"jika\" tidak terjadi tidak berarti bagian \"maka\" pasti tidak terjadi. ";
+      });
+      return "Belum pasti. " + pre + "Premis masih memungkinkan " + neg + ".";
+    });
+  }
+
   function makeSilogismeKat(r) {
     var form = pick(r, CAT_FORMS), T = shuffle(KAT.slice(), r).slice(0, 3), nama = pick(r, ORANG);
     var mI = catModels(true, form.ind), mN = catModels(false, form.ind);
@@ -102,7 +157,7 @@
     if (dist.length < 4) return null;
     var opsi = shuffle(dist.concat([keyTxt]), r);
     var fill = function (s) { return s.replace(/\{(\d)\}/g, function (_, i) { return T[+i]; }).replace(/\{N\}/g, nama); };
-    return { pola: "kat_" + form.id, level: form.level, premis: givenTxt, opsi: opsi, kunci: opsi.indexOf(keyTxt), bahas: cap(fill(form.e)), cek: { t: "kat", terms: T, nama: form.ind ? nama : null } };
+    return { pola: "kat_" + form.id, level: form.level, premis: givenTxt, opsi: opsi, kunci: opsi.indexOf(keyTxt), bahas: cap(fill(form.e)), cek: { t: "kat", terms: T, nama: form.ind ? nama : null }, salah: alasanKat(form, T, nama, opsi, keyTxt, mI) };
   }
 
   /* ---- proposisi ---- */
@@ -148,7 +203,7 @@
     var opsi = shuffle(dist.concat([keyTxt]), r);
     var map = { p: P[0][0], q: P[1][0], r: P[2][0] };
     var bahas = form.e + " Di soal ini: p = \"" + map.p + "\", q = \"" + map.q + "\"" + (form.p.length > 1 && JSON.stringify(form.p).indexOf('"v":2') >= 0 ? ", r = \"" + map.r + "\"" : "") + ".";
-    return { pola: "prop_" + form.id, level: form.level, premis: given, opsi: opsi, kunci: opsi.indexOf(keyTxt), bahas: bahas, cek: { t: "prop", props: P } };
+    return { pola: "prop_" + form.id, level: form.level, premis: given, opsi: opsi, kunci: opsi.indexOf(keyTxt), bahas: bahas, cek: { t: "prop", props: P }, salah: alasanProp(form, P, opsi, keyTxt) };
   }
 
   /* ---- v1.12: silogisme proposisi dengan rangkaian sebab-akibat yang masuk akal (ruang seed ≥ 2e9) ----
@@ -208,14 +263,14 @@
     var opsi = shuffle(dist.concat([keyTxt]), r);
     var tiga = JSON.stringify(form.p).indexOf('"v":2') >= 0;
     var bahas = form.e + " Di soal ini: p = \"" + P[0][0] + "\", q = \"" + P[1][0] + "\"" + (tiga ? ", r = \"" + P[2][0] + "\"" : "") + ".";
-    return { pola: "prop_" + form.id, level: form.level, premis: given, opsi: opsi, kunci: opsi.indexOf(keyTxt), bahas: bahas, cek: { t: "prop", props: P.filter(function (x) { return x[0]; }) } };
+    return { pola: "prop_" + form.id, level: form.level, premis: given, opsi: opsi, kunci: opsi.indexOf(keyTxt), bahas: bahas, cek: { t: "prop", props: P.filter(function (x) { return x[0]; }) }, salah: alasanProp(form, P, opsi, keyTxt) };
   }
   function makeSilogismeV4(seed) {
     var r = rng(seed * 2654435761 % 2147483647 + 11), s = r() < 0.5 ? makeSilogismeKat(r) : makeSilogismePropV4(r);
     if (!s) return null;
     var stem = s.premis.map(function (p, i) { return "Premis " + (i + 1) + ": " + p; }).join("\n") + "\n\nKesimpulan yang tepat adalah …";
     return { id: "GSL_" + s.pola + "_" + stem.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 160), tes: "TIU", sub: "silogisme", level: s.level, gen: true, pola: s.pola,
-      stem: stem, opsi: s.opsi, kunci: s.kunci, jawab: s.opsi[s.kunci], bahas: s.bahas, cek: s.cek };
+      stem: stem, opsi: s.opsi, kunci: s.kunci, jawab: s.opsi[s.kunci], bahas: s.bahas, salah: s.salah, cek: s.cek };
   }
   function makeSilogisme(seed) {
     if (seed >= NS_SIL4) return makeSilogismeV4(seed - NS_SIL4);
@@ -223,7 +278,7 @@
     if (!s) return null;
     var stem = s.premis.map(function (p, i) { return "Premis " + (i + 1) + ": " + p; }).join("\n") + "\n\nKesimpulan yang tepat adalah …";
     return { id: "GSL_" + s.pola + "_" + stem.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 160), tes: "TIU", sub: "silogisme", level: s.level, gen: true, pola: s.pola,
-      stem: stem, opsi: s.opsi, kunci: s.kunci, jawab: s.opsi[s.kunci], bahas: s.bahas, cek: s.cek };
+      stem: stem, opsi: s.opsi, kunci: s.kunci, jawab: s.opsi[s.kunci], bahas: s.bahas, salah: s.salah, cek: s.cek };
   }
 
   /* ================= ANALITIS ================= */
@@ -283,7 +338,7 @@
     for (var ci = C.length - 1; ci >= 0; ci--) { var rest = C.filter(function (x, j) { return j !== ci; }); if (PS.filter(function (P) { return rest.every(function (x) { return holds(x, P); }); }).length === pool.length) C = rest; }
     shuffle(C, r);
     var stemBase = X.intro(N) + "\n\n" + C.map(function (c) { return "• " + ctext(c, X, N); }).join("\n") + "\n\n";
-    var opsi, kunci, stem, bahas, extra = null;
+    var opsi, kunci, stem, bahas, extra = null, salah;
     if (q === 0) {
       var ans = {}; pool.forEach(function (P) { ans[whoAt(P, tanyaPos)] = 1; }); var ks = Object.keys(ans); if (ks.length !== 1) return null;
       var key = cap(N[+ks[0]]), others = shuffle(N.filter(function (x, i) { return i !== +ks[0]; }).map(cap), r).slice(0, 4);
@@ -301,6 +356,14 @@
       if (new Set(d.concat([keyT])).size !== 5) return null;
       opsi = shuffle(d.concat([keyT]), r); kunci = opsi.indexOf(keyT); stem = stemBase + "Pernyataan yang pasti benar adalah …";
       bahas = "Ada " + pool.length + " urutan yang memenuhi semua syarat, misalnya " + order(pool[0], N) + " dan " + order(pool[1], N) + ". Hanya \"" + keyT.replace(/\.$/, "") + "\" yang benar di semua kemungkinan itu. Pilihan lain hanya mungkin benar, atau tidak mungkin benar.";
+      // v1.16: alasan pengecoh tanpa memanggil r(); contoh urutan yang membantah diambil dari daftar kemungkinan
+      salah = opsi.map(function (o) {
+        if (o === keyT) return null;
+        var c = maybe.concat(never).filter(function (x) { return ctext(x, X, N) === o; })[0]; if (!c) return null;
+        var lawan = pool.filter(function (P) { return !holds(c, P); })[0];
+        return pool.some(function (P) { return holds(c, P); }) ? "Belum pasti. Urutan " + order(lawan, N) + " memenuhi semua syarat, tetapi pernyataan ini salah pada urutan itu."
+          : "Tidak mungkin benar. Tidak ada urutan yang memenuhi semua syarat sekaligus membuat pernyataan ini benar.";
+      });
     } else {
       if (pool.length < 2) return null;
       var found = null;
@@ -318,7 +381,7 @@
       extra = found.cc;
     }
     return { id: "GAN_" + X.id + "_" + stem.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 200), tes: "TIU", sub: "analitis", level: q === 0 ? 2 : 3, gen: true, pola: X.id + "_q" + q,
-      stem: stem, opsi: opsi, kunci: kunci, jawab: opsi[kunci], bahas: bahas, cek: { t: X.id, nama: N } };
+      stem: stem, opsi: opsi, kunci: kunci, jawab: opsi[kunci], bahas: bahas, salah: salah, cek: { t: X.id, nama: N } };
     function order(P, N2) { var o = []; for (var i = 0; i < P.length; i++) o[P[i]] = cap(N2[i]); return o.join(" – "); }
   }
 
@@ -380,7 +443,7 @@
     var stemBase = X.intro(N) + "\n\n" + C.map(function (c) { return "• " + mText(c, N); }).join("\n") + "\n\n";
     var urut = function (P, mulai) { var o = [], s = P[mulai]; for (var i = 0; i < n; i++) o.push(N[P.indexOf((s + i) % n)]); return o.join(" → ") + " → " + N[mulai]; };
     var cara = "Gambar lingkaran enam kursi dan isi mulai dari syarat yang paling mengikat (\"tepat di sebelah\" dan \"berhadapan\"). Kanan dan kiri dihitung dari sudut pandang orang yang duduk menghadap ke tengah.";
-    var opsi, kunci, stem, bahas, pola;
+    var opsi, kunci, stem, bahas, pola, salah;
     if (q === 0) {
       var ks = ans(pool); if (ks.length !== 1) return null;
       if (C.some(function (c) { var w = {}; satu(c).forEach(function (P) { w[mWho(P, tgt, rel)] = 1; }); return Object.keys(w).length === 1; })) return null;
@@ -402,6 +465,13 @@
       if (new Set(d.concat([keyT])).size !== 5) return null;
       opsi = shuffle(d.concat([keyT]), r); kunci = opsi.indexOf(keyT); pola = "melingkar_q1";
       stem = stemBase + "Pernyataan yang pasti benar adalah …";
+      salah = opsi.map(function (o) {   // v1.16: alasan pengecoh tanpa memanggil r()
+        if (o === keyT) return null;
+        var c = maybe.concat(never).filter(function (x) { return mText(x, N) === o; })[0]; if (!c) return null;
+        var lawan = pool.filter(function (P) { return !mHolds(c, P); })[0];
+        return pool.some(function (P) { return mHolds(c, P); }) ? "Belum pasti. Susunan " + urut(lawan, 0) + " (ditelusuri ke arah kanan) memenuhi semua syarat, tetapi pernyataan ini salah pada susunan itu."
+          : "Tidak mungkin benar. Tidak ada susunan yang memenuhi semua syarat sekaligus membuat pernyataan ini benar.";
+      });
       bahas = "Ada " + pool.length / n + " susunan yang memenuhi semua syarat, misalnya (ditelusuri ke arah kanan) " + urut(pool[0], 0) + " dan " + urut(pool.filter(function (P) { return urut(P, 0) !== urut(pool[0], 0); })[0], 0) + ". Hanya \"" + keyT.replace(/\.$/, "") + "\" yang benar di semua susunan itu; pilihan lain hanya mungkin benar atau tidak mungkin benar. " + cara;
     } else {
       if (pool.length < 2 * n) return null;
@@ -421,7 +491,7 @@
       bahas = "Dengan syarat tambahan itu, susunannya (ditelusuri ke arah kanan mulai dari " + N[tgt] + ") menjadi " + urut(found.sub[0], tgt) + (found.sub.length > n ? " (atau susunan lain yang jawabannya sama)" : "") + ". Jadi jawabannya " + key2 + ". " + cara;
     }
     return { id: "GAN2_melingkar_" + stem.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 220), tes: "TIU", sub: "analitis", level: q === 0 ? 2 : 3, gen: true, pola: pola,
-      stem: stem, opsi: opsi, kunci: kunci, jawab: opsi[kunci], bahas: bahas, cek: { t: "melingkar", nama: N } };
+      stem: stem, opsi: opsi, kunci: kunci, jawab: opsi[kunci], bahas: bahas, salah: salah, cek: { t: "melingkar", nama: N } };
   }
 
   /* ================= v1.13: JUJUR–BOHONG (ruang seed ≥ 3e9) =================
