@@ -36,7 +36,8 @@ async def main():
             ids_all[p_] = set(ids)
             hand = await pg.evaluate("ids => ids.map(id => SKD_BANK.get(id)).filter(Boolean).map(it => it.pool)", ids)
             cek(f"{p_}: soal tulisan tangan semuanya dari pool {p_} (79 soal)", len(hand) == 79 and set(hand) == {p_}, f"{len(hand)} {set(hand)}")
-            cek(f"{p_}: format kisi-kisi 2026 (matriks operasi antar-kolom, kotak kosong berpindah, PK tiga data)", any(i.startswith("GFM4_matriks_operasi") for i in ids) and any(i.startswith("GFM4_matriks_kosong") for i in ids) and any(i.startswith("GPK4_") for i in ids), "")
+            kosong = await pg.evaluate("""ids => { const S = JSON.parse(localStorage.getItem('latihskd26.v1')); return ids.filter(id => id.startsWith('GF6M_')).map(id => { const it = GEN_FIGURAL.penalaran_matriks.make(S.gen[id][1]); return it.cek.M.flat().indexOf(null); }); }""", ids)
+            cek(f"{p_}: format kisi-kisi 2026 (matriks operasi antar-kolom, kotak kosong berpindah, PK tiga data)", any(i.startswith("GFM4_matriks_operasi") for i in ids) and any(k != 8 for k in kosong) and any(i.startswith("GPK4_") for i in ids), str(kosong))
             tab = [i for i in ids if i.startswith("GDT_")]
             cek(f"{p_}: tepat satu soal deret angka bentuk tabel (v1.11)", len(tab) == 1 and sum(1 for i in ids if i.startswith("GD")) == 4, str(tab))
             kmb = [i for i in ids if i.startswith("GSC3_")]
@@ -47,14 +48,16 @@ async def main():
             cek(f"{p_}: dua soal cerita dua langkah dan dua analitis dua dimensi (v1.14)", len(sc5) == 2 and len(an5) == 2, f"{len(sc5)} {len(an5)}")
             lv = await pg.evaluate("""ids => { const S = JSON.parse(localStorage.getItem('latihskd26.v1')), G = { deret_angka: GEN_DERET, berhitung: GEN_NUMERIK.berhitung, perbandingan_kuantitatif: GEN_NUMERIK.perbandingan_kuantitatif, soal_cerita: GEN_NUMERIK.soal_cerita, silogisme: GEN_VERBAL.silogisme, analitis: GEN_VERBAL.analitis, serial: GEN_FIGURAL.serial, analogi_gambar: GEN_FIGURAL.analogi_gambar, penalaran_matriks: GEN_FIGURAL.penalaran_matriks };
                 const L = { 1: 0, 2: 0, 3: 0 }; ids.forEach(id => { let it = SKD_BANK.get(id); if (!it && S.gen[id]) it = G[S.gen[id][0]].make(S.gen[id][1]); if (it && it.tes === 'TIU') L[it.level]++; }); return L; }""", ids)
-            cek(f"{p_}: TIU berisi tepat 4 soal level 1 (v1.14)", lv["1"] == 4 and lv["1"] + lv["2"] + lv["3"] == 35, str(lv))
+            cek(f"{p_}: TIU berisi paling banyak 4 soal level 1 (v1.14; sejak v1.17 soal gambar tryout Menengah dan Sulit)", 1 <= lv["1"] <= 4 and lv["1"] + lv["2"] + lv["3"] == 35, str(lv))
             tw = await pg.evaluate("""ids => { const L = { 1: 0, 2: 0, 3: 0 }, A = {}; ids.map(id => SKD_BANK.get(id)).filter(it => it && it.tes === 'TWK').forEach(it => { L[it.level]++; const a = (A[it.sub] = A[it.sub] || [0, 0, 0, 0]); a[it.level]++; }); return { L, rata: Object.values(A).every(a => a[1] === 1 && a[2] === 3 && a[3] === 2) }; }""", ids)
             cek(f"{p_}: TWK 5 mudah / 15 sedang / 10 sulit, tiap aspek 1/3/2 (v1.15)", tw["L"]["1"] == 5 and tw["L"]["2"] == 15 and tw["L"]["3"] == 10 and tw["rata"], str(tw))
-            fig = [i for i in ids if i[:3] in ("GFS", "GFA", "GFM")]
-            cek(f"{p_}: semua soal gambar memakai pengecoh seimbang (v1.6)", len(fig) == 9 and all(i[:4] in ("GFS4", "GFA4", "GFM4") for i in fig), str(len(fig)))
+            fig = [i for i in ids if i[:3] in ("GFS", "GFA", "GFM", "GF6")]
+            cek(f"{p_}: semua soal gambar dari versi berlevel v1.17 (soal operasi garis dari pembuat v1.6)", len(fig) == 9 and all(i[:4] in ("GF6S", "GF6A", "GF6M") or i.startswith("GFM4_matriks_operasi") for i in fig), str(sorted(i[:4] for i in fig)))
+            fl = await pg.evaluate("""ids => { const S = JSON.parse(localStorage.getItem('latihskd26.v1')); const G = { serial: GEN_FIGURAL.serial, analogi_gambar: GEN_FIGURAL.analogi_gambar, penalaran_matriks: GEN_FIGURAL.penalaran_matriks }; const o = {}; ids.forEach(id => { const g = S.gen[id]; if (g && G[g[0]]) { const it = G[g[0]].make(g[1]); (o[g[0]] = o[g[0]] || []).push(it.level); } }); return o; }""", ids)
+            cek(f"{p_}: soal gambar per sub-materi: tidak ada level Dasar, paling sedikit satu Sulit (v1.17)", all(len(v) == 3 and 1 not in v and 3 in v for v in fl.values()) and len(fl) == 3, str(fl))
             if p_ in ("to4", "to5", "to6"):
-                baru = [i for i in ids if any(i.startswith(x) for x in ("GDH_", "GD2_", "GFS4", "GFA4", "GSC2_", "GBH2_", "GPK2_", "GAN2_"))]
-                cek(f"{p_}: memuat tipe soal tambahan v1.2/v1.4", len(baru) >= 6, f"{len(baru)} soal: " + ", ".join(sorted({i.split('_')[0] for i in baru})))
+                baru = [i for i in ids if any(i.startswith(x) for x in ("GDH_", "GD2_", "GSC2_", "GBH2_", "GPK2_", "GAN2_"))]   # sejak v1.17 soal gambar diuji terpisah
+                cek(f"{p_}: memuat tipe soal tambahan v1.2/v1.4 (di luar soal gambar)", len(baru) >= 4, f"{len(baru)} soal: " + ", ".join(sorted({i.split('_')[0] for i in baru})))
                 baru_all.extend(baru)
             # jawab acak semua soal lewat keyboard pada beberapa nomor, sisanya lewat state
             await pg.evaluate("""() => { const S = JSON.parse(localStorage.getItem('latihskd26.v1')); S.run.ids.forEach((_, i) => S.run.pilih[i] = (i * 7) % 5); localStorage.setItem('latihskd26.v1', JSON.stringify(S)); }""")

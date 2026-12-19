@@ -3,7 +3,7 @@
 // Yang diuji hanya ruang seed yang dipakai latihan dan tryout saat ini. Ruang seed lama soal gambar
 // (sebelum v1.6) hanya ditampilkan sebagai pembanding, karena dipakai untuk membaca riwayat lama.
 const path = require('path'); global.window = globalThis;
-['gen-figural.js', 'gen-numerik.js', 'gen-deret.js', 'gen-verbal.js'].forEach(f => require(path.join(__dirname, '..', 'js', f)));
+['gen-figural.js', 'gen-figural6.js', 'gen-numerik.js', 'gen-deret.js', 'gen-verbal.js'].forEach(f => require(path.join(__dirname, '..', 'js', f)));
 const BATAS = 0.30, R = (a, n) => [...Array(n).keys()].map(i => a + i + 1);
 let gagal = 0;
 function lapor(nama, nilai, aktif) {
@@ -14,15 +14,26 @@ function strategi(items, skor) {           // skor(opsi, semua) makin besar = ma
   let b = 0; items.forEach(it => { const s = it._o.map(x => skor(x, it._o)); const mx = Math.max(...s); const top = s.map((v, i) => v === mx ? i : -1).filter(i => i >= 0); if (top.includes(it._k)) b += 1 / top.length; });
   return b / items.length;
 }
-const ATR = ['b', 'i', 'j', 'r', 'p'];
-const sim = (x, y) => x.g ? (() => { const A = new Set(x.g), B = new Set(y.g), I = [...A].filter(k => B.has(k)).length; return I / (A.size + B.size - I); })() : ATR.filter(a => x[a] === y[a]).length;
+const ATR = ['b', 'i', 'j', 'r', 'p', 'q'], V = (x, a) => x[a] == null || (a === 'j' && x[a] === 0) ? null : x[a];
+const sim = (x, y) => x.g ? (() => { const A = new Set(x.g), B = new Set(y.g), I = [...A].filter(k => B.has(k)).length; return I / (A.size + B.size - I); })() : ATR.filter(a => V(x, a) === V(y, a)).length;
 const mirip = (x, all) => all.reduce((t, y) => t + (y === x ? 0 : sim(x, y)), 0);
-function figural(sub, base, aktif) {
+// v1.17: juga "coret yang mengubah unsur tetap atau memakai bentuk/isi yang tidak ada di soal, lalu tebak" dan "suara terbanyak tiap unsur"
+function selSoal(it) { const k = it.cek; return k.seq || (k.A ? [k.A, k.B, k.C] : k.M ? k.M.flat().filter(Boolean) : []); }
+function coret(it) {
+  const O = it._o, C = selSoal(it); if (O[0].g || !C.length) return null;
+  const tetap = ATR.filter(a => C.every(x => V(x, a) === V(C[0], a)));
+  let hidup = O.map((_, i) => i).filter(i => tetap.every(a => V(O[i], a) === V(C[0], a)));
+  const h2 = hidup.filter(i => ['b', 'i'].every(a => C.some(x => x[a] === O[i][a]))); if (h2.includes(it._k)) hidup = h2;
+  return hidup.includes(it._k) ? 1 / hidup.length : 0;
+}
+function suara(x, all) { return ATR.reduce((t, a) => t + all.filter(y => V(y, a) === V(x, a)).length, 0); }
+function figural(sub, base, aktif, label) {
   const seen = new Set(), items = [];
   for (const s of R(base, 3000)) { const it = GEN_FIGURAL[sub].make(s); if (it && !seen.has(it.id)) { seen.add(it.id); it._o = it.cek.opsi; it._k = it.kunci; items.push(it); } }
-  lapor(sub + (aktif ? '' : ' (ruang lama)'), { 'paling mirip': strategi(items, mirip), 'paling beda': strategi(items, (x, a) => -mirip(x, a)) }, aktif);
+  const c = items.map(coret).filter(x => x != null);
+  lapor(sub + ' ' + label, { 'paling mirip': strategi(items, mirip), 'paling beda': strategi(items, (x, a) => -mirip(x, a)), 'suara terbanyak': strategi(items, suara), 'coret lalu tebak': c.length ? c.reduce((t, x) => t + x, 0) / c.length : 0 }, aktif);
 }
-['serial', 'analogi_gambar', 'penalaran_matriks'].forEach(sub => { figural(sub, 3e9, true); figural(sub, 0, false); });
+['serial', 'analogi_gambar', 'penalaran_matriks'].forEach(sub => { figural(sub, 6e9, true, '(v1.17)'); figural(sub, 3e9, false, '(ruang v1.6)'); figural(sub, 0, false, '(ruang lama)'); });
 
 // perbandingan kuantitatif tiga data: urutan yang paling "tengah"
 const pos = s => { const o = {}; s.split(' < ').forEach((g, k) => g.split(' = ').forEach(n => o[n] = k)); return o; };

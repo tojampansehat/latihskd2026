@@ -4,7 +4,7 @@
 // - contoh tulisan sendiri: format lengkap, skor TKP 1–5 masing-masing sekali, dan tidak mirip soal di bank
 // Pemakaian: node tests/cek-contoh.js
 global.window = globalThis; const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..') + '/';
-['js/gen-deret.js', 'js/gen-numerik.js', 'js/gen-verbal.js', 'js/gen-figural.js', 'js/materi.js', 'js/materi-contoh.js', 'js/bank/core.js'].forEach(f => require(R + f));
+['js/gen-deret.js', 'js/gen-numerik.js', 'js/gen-verbal.js', 'js/gen-figural.js', 'js/gen-figural6.js', 'js/materi.js', 'js/materi-contoh.js', 'js/bank/core.js'].forEach(f => require(R + f));
 fs.readdirSync(R + 'js/bank').filter(f => f !== 'core.js').forEach(f => require(R + 'js/bank/' + f));
 const N = GEN_NUMERIK, V = GEN_VERBAL, FG = GEN_FIGURAL;
 const GEN = { deret_angka: GEN_DERET, berhitung: N.berhitung, perbandingan_kuantitatif: N.perbandingan_kuantitatif, soal_cerita: N.soal_cerita, silogisme: V.silogisme, analitis: V.analitis, serial: FG.serial, analogi_gambar: FG.analogi_gambar, penalaran_matriks: FG.penalaran_matriks };
@@ -21,6 +21,7 @@ for (const sub in MATERI) {
   (m.langkah || []).forEach((l, i) => ok(Array.isArray(l) && l.length >= 2 && l.every(x => typeof x === 'string' || Array.isArray(x) || typeof x === 'number'), sub + ': langkah #' + (i + 1) + ' rusak'));
   (m.jebakan || []).forEach((l, i) => ok(Array.isArray(l) && l.length === 2, sub + ': jebakan #' + (i + 1) + ' rusak'));
   (m.tips || []).forEach((t, i) => ok(t && t.tip && t.batas, sub + ': tips #' + (i + 1) + ' rusak'));
+  (m.tingkat || []).forEach((t, i) => ok(['Dasar', 'Menengah', 'Sulit'][i] === t.level && t.judul && Array.isArray(t.langkah) && t.langkah.length && t.langkah.every(l => Array.isArray(l) && l.length === 2 && l.every(x => typeof x === 'string' && x.length > 5)), sub + ': bagian level #' + (i + 1) + ' rusak'));   // v1.17
 }
 for (const sub in MATERI_CONTOH) {
   ok(MATERI[sub], sub + ': tidak ada di MATERI');

@@ -313,7 +313,24 @@ window.MATERI = {
 
   serial: {
     judul: "Serial gambar",
-    inti: "Soal serial menampilkan beberapa gambar berurutan, lalu meminta gambar berikutnya. Setiap gambar biasanya terdiri dari beberapa unsur (bentuk, isi, jumlah titik, arah panah) yang masing-masing berubah dengan aturannya sendiri.",
+    inti: "Soal serial menampilkan beberapa gambar berurutan, lalu meminta gambar berikutnya. Setiap gambar biasanya terdiri dari beberapa unsur (bentuk, isi, jumlah titik, arah panah, benda kecil di tepi bingkai) yang masing-masing berubah dengan aturannya sendiri.",
+    tingkat: [
+      { level: "Dasar", judul: "Satu unsur berubah dengan langkah tetap", langkah: [
+        ["Kenali delapan posisi bingkai", "Benda kecil (kotak hitam atau bulatan putih) berjalan di delapan posisi: empat pojok dan empat tengah sisi. Satu langkah berarti pindah ke posisi sebelahnya. Dari kiri atas, satu langkah searah jarum jam sampai di atas, dua langkah sampai di kanan atas."],
+        ["Hitung langkahnya, lalu pastikan", "Hitung perubahan dari gambar pertama ke kedua, lalu cek bahwa langkah yang sama berlaku untuk pasangan gambar berikutnya. Panah: berapa derajat dan ke arah mana. Benda kecil: berapa posisi dan ke arah mana."],
+        ["Lanjutkan satu langkah dari gambar terakhir", "Jawaban adalah gambar terakhir ditambah satu langkah. Pengecoh yang biasa muncul: belum dipindah, arah terbalik, dua langkah, dan setengah langkah."]
+      ] },
+      { level: "Menengah", judul: "Dua unsur berubah sekaligus", langkah: [
+        ["Lacak satu unsur sampai selesai", "Tuntaskan satu unsur dulu, misalnya panah: +45° searah jarum jam. Baru pindah ke unsur berikutnya, misalnya kotak hitam: 3 posisi berlawanan arah jarum jam. Dua unsur sering bergerak ke arah yang berlawanan."],
+        ["Jangan berhenti setelah satu unsur cocok", "Di soal Menengah, setiap aturan dipenuhi oleh dua pilihan atau lebih. Satu unsur yang cocok baru menyisakan sekitar separuh pilihan."],
+        ["Bentuk atau isi yang berganti", "Kalau bentuk atau isi berganti, tentukan panjang ulangannya: berganti dua bentuk (A, B, A, B) atau tiga bentuk (A, B, C, A). Gambar berikutnya mengikuti urutan itu."]
+      ] },
+      { level: "Sulit", judul: "Langkah yang tidak tetap", langkah: [
+        ["Langkah bertambah", "Tulis besar langkahnya satu per satu. Contoh: panah berputar 45°, 90°, 135°, 180°, jadi langkah berikutnya 225°. Benda kecil yang berpindah 1, 2, 3, 4 posisi berikutnya berpindah 5 posisi. Dengan delapan posisi, 5 posisi searah jarum jam sama dengan 3 posisi berlawanan arah jarum jam."],
+        ["Langkah bergantian", "Kalau langkahnya bergantian, misalnya maju 3 lalu mundur 1, langkah berikutnya mengikuti giliran, bukan mengulang langkah terakhir."],
+        ["Pakai semua gambar", "Soal Sulit memberi lima gambar. Pastikan polanya cocok di semua pasangan, bukan hanya di dua gambar terakhir."]
+      ] }
+    ],
     langkah: [
       ["Pisahkan unsurnya", "Jangan melihat gambar secara utuh. Amati satu unsur dulu, misalnya arah panah, dari gambar pertama sampai terakhir.", "", ""],
       ["Cari aturan tiap unsur", "Aturan yang paling sering muncul: berputar dengan sudut tetap (45° atau 90°), bertambah atau berkurang satu, berselang-seling dua bentuk, atau berulang tiap tiga gambar.", "", ""],
@@ -323,10 +340,12 @@ window.MATERI = {
       ["Hanya memperhatikan satu unsur", "Pengecoh biasanya hanya berbeda pada satu unsur. Kalau satu unsur cocok, periksa unsur lainnya juga."],
       ["Salah arah putar", "Bedakan searah jarum jam dan berlawanan arah jarum jam. Pilihan dengan arah putar terbalik hampir selalu ada."],
       ["Satu langkah terlalu jauh", "Pengecoh kadang menampilkan gambar keenam, bukan kelima. Lanjutkan dari gambar keempat, satu langkah saja."],
-      ["Benda kecil yang berpindah posisi", "Kalau ada kotak atau titik kecil di pojok, ikuti perpindahannya terpisah dari bentuk utama: kiri atas → kanan atas → kanan bawah → kiri bawah adalah searah jarum jam. Bisa terjadi bersamaan dengan panah yang berputar."]
+      ["Benda kecil yang berpindah posisi", "Kalau ada kotak atau bulatan kecil di tepi bingkai, ikuti perpindahannya terpisah dari bentuk utama: kiri atas → atas → kanan atas → kanan → kanan bawah adalah searah jarum jam. Bisa terjadi bersamaan dengan panah yang berputar."],
+      ["Menganggap langkahnya tetap", "Kalau langkahnya bertambah atau bergantian, pengecoh yang paling menjebak adalah gambar yang mengulang langkah terakhir."],
+      ["Aturan dua benda tertukar", "Kalau kotak hitam dan bulatan putih sama-sama bergerak, pengecoh bisa memakai langkah kotak untuk bulatan dan sebaliknya. Catat langkah masing-masing."]
     ],
     tips: [
-      { tip: "Mulai dari unsur yang paling mudah dicek (bentuk atau isi), lalu coret pilihan yang tidak cocok sebelum menghitung putaran.", batas: "Kalau bentuk dan isi tetap, langsung cek unsur yang berubah." },
+      { tip: "Mulai dari unsur yang paling mudah dicek (bentuk atau isi), lalu coret pilihan yang tidak cocok sebelum menghitung putaran.", batas: "Cara ini hanya mempercepat kalau pilihannya memang berbeda di unsur itu. Di soal yang disusun baik, semua pilihan sudah sama di unsur yang tetap, jadi yang membedakan justru unsur yang berubah." },
       { tip: "Ubah arah panah menjadi derajat: atas 0°, kanan 90°, bawah 180°, kiri 270°. Searah jarum jam berarti derajatnya bertambah, dan 360° kembali ke 0°.", batas: "Putaran 180° memberi arah yang sama, searah atau berlawanan arah jarum jam. Untuk putaran 45°, ingat juga arah miring: kanan atas 45°, kanan bawah 135°, kiri bawah 225°, kiri atas 315°." }
     ]
   },
@@ -334,6 +353,21 @@ window.MATERI = {
   analogi_gambar: {
     judul: "Analogi gambar",
     inti: "Gambar pertama berubah menjadi gambar kedua dengan beberapa perubahan. Perubahan yang sama diterapkan pada gambar ketiga untuk mendapatkan jawaban.",
+    tingkat: [
+      { level: "Dasar", judul: "Satu perubahan", langkah: [
+        ["Catat satu perubahan dengan angka", "Misalnya: panah diputar 90° searah jarum jam, kotak hitam pindah 1 posisi searah jarum jam, atau titik bertambah 2. Unsur lain yang sama di gambar pertama dan kedua juga tetap di jawaban."],
+        ["Terapkan pada gambar ketiga", "Mulailah dari posisi atau arah di gambar ketiga. Pengecoh yang paling sering adalah menyalin posisi dari gambar kedua."]
+      ] },
+      { level: "Menengah", judul: "Dua perubahan", langkah: [
+        ["Tulis keduanya", "Contoh: \"sisi −1, kosong → penuh\". Bentuk berubah lewat jumlah sisi (segi lima menjadi persegi berarti berkurang satu), bukan disalin dari gambar kedua."],
+        ["Cek pengecoh setengah jadi", "Pengecoh biasanya sudah menerapkan satu perubahan tetapi lupa yang lain. Pastikan jawaban memuat semua perubahan."]
+      ] },
+      { level: "Sulit", judul: "Seluruh gambar diputar atau dicerminkan", langkah: [
+        ["Kenali tandanya", "Panah, kotak hitam, dan bulatan putih semuanya berpindah bersama secara konsisten. Itu tanda seluruh gambar diputar atau dicerminkan, bukan tiap benda bergerak sendiri."],
+        ["Bedakan putar dan cermin", "Putar 90° searah jarum jam: atas → kanan → bawah → kiri, dan pojok kiri atas → pojok kanan atas. Putar 180°: setiap benda pindah ke seberangnya (kiri atas ↔ kanan bawah). Cermin kiri-kanan: kiri ↔ kanan, sedangkan atas dan bawah tetap. Cermin atas-bawah: atas ↔ bawah, sedangkan kiri dan kanan tetap."],
+        ["Uji dengan benda yang tidak simetris", "Panah mendatar memberi hasil yang sama, baik diputar 180° maupun dicerminkan kiri-kanan: keduanya jadi menghadap ke arah sebaliknya. Pakai benda lain, misalnya kotak di pojok kiri atas (diputar 180° pindah ke kanan bawah, dicerminkan kiri-kanan pindah ke kanan atas), untuk memutuskan mana yang benar."]
+      ] }
+    ],
     langkah: [
       ["Catat perubahan dari gambar pertama ke kedua", "Untuk setiap unsur: berubah atau tidak? Kalau berubah, bagaimana: berputar berapa derajat, bertambah berapa titik, sisi bertambah, isi berganti?", "", ""],
       ["Terapkan perubahan yang sama", "Mulai dari gambar ketiga, bukan dari gambar kedua. Unsur yang tidak berubah di pasangan pertama juga tidak berubah di pasangan kedua.", "", ""]
@@ -341,7 +375,9 @@ window.MATERI = {
     jebakan: [
       ["Menyalin gambar kedua", "Jawaban bukan gambar kedua. Perubahannya diterapkan pada gambar ketiga."],
       ["Perubahan tidak lengkap", "Pengecoh sering hanya menerapkan sebagian perubahan, misalnya panah sudah diputar tetapi isinya lupa diganti."],
-      ["Geser atau cermin?", "Perpindahan kotak kecil dari kiri atas ke kanan atas bisa dibaca sebagai geser searah jarum jam atau dicerminkan kiri-kanan. Soal yang baik hanya punya satu jawaban untuk kedua tafsiran; kalau ragu, cek tafsiran mana yang cocok dengan pilihan yang tersedia."]
+      ["Geser atau cermin?", "Perpindahan kotak kecil dari kiri atas ke kanan atas bisa dibaca sebagai geser dua posisi searah jarum jam atau dicerminkan kiri-kanan. Lihat benda lainnya: kalau panah juga tercermin, aturannya cermin. Soal di aplikasi ini dipilih supaya semua tafsiran wajar memberi jawaban yang sama."],
+      ["Putar 180° disangka cermin", "Pengecoh soal Sulit sering berupa gambar ketiga yang diputar 180°, padahal aturannya cermin, atau sebaliknya. Cek satu benda yang hasilnya berbeda pada kedua cara."],
+      ["Hanya sebagian benda yang diubah", "Kalau seluruh gambar diputar, panah dan benda kecil di bingkai ikut berputar. Pengecoh bisa memutar panah saja."]
     ],
     tips: [
       { tip: "Tulis perubahannya singkat, misalnya \"+90°, kosong→penuh\".", batas: "Kalau perubahan jumlah bisa dibaca dua cara (misalnya 2 → 4 bisa +2 atau ×2), soal yang baik tidak akan membuat dua cara itu memberi jawaban berbeda. Aplikasi ini membuang soal seperti itu." }
@@ -359,10 +395,27 @@ window.MATERI = {
       ["Kotak kosong bisa di mana saja", "Tanda tanya tidak selalu di kanan bawah. Ambil aturannya dari baris dan kolom yang lengkap, lalu terapkan ke kotak kosong dari dua arah: baris dan kolomnya.", "", ""],
       ["Operasi antar-kolom (gambar garis)", "Gambar ketiga tiap baris bisa hasil operasi gambar pertama dan kedua: digabung semua; garis yang sama hilang dan sisanya digabung; hanya garis yang sama yang tersisa; atau gambar pertama dikurangi garis yang ada di gambar kedua. Uji keempatnya pada baris 1 dan 2, lalu pakai yang cocok untuk baris 3.", "", ""]
     ],
+    tingkat: [
+      { level: "Dasar", judul: "Satu unsur maju di setiap baris", langkah: [
+        ["Setiap baris punya awal sendiri", "Panah bisa berputar dengan langkah yang sama dari kiri ke kanan di setiap baris, tetapi tiap baris dimulai dari arah berbeda. Hitung langkahnya dari baris yang lengkap, lalu lanjutkan dari kotak di sebelah tanda tanya."],
+        ["Jangan menyalin kotak tetangga", "Kotak di atas atau di kiri tanda tanya hampir tidak pernah sama dengan jawabannya. Yang sama di setiap baris adalah besar langkahnya, bukan isinya."]
+      ] },
+      { level: "Menengah", judul: "Dua aturan, arah bisa berbeda", langkah: [
+        ["Satu unsur per baris, satu per kolom", "Contoh: bentuk mengikuti aturan \"masing-masing sekali\", sedangkan panah berputar dari atas ke bawah di setiap kolom. Kerjakan per unsur dan tulis arah bacanya."],
+        ["Tanda tanya di tengah atau di awal", "Kalau tanda tanya di awal baris, mundurlah satu langkah dari kotak di sebelahnya. Kalau di tengah, cek dari dua sisi."]
+      ] },
+      { level: "Sulit", judul: "Awal baris ikut bergeser", langkah: [
+        ["Dua pergeseran sekaligus", "Di dalam baris ada langkah tetap, dan awal setiap baris juga bergeser tetap dari baris di atasnya. Cara paling aman: baca dari arah yang lengkap (baris atau kolom yang berisi tiga kotak), lalu cek dari arah lainnya."],
+        ["Tiga unsur", "Kalau tiga unsur berubah, coret pilihan per unsur. Setiap aturan biasanya dipenuhi dua pilihan, jadi jawabannya baru tunggal setelah semua aturan dicek."],
+        ["Operasi garis", "Soal garis termasuk Menengah atau Sulit. Uji operasinya di dua baris, karena satu baris bisa cocok dengan lebih dari satu operasi."]
+      ] }
+    ],
     bentukCatatan: "BKN belum merilis contoh soal resmi penalaran matriks. Pola di aplikasi ini mengikuti bentuk umum tes matriks (seperti tes penalaran Raven) yang sesuai definisi resmi: memahami pola dari berbagai sudut pandang dalam susunan matriks.",
     jebakan: [
       ["Hanya melihat baris terakhir", "Dua gambar di baris terakhir tidak cukup untuk menentukan aturan. Ambil aturannya dari baris dan kolom yang lengkap."],
-      ["Langsung menggabungkan semua garis", "Pada soal operasi antar-kolom, pengecoh paling umum adalah gabungan semua garis. Cek dulu di baris 1: apakah garis yang ada di kedua gambar tetap muncul, atau justru hilang?"]
+      ["Langsung menggabungkan semua garis", "Pada soal operasi antar-kolom, pengecoh paling umum adalah gabungan semua garis. Cek dulu di baris 1: apakah garis yang ada di kedua gambar tetap muncul, atau justru hilang?"],
+      ["Menyalin kotak tetangga", "Pengecoh sering berupa salinan kotak di kiri atau di atas tanda tanya. Kalau unsurnya berubah dari kotak ke kotak, salinan pasti salah."],
+      ["Lupa pergeseran antarbaris", "Di soal Sulit, menyamakan dengan baris pertama tanpa menambah pergeseran baris memberi jawaban yang salah."]
     ],
     tips: [
       { tip: "Kerjakan per unsur dan coret pilihan setiap kali satu unsur sudah pasti.", batas: "Kalau setelah semua unsur dicek masih tersisa dua pilihan, kemungkinan ada unsur yang belum kamu perhatikan (misalnya isi arsir)." }

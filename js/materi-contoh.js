@@ -55,31 +55,41 @@ window.MATERI_CONTOH = {
       batas: "Jalan pintas ini butuh pasangan yang saling bertentangan. Kalau tidak ada, uji lima kemungkinan pelaku satu per satu dan hitung pernyataan yang salah." }
   ],
 
+  // v1.17: contoh soal gambar dari ruang seed v6, satu per level
   serial: [
-    { gen: 3500000004, kunci: "E", judul: "Coret lewat unsur yang tetap",
-      cepat: "Bentuknya tetap segi enam, jadi coret A, C, dan D. Tersisa B dan E yang berbeda isinya. Isi berulang kosong → arsir → penuh, sehingga gambar kelima arsir: E. Arah panah tidak perlu dihitung.",
-      batas: "Mencoret lewat unsur yang tetap hanya berhasil kalau pilihan memang berbeda di unsur itu. Kalau semua pilihan berbentuk sama, putaran panah tetap harus dihitung." },
-    { gen: 3500000007, kunci: "B", judul: "Kotak kecil dan panah",
-      cepat: "Lacak kotak kecil dulu: berpindah satu pojok searah jarum jam, jadi di gambar kelima ia ada di pojok kiri atas. Hanya B dan D yang cocok. Lalu panah: berputar 45° berlawanan arah jarum jam setiap langkah, sehingga menunjuk ke kiri: B.",
-      batas: "Di soal ini kotak kecil dan panah bergerak ke arah yang berbeda (searah dan berlawanan arah jarum jam). Lacak masing-masing unsur sendiri-sendiri." }
+    { gen: 6500000034, kunci: "D", judul: "Dasar · Satu benda berjalan di bingkai",
+      cepat: "Hanya kotak hitam yang bergerak: kiri atas → atas → kanan atas → kanan, yaitu satu posisi searah jarum jam setiap langkah. Satu langkah lagi dari kanan adalah kanan bawah: D. Panah dan bulatan putih tidak berubah, jadi semua pilihan sama di unsur itu.",
+      batas: "Hitung dari gambar terakhir, bukan dari gambar pertama. Pilihan lain adalah kesalahan yang umum: belum dipindah, arah terbalik, atau dua langkah." },
+    { gen: 6500000014, kunci: "B", judul: "Menengah · Dua unsur, arah berlawanan",
+      cepat: "Lacak panah dulu: berputar 45° searah jarum jam setiap langkah, jadi berikutnya ke kiri atas (B dan C). Lalu kotak hitam: kanan → kiri atas → bawah → kanan atas, yaitu 3 posisi berlawanan arah jarum jam, jadi berikutnya di kiri (B dan E). Hanya B yang cocok dengan keduanya.",
+      batas: "Satu unsur yang cocok baru menyisakan dua pilihan. Di soal Menengah, kunci baru tunggal setelah semua unsur yang berubah dicek." },
+    { gen: 6500000023, kunci: "C", judul: "Sulit · Langkah yang bertambah",
+      cepat: "Bulatan putih mudah: satu posisi searah jarum jam setiap langkah, jadi berikutnya di bawah (A dan C). Panahnya tidak berlangkah tetap: 45°, 90°, 135°, 180° searah jarum jam. Langkah berikutnya 225°, jadi dari bawah panah sampai di kanan atas: C.",
+      batas: "Kalau langkahnya tidak tetap, tulis besar langkahnya satu per satu. Pilihan A memutar panah ke arah sebaliknya; menjawab dengan langkah terakhir (180° lagi) juga salah." }
   ],
 
   analogi_gambar: [
-    { gen: 3500000004, kunci: "A", judul: "Unsur yang tidak berubah",
-      cepat: "Dari gambar pertama ke kedua, bentuknya tidak berubah. Jadi jawabannya harus berbentuk sama dengan gambar ketiga, yaitu segi enam. Hanya A yang segi enam.",
-      batas: "Pastikan dulu unsur itu memang tidak berubah di pasangan pertama. Di soal lain jumlah sisi bisa bertambah, dan cara ini justru menjebak." },
-    { gen: 3500000007, kunci: "E", judul: "Dua perubahan sekaligus",
-      cepat: "Bentuk tidak berubah, jadi jawabannya segi lima seperti gambar ketiga: tersisa C dan E. Kotak kecil berpindah satu pojok searah jarum jam. Di C kotaknya masih di pojok yang sama dengan gambar ketiga, jadi jawabannya E.",
-      batas: "Kalau masih tersisa dua pilihan, cek unsur yang berubah satu per satu. Pengecoh sering hanya lupa menerapkan salah satu perubahan." }
+    { gen: 6500000002, kunci: "D", judul: "Dasar · Satu perubahan",
+      cepat: "Dari gambar pertama ke kedua, hanya kotak hitam yang berubah: dari atas ke kanan atas, satu posisi searah jarum jam. Terapkan pada gambar ketiga: dari kiri bawah, satu posisi searah jarum jam adalah kiri. Jawabannya D.",
+      batas: "Pilihan B menyalin posisi kotak dari gambar kedua, jebakan yang paling sering. Perubahan selalu diterapkan pada gambar ketiga." },
+    { gen: 6500000006, kunci: "B", judul: "Menengah · Jumlah sisi dan isi",
+      cepat: "Ada dua perubahan: jumlah sisi berkurang satu (segi lima menjadi persegi) dan isi berubah dari kosong menjadi penuh. Gambar ketiga segi enam kosong, jadi jawabannya segi lima penuh: B. Pilihan D hanya mengubah isi, C hanya mengubah bentuk.",
+      batas: "Bentuk berubah lewat jumlah sisi, bukan disalin dari gambar kedua. Kalau gambar ketiga lingkaran, aturan jumlah sisi tidak bisa dipakai." },
+    { gen: 6500000020, kunci: "A", judul: "Sulit · Cermin atau putar?",
+      cepat: "Panah berbalik dari kanan ke kiri, dan kotak hitam pindah dari kanan atas ke kiri atas. Kalau diputar 180°, kotak itu seharusnya ke kiri bawah, jadi ini cermin kiri-kanan: kiri dan kanan bertukar, atas dan bawah tetap. Cerminkan gambar ketiga: panah ke kanan, kotak hitam di kanan bawah. Jawabannya A.",
+      batas: "Panah mendatar tampak sama setelah diputar 180° maupun dicerminkan kiri-kanan. Pakai benda lain, misalnya kotak di pojok, untuk memastikan." }
   ],
 
   penalaran_matriks: [
-    { gen: 3500000003, kunci: "A", judul: "Masing-masing sekali",
-      cepat: "Bentuk mengikuti aturan \"masing-masing sekali\" di setiap baris dan kolom. Bentuk yang belum muncul di baris ketiga adalah lingkaran, dan hanya A yang berbentuk lingkaran. Titik tidak perlu dihitung.",
-      batas: "Kalau ada dua pilihan dengan bentuk yang benar, lanjutkan ke unsur berikutnya (isi, lalu jumlah titik)." },
-    { gen: 3500000010, kunci: "B", judul: "Operasi garis antar-kolom",
-      cepat: "Baris 1 saja cocok dengan dua aturan: \"garis yang sama hilang\" dan \"gambar pertama dikurangi gambar kedua\". Baris 2 yang memutuskan: gambar ketiganya memuat garis dari gambar kedua, jadi aturannya \"garis yang sama hilang, sisanya digabung\". Di baris 3 hanya sisi bawah yang ada di kedua gambar, jadi coret pilihan yang masih memuat sisi bawah (C dan D). Dari sisanya, hanya B yang memuat semua garis lainnya.",
-      batas: "Selalu cek aturannya di dua baris. Satu baris bisa cocok dengan lebih dari satu operasi." }
+    { gen: 6500000010, kunci: "E", judul: "Dasar · Setiap baris punya awal sendiri",
+      cepat: "Bentuk dan isi sama di semua kotak, jadi yang dicari hanya arah panah. Di baris 1 panah berputar 90° berlawanan arah jarum jam dari kiri ke kanan (kanan → atas → kiri), begitu juga di baris 2 (kiri bawah → kanan bawah → kanan atas). Di baris 3: kanan bawah → kanan atas → kiri atas. Jawabannya E.",
+      batas: "Setiap baris dimulai dari arah yang berbeda, jadi jangan menyalin kotak di atas tanda tanya. Yang sama di setiap baris adalah besar dan arah putarannya." },
+    { gen: 6500000011, kunci: "C", judul: "Menengah · Tanda tanya di awal baris",
+      cepat: "Bentuk: setiap baris dan kolom memuat persegi, segi lima, dan segi enam masing-masing sekali. Baris 1 sudah punya segi enam dan segi lima, jadi tanda tanya persegi (B atau C). Panah: di setiap baris berputar 90° berlawanan arah jarum jam dari kiri ke kanan. Kotak di kanan tanda tanya menunjuk ke bawah, jadi mundur satu langkah: 90° searah jarum jam dari bawah, yaitu kiri. Jawabannya C.",
+      batas: "Kalau tanda tanya ada di awal baris, langkahnya dibalik: mundur satu langkah dari kotak di sebelahnya." },
+    { gen: 6500000023, kunci: "C", judul: "Sulit · Dua arah baca",
+      cepat: "Bentuk: baris 1 sudah punya segi lima dan segi enam, jadi tanda tanya persegi (C atau E). Panah: setiap kolom berputar 90° searah jarum jam dari atas ke bawah, dan awal tiap kolom bergeser 45°. Di kolom 1, dua kotak yang ada menunjuk kiri atas lalu kanan atas, jadi kotak di atasnya satu langkah sebelum kiri atas: kiri bawah. Jawabannya C.",
+      batas: "Saat dua aturan memakai arah baca berbeda (baris untuk bentuk, kolom untuk panah), kerjakan per unsur dan tulis arahnya supaya tidak tercampur." }
   ],
 
   berhitung: [

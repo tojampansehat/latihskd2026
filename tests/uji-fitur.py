@@ -126,14 +126,14 @@ async def main():
     await pg.goto(U+"#latihan"); await pg.click('.nav a[data-v="latihan"]'); await pg.wait_for_selector('[data-act="latih"][data-sub="serial"]')
     await pg.click('[data-act="latih"][data-sub="serial"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
     await pg.click('[data-act="l-pilih"][data-i="0"]'); await pg.wait_for_selector('[data-act="l-next"]'); await pg.click('[data-act="l-next"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
-    s=await st(pg); ids=[k for k in s["gen"] if k.startswith("GFS")]
-    cek("latihan serial hanya memakai soal berpengecoh seimbang (v1.6)", s["seeds"].get("serial_v4",1)>1 and ids and all(k.startswith("GFS4") for k in ids), f"{len(ids)} soal")
+    s=await st(pg); ids=[k for k in s["gen"] if k.startswith("GF")]
+    cek("latihan serial hanya memakai soal gambar berlevel (v1.17)", s["seeds"].get("serial_v6",1)>1 and ids and all(k.startswith("GF6S") for k in ids), f"{len(ids)} soal")
     await pg.click('.nav a[data-v="latihan"]')
     # 13. v1.4: latihan berhitung, perbandingan kuantitatif, dan analitis memakai ruang seed tipe tambahan
     for sub in ["berhitung", "perbandingan_kuantitatif", "analitis", "penalaran_matriks"]:
       await pg.goto(U+"#latihan"); await pg.click('.nav a[data-v="latihan"]'); await pg.wait_for_selector(f'[data-act="latih"][data-sub="{sub}"]')
       await pg.click(f'[data-act="latih"][data-sub="{sub}"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
-      ruang = "_v4" if sub=="penalaran_matriks" else "_v2"
+      ruang = "_v6" if sub=="penalaran_matriks" else "_v2"
       s=await st(pg); cek(f"latihan {sub} mengambil soal dari ruang seed {ruang}", s["seeds"].get(sub+ruang,1)>1, str(s["seeds"].get(sub+ruang)))
       if sub=="perbandingan_kuantitatif": ids=await pg.evaluate("(function(n){var G=GEN_NUMERIK.perbandingan_kuantitatif,o=[];for(var k=1;k<n;k++){var it=G.make(G.v3+k);if(it)o.push(it.id)}return o})("+str(s["seeds"].get(sub+"_v3",1))+")"); cek("latihan PK mengambil soal tiga data versi v1.6 (GPK4)", s["seeds"].get(sub+"_v3",1)>1 and ids and all(k.startswith("GPK4_") for k in ids), str(ids[:2]))
     await pg.click('.nav a[data-v="latihan"]')
@@ -225,6 +225,24 @@ async def main():
         if await pg.locator("#view h1").count()==0: gagal.append(sb)
         await pg.click('[data-act="materi"][data-sub=""]')
     cek("semua halaman ringkasan materi tampil tanpa galat", len(subs)>=21 and not gagal and len(errs)==e0, f"{len(subs)} halaman, gagal: {gagal}, galat: {errs[e0:][:1]}")
+    # 21. v1.17: level soal gambar di latihan dan materi, alasan pengecoh gambar
+    await pg.goto(U+"#latihan"); await pg.click('.nav a[data-v="latihan"]'); await pg.wait_for_selector('select.lvl-fig[data-sub="analogi_gambar"]')
+    await pg.select_option('select.lvl-fig[data-sub="analogi_gambar"]', "3")
+    await pg.click('[data-act="latih"][data-sub="analogi_gambar"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
+    lv=[]; nw=0
+    for q in range(4):
+      lv.append((await pg.inner_text(".qhead")).split("·")[2].strip().split("\n")[0])
+      await pg.click('[data-act="l-pilih"][data-i="0"]'); await pg.wait_for_selector(".fb"); nw=max(nw, await pg.locator(".figwhy li").count())
+      await pg.click('[data-act="l-next"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
+    s=await st(pg)
+    cek("latihan analogi level Sulit: semua soal Sulit, pilihan level tersimpan, alasan pengecoh tampil di bawah gambar", all(x.startswith("Sulit") for x in lv) and s.get("lvl",{}).get("analogi_gambar")==3 and s["seeds"].get("analogi_gambar_v6_L3",1)>1 and nw==4, f"{lv} {nw} {s.get('lvl')}")
+    await pg.click('.nav a[data-v="latihan"]')
+    await pg.goto(U+"#materi"); await pg.wait_for_selector('[data-act="materi"][data-sub="serial"]'); await pg.click('[data-act="materi"][data-sub="serial"]'); await pg.wait_for_selector('[data-act="latih-lv"]')
+    tv=await pg.inner_text("#view"); nt=await pg.locator(".card.tingkat").count(); nb=await pg.locator('[data-act="latih-lv"]').count(); nc=await pg.locator(".contoh").count()
+    await pg.click('[data-act="latih-lv"][data-lv="1"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
+    lv1 = (await pg.inner_text(".qhead")).split("·")[2].strip().split("\n")[0]
+    cek("materi serial: bagian Dasar/Menengah/Sulit, 3 contoh per level, tombol latihan per level", "Bertahap dari Dasar ke Sulit" in tv and nt==3 and nb==3 and nc==3 and lv1.startswith("Dasar"), f"{nt} {nb} {nc} {lv1}")
+    await pg.click('.nav a[data-v="latihan"]')
     # 10. penyimpanan diblokir: aplikasi tetap jalan
     ctx2=await b.new_context(); p2=await ctx2.new_page(); p2.on("pageerror",lambda e: errs.append("blok: "+str(e)))
     await p2.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})")

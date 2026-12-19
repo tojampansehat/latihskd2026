@@ -3,7 +3,7 @@
 (function () {
 "use strict";
 var K = window.KETENTUAN, A = window.ACUAN, M = window.MATERI || {}, B = window.SKD_BANK, G = window.GEN_DERET;
-var KEY = "latihskd26.v1", DAY = 864e5, LET = "ABCDE", VERSI = "v1.16";
+var KEY = "latihskd26.v1", DAY = 864e5, LET = "ABCDE", VERSI = "v1.17";
 var view = document.getElementById("view"), runbar = document.getElementById("runbar");
 
 /* ---------- utilitas ---------- */
@@ -20,7 +20,7 @@ function shuffle(a, r) { r = r || Math.random; for (var i = a.length - 1; i > 0;
 function chip(t, c) { return '<span class="chip ' + (c || "") + '">' + esc(t) + "</span>"; }
 
 /* ---------- penyimpanan ---------- */
-function blank() { return { v: 1, profil: null, hist: {}, stat: {}, review: {}, gen: {}, sesi: [], seeds: {}, run: null, kilat: [], lapor: [] }; }
+function blank() { return { v: 1, profil: null, hist: {}, stat: {}, review: {}, gen: {}, sesi: [], seeds: {}, run: null, kilat: [], lapor: [], lvl: {} }; }
 var storageOK = true;
 var S = (function () {
   try { var t = localStorage.getItem(KEY); if (t) { var o = JSON.parse(t); if (o && o.v === 1) return Object.assign(blank(), o); } }
@@ -100,6 +100,7 @@ function toGen() {                                    // soal generator untuk pa
     });
   });
   PAKET_TO.forEach(function (p, pi) { kurangiMudah(p, pi); });   // v1.14: setelah semua paket tersusun, supaya pengambilan soal paket lain tidak bergeser
+  PAKET_TO.forEach(function (p) { gambarV6(p); });                // v1.17: soal gambar diganti versi berlevel; diletakkan setelah kurangiMudah supaya soal lain tidak berubah
   TOGEN.mirip = {};                                   // v1.15.1: sidik isi soal tryout, supaya latihan tidak memakai soal yang isinya sama walau nomor seed-nya beda
   ["to1", "to2", "to3", "demo", "to4", "to5", "to6"].forEach(function (p) { Object.keys(TOGEN[p]).forEach(function (sub) { TOGEN[p][sub].forEach(function (it) { sidikSoal(it).forEach(function (k) { TOGEN.mirip[k] = 1; }); }); }); });
   return TOGEN;
@@ -111,6 +112,26 @@ function sidikSoal(it) {                              // dua sidik: isi dengan n
   var angka = [it.stem, it.deret, it.tanya, it.tabel ? JSON.stringify(it.tabel) : ""].join(" ").match(/\d+(?:[.,]\d+)?/g);
   if (SUB_ANGKA[it.sub] && angka) k.push(it.sub + "#" + it.pola + "#" + angka.join(",") + "#" + rapi(it.opsi[it.kunci]));
   return k;
+}
+// v1.17: tiga soal gambar per sub-materi per paket dari ruang seed v6: dua Menengah dan satu Sulit, dengan jenis yang berbeda
+var FIG6 = {
+  serial: [function (it) { return it.level === 2 && /p|q/.test(it.pola.split("_")[1]) && it.pola.split("_")[1].length >= 4; }, function (it) { return it.level === 2; }, function (it) { return it.level === 3; }],
+  analogi_gambar: [function (it) { return it.level === 2; }, function (it) { return it.level === 2; }, function (it) { return it.level === 3 && /rot|cermin/.test(it.pola); }],
+  // matriks Menengah: kotak kosong bukan di kanan bawah (format 2026: kotak kosong berpindah)
+  penalaran_matriks: [function (it) { return it.level === 2 && /^matriks6_/.test(it.pola) && it.cek.M[2][2] !== null; }, function (it) { return it.level === 3 && /^matriks6_/.test(it.pola); }, function (it) { return /^matriks_operasi/.test(it.pola); }]
+};
+function gambarV6(p) {
+  Object.keys(FIG6).forEach(function (sub) {
+    if (!GEN[sub] || !GEN[sub].v6 || !TOGEN[p][sub]) return;
+    var t = GEN[sub].v6 + BASE[p], pola = {}, baru = [];
+    FIG6[sub].slice(0, TOGEN[p][sub].length).forEach(function (cocok) {
+      for (var g = 0; g < 5000; g++) {
+        var it = genItem(sub, ++t);
+        if (it && cocok(it) && !pola[it.pola] && !TOGEN.reserved[it.id]) { TOGEN.reserved[it.id] = 1; pola[it.pola] = 1; baru.push(it); break; }
+      }
+    });
+    if (baru.length === TOGEN[p][sub].length) TOGEN[p][sub] = baru;
+  });
 }
 function bukanTO(it) { var T = toGen(); return !T.reserved[it.id] && !sidikSoal(it).some(function (k) { return T.mirip[k]; }); }
 function kurangiMudah(p, pi) {
@@ -522,12 +543,13 @@ function pickLatihan(sub, n) {
   var need = n - out.length, fresh = [];
   if (GEN[sub]) {
     // ruang seed: lama, v2 (tipe tambahan v1.2/v1.4/v1.5), v3 (tiga data; sejak v1.6 menunjuk ke ruang berpengecoh seimbang); soal baru diambil bergiliran dari tiap ruang
-    var T = toGen(), ruang = GEN[sub].v4 ? [["_v4", GEN[sub].v4]]   // soal gambar: hanya versi berpengecoh seimbang (v1.6)
+    var lv = GEN[sub].v6 ? (S.lvl || {})[sub] || 0 : 0;            // v1.17: soal gambar bisa dipilih levelnya
+    var T = toGen(), ruang = GEN[sub].v6 ? [["_v6" + (lv ? "_L" + lv : ""), GEN[sub].v6]] : GEN[sub].v4 ? [["_v4", GEN[sub].v4]]   // soal gambar: versi berlevel (v1.17), sebelumnya versi berpengecoh seimbang (v1.6)
       : [["", 0], ["_v2", GEN[sub].v2], ["_v3", GEN[sub].v3], ["_v5", GEN[sub].v5]].filter(function (x, i) { return i === 0 || x[1]; });   // v1.14: ruang v5 (soal cerita dua langkah, analitis dua dimensi)
     var sd = ruang.map(function (x) { return S.seeds[sub + x[0]] || 1; }), coba = 0;
-    while (fresh.length < need && coba++ < 20000) {
+    while (fresh.length < need && coba++ < (lv ? 60000 : 20000)) {
       var k = fresh.length % ruang.length, it = genItem(sub, ruang[k][1] + sd[k]); sd[k]++;
-      if (it && !S.hist[it.id] && bukanTO(it) && !used[it.id]) { fresh.push(it); used[it.id] = 1; }
+      if (it && !S.hist[it.id] && bukanTO(it) && !used[it.id] && (!lv || it.level === lv)) { fresh.push(it); used[it.id] = 1; }
     }
     ruang.forEach(function (x, k) { S.seeds[sub + x[0]] = sd[k]; });
   } else {
@@ -576,10 +598,14 @@ function vLatihan() {
     h += '<div class="sec"><h2>' + tes + '</h2><ul class="subs">' + K.subMateri[tes].map(function (s) {
       var n = GEN[s.id] ? "∞" : bankCount(s.id, "latihan"), st = S.stat[s.id], stt = statusSub(s.id), dq = dueList(s.id).length;
       var meta = (s.kelompok ? s.kelompok + " · " : "") + (n === "∞" ? "soal dibuat otomatis" : n ? n + " soal" : "soal sedang disusun") + (st ? " · " + st.n + " jawaban · akurasi " + Math.round(avg(st.rec) * 100) + "%" : "") + (dq ? " · " + dq + " perlu diulas" : "");
-      return "<li><div><b>" + esc(s.nama) + "</b> " + chipSub(s) + (st ? chip(stt.t, stt.k) : "") + '<div class="meta">' + esc(meta) + '</div></div><div class="act">' + (M[s.id] ? '<button class="btn ghost" data-act="materi" data-sub="' + s.id + '">Materi</button>' : "") + '<button class="btn alt" data-act="latih" data-sub="' + s.id + '"' + (n ? "" : " disabled") + ">Latihan</button></div></li>";
+      return "<li><div><b>" + esc(s.nama) + "</b> " + chipSub(s) + (st ? chip(stt.t, stt.k) : "") + '<div class="meta">' + esc(meta) + '</div></div><div class="act">' + (M[s.id] ? '<button class="btn ghost" data-act="materi" data-sub="' + s.id + '">Materi</button>' : "") + (GEN[s.id] && GEN[s.id].v6 ? pilihLevel(s.id) : "") + '<button class="btn alt" data-act="latih" data-sub="' + s.id + '"' + (n ? "" : " disabled") + ">Latihan</button></div></li>";
     }).join("") + "</ul></div>";
   });
   return h;
+}
+function pilihLevel(sub) {   // v1.17: level soal gambar untuk latihan; disimpan per sub-materi
+  var lv = (S.lvl || {})[sub] || 0;
+  return '<select class="lvl-fig" data-sub="' + sub + '" aria-label="Level latihan ' + esc(SUBS[sub].nama.toLowerCase()) + '" style="width:auto">' + ["Semua level", "Dasar", "Menengah", "Sulit"].map(function (t, k) { return '<option value="' + k + '"' + (k === lv ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select>";
 }
 function latihSoal() {
   var cur = LS.items[LS.i], it = cur.it, a = LS.ans[LS.i], sub = SUBS[it.sub];
@@ -608,7 +634,7 @@ function diagItems() {
   var T = toGen(), out = [];
   ORDER.forEach(function (sub) {
     var n = DIAG_PLAN[SUBS[sub].tes], got = [];
-    if (GEN[sub]) { var key = "diag_" + sub, s0 = S.seeds[key] || 1; while (got.length < n && s0 < 200000) { var it = genItem(sub, (GEN[sub].v4 || 0) + BASE.diag + s0); s0++; if (it && bukanTO(it) && !S.hist[it.id]) got.push(it); } S.seeds[key] = s0; }
+    if (GEN[sub]) { var key = "diag_" + sub, s0 = S.seeds[key] || 1; while (got.length < n && s0 < 200000) { var it = genItem(sub, (GEN[sub].v6 || GEN[sub].v4 || 0) + BASE.diag + s0); s0++; if (it && bukanTO(it) && !S.hist[it.id]) got.push(it); } S.seeds[key] = s0; }
     else { var pool = B.items.filter(function (x) { return x.sub === sub && x.pool === "latihan" && !S.hist[x.id]; }); if (pool.length < n) pool = B.items.filter(function (x) { return x.sub === sub && x.pool === "latihan"; }); got = shuffle(pool.slice()).slice(0, n); }
     out = out.concat(got);
   });
@@ -851,9 +877,12 @@ function materiPage(id, pop) {
   if (m.bentuk) h += '<div class="sec"><h2>Bentuk soal yang mungkin keluar</h2><ul>' + m.bentuk.map(function (b) { return "<li>" + esc(b) + "</li>"; }).join("") + "</ul>" + (m.bentukCatatan ? '<p class="note">' + esc(m.bentukCatatan) + "</p>" : "") + "</div>";
   else if (m.bentukCatatan) h += '<p class="note">' + esc(m.bentukCatatan) + "</p>";
   h += '<div class="sec"><h2>' + esc(m.judulLangkah || "Langkah mengerjakan") + '</h2><ol class="steps">' + m.langkah.map(function (l) { return "<li><h3>" + esc(l[0]) + "</h3><p>" + esc(l[1]) + "</p>" + (l[2] ? '<div class="ex">' + esc(l[2]) + '</div><p class="muted">' + esc(l[3]) + "</p>" : "") + "</li>"; }).join("") + "</ol>" + (m.hafalan ? '<p class="note" style="margin-top:14px">' + esc(m.hafalan) + "</p>" : "") + "</div>";
+  if (m.tingkat) h += '<div class="sec"><h2>Bertahap dari Dasar ke Sulit</h2><p class="muted small" style="max-width:66ch">Level di sini sama dengan level soal latihan dan tryout. Kuasai satu level dulu sebelum pindah ke level berikutnya.</p>' +   // v1.17
+    m.tingkat.map(function (t) { return '<div class="card tingkat"><h3 style="margin-top:0">' + chip(t.level, t.level === "Sulit" ? "warn" : t.level === "Menengah" ? "new" : "") + " " + esc(t.judul) + '</h3><ol class="steps">' + t.langkah.map(function (l) { return "<li><h3>" + esc(l[0]) + "</h3><p>" + esc(l[1]) + "</p></li>"; }).join("") + "</ol></div>"; }).join("") + "</div>";
   if (!pop) h += contohHTML(id);
   if (m.jebakan) h += '<div class="sec"><h2>Jebakan yang sering muncul</h2><dl class="kv" style="grid-template-columns:minmax(0,1fr);gap:2px">' + m.jebakan.map(function (j) { return "<dt><b style=\"color:var(--ink)\">" + esc(j[0]) + "</b></dt><dd style=\"font-weight:400;margin-bottom:10px\">" + esc(j[1]) + "</dd>"; }).join("") + "</dl></div>";
   if (m.tips) h += '<div class="sec"><h2>Cara cepat dan batasnya</h2>' + m.tips.map(function (t) { return '<div class="card"><p style="margin:0 0 4px"><b>' + esc(t.tip) + '</b></p><p class="muted small" style="margin:0">Batasnya: ' + esc(t.batas) + "</p></div>"; }).join("") + "</div>";
+  if (!pop && GEN[id] && GEN[id].v6) return h + '<div class="btns sec">' + ["Dasar", "Menengah", "Sulit"].map(function (t, k) { return '<button class="btn ' + (k ? "alt" : "red") + '" data-act="latih-lv" data-sub="' + id + '" data-lv="' + (k + 1) + '">Latihan ' + t.toLowerCase() + "</button>"; }).join("") + "</div>";
   return pop ? h : h + '<div class="btns sec"><button class="btn red" data-act="latih" data-sub="' + id + '">Latihan ' + esc(s.nama.toLowerCase()) + "</button></div>";
 }
 
@@ -1153,6 +1182,7 @@ var ACT = {
   "edit-profil": function () { editProfil = true; render(true); },
   "pakai-custom": function () { S.profil.mode = "custom"; save(); toast("Target disimpan: total " + target().total); render(true); },
   latih: function (el) { startLatihan("baru", el.dataset.sub); },
+  "latih-lv": function (el) { S.lvl = S.lvl || {}; S.lvl[el.dataset.sub] = +el.dataset.lv; save(); startLatihan("baru", el.dataset.sub); },
   ulas: function () { startLatihan("ulas", null); },
   "ct-pilih": function (el) { var c = el.closest(".contoh"), key = c.dataset.sub + ":" + c.dataset.k; CT[key] = { p: +el.dataset.i, rev: true }; c.outerHTML = contohCard(c.dataset.sub, +c.dataset.k); },
   "ct-buka": function (el) { var c = el.closest(".contoh"); CT[c.dataset.sub + ":" + c.dataset.k] = { p: null, rev: true }; c.outerHTML = contohCard(c.dataset.sub, +c.dataset.k); },
@@ -1216,6 +1246,7 @@ document.addEventListener("click", function (e) {
 });
 document.addEventListener("change", function (e) {
   if (e.target.id === "latih-n") latihN = +e.target.value;
+  if (e.target.classList && e.target.classList.contains("lvl-fig")) { S.lvl = S.lvl || {}; S.lvl[e.target.dataset.sub] = +e.target.value; save(); }
   if (e.target.id === "lap-cak") { LAPC = e.target.value; render(false); }
   if (e.target.id === "lap-dari") { LAPD = e.target.value; render(false); }
   if (e.target.id === "lap-sampai") { LAPS = e.target.value; render(false); }
