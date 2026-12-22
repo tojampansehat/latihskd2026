@@ -3,7 +3,7 @@
 (function () {
 "use strict";
 var K = window.KETENTUAN, A = window.ACUAN, M = window.MATERI || {}, B = window.SKD_BANK, G = window.GEN_DERET;
-var KEY = "latihskd26.v1", DAY = 864e5, LET = "ABCDE", VERSI = "v1.17";
+var KEY = "latihskd26.v1", DAY = 864e5, LET = "ABCDE", VERSI = "v1.19";
 var view = document.getElementById("view"), runbar = document.getElementById("runbar");
 
 /* ---------- utilitas ---------- */
@@ -101,6 +101,7 @@ function toGen() {                                    // soal generator untuk pa
   });
   PAKET_TO.forEach(function (p, pi) { kurangiMudah(p, pi); });   // v1.14: setelah semua paket tersusun, supaya pengambilan soal paket lain tidak bergeser
   PAKET_TO.forEach(function (p) { gambarV6(p); });                // v1.17: soal gambar diganti versi berlevel; diletakkan setelah kurangiMudah supaya soal lain tidak berubah
+  PAKET_TO.forEach(function (p) { if (TO_BARU[p]) ikonTO(p); });  // v1.19: paket 4–6 memuat satu soal analogi gambar model ikon
   TOGEN.mirip = {};                                   // v1.15.1: sidik isi soal tryout, supaya latihan tidak memakai soal yang isinya sama walau nomor seed-nya beda
   ["to1", "to2", "to3", "demo", "to4", "to5", "to6"].forEach(function (p) { Object.keys(TOGEN[p]).forEach(function (sub) { TOGEN[p][sub].forEach(function (it) { sidikSoal(it).forEach(function (k) { TOGEN.mirip[k] = 1; }); }); }); });
   return TOGEN;
@@ -132,6 +133,17 @@ function gambarV6(p) {
     });
     if (baru.length === TOGEN[p][sub].length) TOGEN[p][sub] = baru;
   });
+}
+// v1.19: soal analogi gambar kedua (Menengah) di paket 4–6 diganti soal model ikon tingkat Menengah, di nomor yang sama
+function ikonTO(p) {
+  var sub = "analogi_gambar", L = TOGEN[p][sub];
+  if (!GEN[sub] || !GEN[sub].v7 || !L || L.length < 2) return;
+  var t = GEN[sub].v7 + BASE[p];
+  for (var g = 0; g < 20000; g++) {
+    if (GEN[sub].levelV7 && GEN[sub].levelV7(t + 1) !== 2) { t++; continue; }
+    var it = genItem(sub, ++t);
+    if (it && it.level === 2 && !TOGEN.reserved[it.id]) { TOGEN.reserved[it.id] = 1; L[1] = it; return; }
+  }
 }
 function bukanTO(it) { var T = toGen(); return !T.reserved[it.id] && !sidikSoal(it).some(function (k) { return T.mirip[k]; }); }
 function kurangiMudah(p, pi) {
@@ -259,7 +271,7 @@ function tabelTeks(T) { return T.map(function (r) { return r.join("  "); }).join
 function stemHTML(it) { return '<div class="stem">' + esc(it.stem) + "</div>" + (it.deret ? '<div class="deret">' + esc(it.deret) + "</div>" : "") + (it.tabel ? tabelHTML(it.tabel) : "") + (it.svg ? '<div class="figbox">' + it.svg + "</div>" : ""); }   // svg dibuat generator aplikasi sendiri, bukan masukan pengguna
 function optsHTML(it, o) {   // o: { pilih, reveal, act }
   var fig = !!it.opsiSvg;
-  return '<ul class="opts' + (fig ? " figs" : "") + '">' + it.opsi.map(function (t, i) {
+  return '<ul class="opts' + (fig ? " figs" : "") + (it.ikon ? " ikon" : "") + '">' + it.opsi.map(function (t, i) {
     var cls = "opt" + (o.pilih === i ? " sel" : ""), pts = "", why = "";
     if (o.reveal) {
       if (it.tes === "TKP") { pts = '<span class="pts" title="skor pilihan ini">' + it.skor[i] + "</span>"; if (it.skor[i] === 5) cls += " right"; else if (o.pilih === i && it.skor[i] <= 3) cls += " wrong"; }
@@ -267,7 +279,7 @@ function optsHTML(it, o) {   // o: { pilih, reveal, act }
       if (it.salah && it.salah[i]) why = '<span class="why">' + esc(it.salah[i]) + "</span>";
     }
     var live = o.act && !o.reveal;
-    if (fig) return '<li><button class="' + cls + ' fig"' + (live ? ' data-act="' + o.act + '" data-i="' + i + '"' : " disabled") + ' aria-pressed="' + (o.pilih === i) + '"><span class="bub" aria-hidden="true">' + LET[i] + "</span>" + it.opsiSvg[i] + '<span class="sr">Pilihan ' + LET[i] + ": " + esc(t) + "</span>" + (o.reveal ? '<span class="why">' + esc(t) + "</span>" : "") + "</button></li>";
+    if (fig) return '<li><button class="' + cls + ' fig"' + (live ? ' data-act="' + o.act + '" data-i="' + i + '"' : " disabled") + ' aria-pressed="' + (o.pilih === i) + '"><span class="bub" aria-hidden="true">' + LET[i] + "</span>" + it.opsiSvg[i] + '<span class="sr">Pilihan ' + LET[i] + ": " + esc(t) + "</span>" + (o.reveal && !it.ikon ? '<span class="why">' + esc(t) + "</span>" : "") + "</button></li>";   // v1.19: deskripsi model ikon terlalu panjang; alasannya ada di bawah
     return '<li><button class="' + cls + '"' + (live ? ' data-act="' + o.act + '" data-i="' + i + '"' : " disabled") + ' aria-pressed="' + (o.pilih === i) + '"><span class="bub" aria-hidden="true">' + LET[i] + '</span><span><span class="sr">Pilihan ' + LET[i] + ": </span>" + esc(t) + why + "</span>" + pts + "</button></li>";
   }).join("") + "</ul>" + (fig && o.reveal && it.salah ? figWhy(it) : "");
 }
@@ -537,31 +549,33 @@ function rencanaHTML(s) {                                 // v1.7: rencana belaj
 
 /* ---------- LATIHAN per sub-materi ---------- */
 var LS = null, latihN = 10;
-function pickLatihan(sub, n) {
-  var out = [], used = {}, ulang = 0;
-  dueList(sub).slice(0, Math.ceil(n / 2)).forEach(function (id) { var it = getItem(id); if (it) { out.push({ it: it, rev: true }); used[id] = 1; } });
+function pickLatihan(sub, n, hots) {   // v1.18: hots = hanya soal kasus HOTS; v1.19: untuk analogi gambar, hots = hanya model ikon
+  var out = [], used = {}, ulang = 0, ikon = !!(hots && GEN[sub] && GEN[sub].v7);
+  dueList(sub).slice(0, Math.ceil(n / 2)).forEach(function (id) { var it = getItem(id); if (it && (!hots || (ikon ? it.ikon : it.hots))) { out.push({ it: it, rev: true }); used[id] = 1; } });
   var need = n - out.length, fresh = [];
   if (GEN[sub]) {
     // ruang seed: lama, v2 (tipe tambahan v1.2/v1.4/v1.5), v3 (tiga data; sejak v1.6 menunjuk ke ruang berpengecoh seimbang); soal baru diambil bergiliran dari tiap ruang
     var lv = GEN[sub].v6 ? (S.lvl || {})[sub] || 0 : 0;            // v1.17: soal gambar bisa dipilih levelnya
-    var T = toGen(), ruang = GEN[sub].v6 ? [["_v6" + (lv ? "_L" + lv : ""), GEN[sub].v6]] : GEN[sub].v4 ? [["_v4", GEN[sub].v4]]   // soal gambar: versi berlevel (v1.17), sebelumnya versi berpengecoh seimbang (v1.6)
+    var T = toGen(), ruang = ikon ? [["_ikon" + (lv ? "_L" + lv : ""), GEN[sub].v7]] : GEN[sub].v6 ? [["_v6" + (lv ? "_L" + lv : ""), GEN[sub].v6]] : GEN[sub].v4 ? [["_v4", GEN[sub].v4]]   // soal gambar: versi berlevel (v1.17), sebelumnya versi berpengecoh seimbang (v1.6)
       : [["", 0], ["_v2", GEN[sub].v2], ["_v3", GEN[sub].v3], ["_v5", GEN[sub].v5]].filter(function (x, i) { return i === 0 || x[1]; });   // v1.14: ruang v5 (soal cerita dua langkah, analitis dua dimensi)
     var sd = ruang.map(function (x) { return S.seeds[sub + x[0]] || 1; }), coba = 0;
     while (fresh.length < need && coba++ < (lv ? 60000 : 20000)) {
-      var k = fresh.length % ruang.length, it = genItem(sub, ruang[k][1] + sd[k]); sd[k]++;
+      var k = fresh.length % ruang.length;
+      if (ikon && lv && GEN[sub].levelV7 && GEN[sub].levelV7(ruang[k][1] + sd[k]) !== lv) { sd[k]++; continue; }   // v1.19: lewati seed yang levelnya lain tanpa membuat soalnya
+      var it = genItem(sub, ruang[k][1] + sd[k]); sd[k]++;
       if (it && !S.hist[it.id] && bukanTO(it) && !used[it.id] && (!lv || it.level === lv)) { fresh.push(it); used[it.id] = 1; }
     }
     ruang.forEach(function (x, k) { S.seeds[sub + x[0]] = sd[k]; });
   } else {
-    var pool = B.items.filter(function (x) { return x.sub === sub && x.pool === "latihan" && !used[x.id]; });
+    var pool = B.items.filter(function (x) { return x.sub === sub && x.pool === "latihan" && !used[x.id] && (!hots || x.hots); });
     fresh = shuffle(pool.filter(function (x) { return !S.hist[x.id]; })).slice(0, need);
     if (fresh.length < need) { var seen = pool.filter(function (x) { return S.hist[x.id] && fresh.indexOf(x) < 0; }).sort(function (a, b) { return S.hist[a.id].last - S.hist[b.id].last; }).slice(0, need - fresh.length); ulang = seen.length; fresh = fresh.concat(seen); }
   }
   fresh.sort(function (a, b) { return a.level - b.level; });
   return { items: out.concat(fresh.map(function (it) { return { it: it, rev: false, rep: !!S.hist[it.id] }; })), ulang: ulang };
 }
-function startLatihan(mode, sub, list) {
-  var pk = list ? { items: list, ulang: 0 } : mode === "ulas" ? { items: dueList().slice(0, 20).map(getItem).filter(Boolean).map(function (it) { return { it: it, rev: true }; }), ulang: 0 } : pickLatihan(sub, latihN);
+function startLatihan(mode, sub, list, hots) {
+  var pk = list ? { items: list, ulang: 0 } : mode === "ulas" ? { items: dueList().slice(0, 20).map(getItem).filter(Boolean).map(function (it) { return { it: it, rev: true }; }), ulang: 0 } : pickLatihan(sub, latihN, hots);
   if (!pk.items.length) { toast("Belum ada soal untuk dikerjakan di sini"); return; }
   LS = { mode: mode, sub: sub, items: pk.items, ulang: pk.ulang, i: 0, ans: [], t0: now(), mulai: now() };
   save(); if (location.hash !== "#latihan") location.hash = "#latihan"; else render(true);
@@ -597,12 +611,13 @@ function vLatihan() {
   ["TWK", "TIU", "TKP"].forEach(function (tes) {
     h += '<div class="sec"><h2>' + tes + '</h2><ul class="subs">' + K.subMateri[tes].map(function (s) {
       var n = GEN[s.id] ? "∞" : bankCount(s.id, "latihan"), st = S.stat[s.id], stt = statusSub(s.id), dq = dueList(s.id).length;
-      var meta = (s.kelompok ? s.kelompok + " · " : "") + (n === "∞" ? "soal dibuat otomatis" : n ? n + " soal" : "soal sedang disusun") + (st ? " · " + st.n + " jawaban · akurasi " + Math.round(avg(st.rec) * 100) + "%" : "") + (dq ? " · " + dq + " perlu diulas" : "");
-      return "<li><div><b>" + esc(s.nama) + "</b> " + chipSub(s) + (st ? chip(stt.t, stt.k) : "") + '<div class="meta">' + esc(meta) + '</div></div><div class="act">' + (M[s.id] ? '<button class="btn ghost" data-act="materi" data-sub="' + s.id + '">Materi</button>' : "") + (GEN[s.id] && GEN[s.id].v6 ? pilihLevel(s.id) : "") + '<button class="btn alt" data-act="latih" data-sub="' + s.id + '"' + (n ? "" : " disabled") + ">Latihan</button></div></li>";
+      var meta = (s.kelompok ? s.kelompok + " · " : "") + (n === "∞" ? "soal dibuat otomatis" : n ? n + " soal" + (bankHots(s.id) ? ", " + B.items.filter(function (x) { return x.sub === s.id && x.pool === "latihan" && x.hots; }).length + " di antaranya soal kasus" : "") : "soal sedang disusun") + (st ? " · " + st.n + " jawaban · akurasi " + Math.round(avg(st.rec) * 100) + "%" : "") + (dq ? " · " + dq + " perlu diulas" : "");
+      return "<li><div><b>" + esc(s.nama) + "</b> " + chipSub(s) + (st ? chip(stt.t, stt.k) : "") + '<div class="meta">' + esc(meta) + '</div></div><div class="act">' + (M[s.id] ? '<button class="btn ghost" data-act="materi" data-sub="' + s.id + '">Materi</button>' : "") + (GEN[s.id] && GEN[s.id].v6 ? pilihLevel(s.id) : "") + (bankHots(s.id) ? '<button class="btn ghost" data-act="latih" data-sub="' + s.id + '" data-hots="1" title="Hanya soal kasus HOTS">Soal kasus</button>' : "") + (GEN[s.id] && GEN[s.id].v7 ? '<button class="btn ghost" data-act="latih" data-sub="' + s.id + '" data-hots="1" title="Analogi dengan ikon benda dari dua kelompok">Model ikon</button>' : "") + '<button class="btn alt" data-act="latih" data-sub="' + s.id + '"' + (n ? "" : " disabled") + ">Latihan</button></div></li>";
     }).join("") + "</ul></div>";
   });
   return h;
 }
+function bankHots(sub) { return B.items.some(function (x) { return x.sub === sub && x.pool === "latihan" && x.hots; }); }   // v1.18
 function pilihLevel(sub) {   // v1.17: level soal gambar untuk latihan; disimpan per sub-materi
   var lv = (S.lvl || {})[sub] || 0;
   return '<select class="lvl-fig" data-sub="' + sub + '" aria-label="Level latihan ' + esc(SUBS[sub].nama.toLowerCase()) + '" style="width:auto">' + ["Semua level", "Dasar", "Menengah", "Sulit"].map(function (t, k) { return '<option value="' + k + '"' + (k === lv ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select>";
@@ -669,10 +684,10 @@ function askFinish() {                                   // v1.7: seperti CAT BK
 function vTryout() {
   if (S.run) return toSoal();
   var h = '<h1>Tryout SKD</h1><p class="muted" style="max-width:66ch">Format sama dengan SKD 2026: ' + K.skd.soal.total + " soal (TWK " + K.skd.soal.TWK + ", TIU " + K.skd.soal.TIU + ", TKP " + K.skd.soal.TKP + "), " + K.skd.menit + " menit (" + K.skd.menitTunanetra + " menit untuk pelamar disabilitas sensorik netra), dinilai dengan aturan resmi. Setiap paket memakai soal yang berbeda dan tidak dipakai di menu Latihan.</p><p class='note' style='max-width:66ch'>Seperti SKD sungguhan, <b>setiap paket hanya dinilai sekali</b>. Layar ujiannya mengikuti CAT BKN. Setelah selesai, pelajari pembahasannya dan ulangi soal yang salah.</p>";
-  h += '<p class="small muted" style="max-width:70ch">Saran: ' + esc(saranJarakTO()) + ' Semua paket memuat format kisi-kisi 2026: matriks operasi antar-kolom, kotak kosong yang berpindah, dan perbandingan kuantitatif tiga data. Paket 4–6 juga memuat tipe tambahan versi 1.2 dan 1.4.</p><p class="note" style="max-width:70ch"><b>Sejak versi 1.14,</b> bagian TIU setiap paket hanya memuat 4 soal mudah; sisanya soal sedang dan sulit, termasuk soal cerita dua langkah dan analitis dua dimensi. <b>Sejak versi 1.15,</b> bagian TWK setiap paket berisi 5 soal mudah, 15 sedang, dan 10 sulit (1, 3, dan 2 per aspek). Paket yang dikerjakan sebelum versi itu lebih mudah, jadi nilainya tidak sepenuhnya sebanding dengan paket yang dikerjakan sesudahnya.</p>';
+  h += '<p class="small muted" style="max-width:70ch">Saran: ' + esc(saranJarakTO()) + ' Semua paket memuat format kisi-kisi 2026: matriks operasi antar-kolom, kotak kosong yang berpindah, dan perbandingan kuantitatif tiga data. Paket 4–6 juga memuat tipe tambahan versi 1.2 dan 1.4.</p><p class="note" style="max-width:70ch"><b>Sejak versi 1.14,</b> bagian TIU setiap paket hanya memuat 4 soal mudah; sisanya soal sedang dan sulit, termasuk soal cerita dua langkah dan analitis dua dimensi. <b>Sejak versi 1.15,</b> bagian TWK setiap paket berisi 5 soal mudah, 15 sedang, dan 10 sulit (1, 3, dan 2 per aspek). Paket yang dikerjakan sebelum versi itu lebih mudah, jadi nilainya tidak sepenuhnya sebanding dengan paket yang dikerjakan sesudahnya. <b>Sejak versi 1.18,</b> TWK Tryout 4–6 memuat lebih banyak soal kasus: pasal atau peristiwa sejarah disebut di soal, lalu yang ditanya penerapannya. Karena itu, soal mudahnya hampir tidak ada. Tryout 1–3 tidak berubah, jadi nilai TWK-nya tidak sepenuhnya sebanding dengan Tryout 4–6. <b>Sejak versi 1.19,</b> TIU Tryout 4–6 juga memuat 1 soal analogi gambar model ikon (empat ikon benda dari dua kelompok) sebagai pengganti satu soal analogi gambar biasa yang setingkat.</p>';
   h += '<div class="g3">' + PAKET_TO.map(function (p, k) {
     var pk = paket(p), rs = resmiPaket(p), nSalah = rs ? soalSalah(rs).length : 0;
-    return '<div class="card"><h3>Tryout ' + (k + 1) + " " + (pk.siap ? chip("siap", "ok") : chip("sedang disusun", "warn")) + "</h3>" + ["TWK", "TIU", "TKP"].map(function (t) { return '<div class="meter"><span class="small">' + t + '</span><div class="bar' + (pk.ada[t] === K.skd.soal[t] ? " ok" : "") + '"><span style="width:' + pct(pk.ada[t], K.skd.soal[t]) + '%"></span></div><span class="small n">' + pk.ada[t] + "/" + K.skd.soal[t] + "</span></div>"; }).join("") +
+    return '<div class="card"><h3>Tryout ' + (k + 1) + " " + (pk.siap ? chip("siap", "ok") : chip("sedang disusun", "warn")) + "</h3>" + (k >= 3 ? '<p class="small" style="margin:-4px 0 8px">' + chip("TWK lebih banyak soal kasus", "new") + " " + chip("1 soal gambar model ikon", "new") + "</p>" : "") + ["TWK", "TIU", "TKP"].map(function (t) { return '<div class="meter"><span class="small">' + t + '</span><div class="bar' + (pk.ada[t] === K.skd.soal[t] ? " ok" : "") + '"><span style="width:' + pct(pk.ada[t], K.skd.soal[t]) + '%"></span></div><span class="small n">' + pk.ada[t] + "/" + K.skd.soal[t] + "</span></div>"; }).join("") +
       (rs ? '<p class="small" style="margin:12px 0 0">Dikerjakan ' + tgl(rs.selesai) + " · nilai <b>" + rs.skor.total + '</b></p><div class="btns" style="margin-top:8px"><button class="btn alt" data-act="hasil" data-id="' + rs.id + '">Pembahasan</button>' + (nSalah ? '<button class="btn red" data-act="to-ulang" data-id="' + rs.id + '">Ulangi ' + nSalah + " yang salah</button>" : "") + "</div></div>"
         : '<div class="btns" style="margin-top:12px"><button class="btn red" data-act="to-mulai" data-p="' + p + '"' + (pk.siap ? "" : " disabled") + ">Mulai</button></div></div>");
   }).join("") + "</div>";
@@ -794,7 +809,7 @@ function peluangHTML(x, ctx) {                           // ctx (opsional): { ta
   var sebelum = resmiTO(ctx ? ctx.sesi : S.sesi).filter(function (y) { return y.selesai < x.selesai; }).pop(), beda = "";
   if (sebelum) {
     var d = x.skor.total - sebelum.skor.total, sd = Math.sqrt(se.total * se.total + Math.pow(seTO(sebelum).total, 2));
-    beda = '<p class="small">Dibanding ' + namaSesi(sebelum) + " (" + sebelum.skor.total + "): <b>" + (d >= 0 ? "+" : "") + d + "</b> — " + (Math.abs(d) < sd ? "masih dalam batas kebetulan (±" + Math.round(sd) + "), belum bisa disebut naik atau turun." : d > 0 ? "kemungkinan kemajuan nyata." : "kemungkinan penurunan nyata; periksa sub-materi yang turun.") + "</p>";
+    beda = '<p class="small">Dibanding ' + namaSesi(sebelum) + " (" + sebelum.skor.total + "): <b>" + (d >= 0 ? "+" : "") + d + "</b> — " + (Math.abs(d) < sd ? "masih dalam batas kebetulan (±" + Math.round(sd) + "), belum bisa disebut naik atau turun." : d > 0 ? "kemungkinan kemajuan nyata." : "kemungkinan penurunan nyata; periksa sub-materi yang turun.") + esc(catatanHots(sebelum, x)) + "</p>";
   }
   return '<div class="card peluang"><h2 style="margin-top:0">Perkiraan Peluang Lolos SKD</h2><table class="stack"><thead><tr><th>Lapis</th><th>Syarat</th><th class="n">Peluang</th></tr></thead><tbody>' +
     P.rows.map(function (r) { return "<tr><td><b>" + esc(r[0]) + "</b></td><td>" + esc(r[1]) + (r[3] ? ' <span class="muted small">(' + esc(r[3]) + ")</span>" : "") + '</td><td class="n"><b>' + fmtPeluang(r[2]) + "</b></td></tr>"; }).join("") + "</tbody></table>" +
@@ -871,18 +886,38 @@ function vMateri() {
   });
   return h;
 }
+function isiMateri(x) {                                   // v1.18: isi materi berupa paragraf, daftar, tabel, atau linimasa
+  if (x == null || x === "") return "";
+  if (typeof x === "string") return "<p>" + esc(x) + "</p>";
+  if (Array.isArray(x)) return x.map(isiMateri).join("");
+  var j = x.judul ? '<p class="mjudul">' + esc(x.judul) + "</p>" : "";
+  if (x.intinya) return '<p class="intinya"><b>Intinya:</b> ' + esc(x.intinya) + "</p>";
+  if (x.daftar || x.urut) {
+    var tag = x.urut ? "ol" : "ul";
+    return j + "<" + tag + ' class="mlist">' + (x.daftar || x.urut).map(function (b) { return "<li>" + (Array.isArray(b) ? "<b>" + esc(b[0]) + "</b> " + esc(b[1]) : esc(b)) + "</li>"; }).join("") + "</" + tag + ">";
+  }
+  if (x.tabel) return j + '<div class="scroll"><table class="mtab' + (x.tabel.kolom.length > 2 ? " k3" : "") + '"><thead><tr>' + x.tabel.kolom.map(function (k) { return "<th>" + esc(k) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+    x.tabel.baris.map(function (r) { return "<tr>" + r.map(function (c, i) { return i ? '<td data-k="' + esc(x.tabel.kolom[i]) + '">' + esc(c) + "</td>" : "<td><b>" + esc(c) + "</b></td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
+  if (x.linimasa) return j + '<ol class="linimasa">' + x.linimasa.map(function (b) { return '<li><span class="lt">' + esc(b[0]) + '</span><span class="le">' + esc(b[1]) + "</span></li>"; }).join("") + "</ol>";
+  if (x.catatan) return '<p class="note">' + esc(x.catatan) + "</p>";
+  return "";
+}
 function materiPage(id, pop) {
   var m = M[id], s = SUBS[id];
-  var h = (pop ? "" : '<button class="btn ghost noprint" data-act="materi" data-sub="">← Semua materi</button><h1>' + esc(m.judul) + "</h1>") + (m.baru ? '<p>' + chip("baru 2026", "new") + " " + esc(m.baru) + "</p>" : m.format ? '<p>' + chip("format 2026", "new") + " " + esc(m.format) + "</p>" : "") + '<p style="max-width:70ch">' + esc(m.inti) + "</p>";
+  var h = (pop ? "" : '<button class="btn ghost noprint" data-act="materi" data-sub="">← Semua materi</button><h1>' + esc(m.judul) + "</h1>") + (m.baru ? '<p>' + chip("baru 2026", "new") + " " + esc(m.baru) + "</p>" : m.format ? '<p>' + chip("format 2026", "new") + " " + esc(m.format) + "</p>" : "") + (typeof m.inti === "string" ? '<p style="max-width:70ch">' + esc(m.inti) + "</p>" : '<div class="minti">' + isiMateri(m.inti) + "</div>");
   if (m.bentuk) h += '<div class="sec"><h2>Bentuk soal yang mungkin keluar</h2><ul>' + m.bentuk.map(function (b) { return "<li>" + esc(b) + "</li>"; }).join("") + "</ul>" + (m.bentukCatatan ? '<p class="note">' + esc(m.bentukCatatan) + "</p>" : "") + "</div>";
   else if (m.bentukCatatan) h += '<p class="note">' + esc(m.bentukCatatan) + "</p>";
-  h += '<div class="sec"><h2>' + esc(m.judulLangkah || "Langkah mengerjakan") + '</h2><ol class="steps">' + m.langkah.map(function (l) { return "<li><h3>" + esc(l[0]) + "</h3><p>" + esc(l[1]) + "</p>" + (l[2] ? '<div class="ex">' + esc(l[2]) + '</div><p class="muted">' + esc(l[3]) + "</p>" : "") + "</li>"; }).join("") + "</ol>" + (m.hafalan ? '<p class="note" style="margin-top:14px">' + esc(m.hafalan) + "</p>" : "") + "</div>";
+  h += '<div class="sec"><h2>' + esc(m.judulLangkah || "Langkah mengerjakan") + '</h2><ol class="steps">' + m.langkah.map(function (l) { var contoh = typeof l[2] === "string"; return "<li><h3>" + esc(l[0]) + "</h3>" + isiMateri(contoh ? l[1] : l.slice(1)) + (contoh && l[2] ? '<div class="ex">' + esc(l[2]) + '</div><p class="muted">' + esc(l[3]) + "</p>" : "") + "</li>"; }).join("") + "</ol>" + (m.hafalan ? '<p class="note" style="margin-top:14px">' + esc(m.hafalan) + "</p>" : "") + "</div>";
   if (m.tingkat) h += '<div class="sec"><h2>Bertahap dari Dasar ke Sulit</h2><p class="muted small" style="max-width:66ch">Level di sini sama dengan level soal latihan dan tryout. Kuasai satu level dulu sebelum pindah ke level berikutnya.</p>' +   // v1.17
     m.tingkat.map(function (t) { return '<div class="card tingkat"><h3 style="margin-top:0">' + chip(t.level, t.level === "Sulit" ? "warn" : t.level === "Menengah" ? "new" : "") + " " + esc(t.judul) + '</h3><ol class="steps">' + t.langkah.map(function (l) { return "<li><h3>" + esc(l[0]) + "</h3><p>" + esc(l[1]) + "</p></li>"; }).join("") + "</ol></div>"; }).join("") + "</div>";
+  if (m.varian) h += '<div class="sec"><h2>' + esc(m.varian.judul) + "</h2>" + (m.varian.pengantar ? '<p class="muted small" style="max-width:66ch">' + esc(m.varian.pengantar) + "</p>" : "") +   // v1.19: varian soal (model ikon)
+    '<div class="card tingkat"><ol class="steps">' + m.varian.langkah.map(function (l) { return "<li><h3>" + esc(l[0]) + "</h3>" + isiMateri(l.slice(1)) + "</li>"; }).join("") + "</ol></div>" +
+    (m.varian.jebakan ? '<h3 style="margin:18px 0 8px">Jebakan model ikon</h3><ul class="jebak">' + m.varian.jebakan.map(function (j) { return "<li><b>" + esc(j[0]) + "</b>" + isiMateri(j[1]) + (j[2] ? '<p class="hindari"><b>Cara menghindari:</b> ' + esc(j[2]) + "</p>" : "") + "</li>"; }).join("") + "</ul>" : "") + "</div>";
   if (!pop) h += contohHTML(id);
-  if (m.jebakan) h += '<div class="sec"><h2>Jebakan yang sering muncul</h2><dl class="kv" style="grid-template-columns:minmax(0,1fr);gap:2px">' + m.jebakan.map(function (j) { return "<dt><b style=\"color:var(--ink)\">" + esc(j[0]) + "</b></dt><dd style=\"font-weight:400;margin-bottom:10px\">" + esc(j[1]) + "</dd>"; }).join("") + "</dl></div>";
+  if (m.jebakan) h += '<div class="sec"><h2>' + esc(m.jebakanJudul || "Jebakan yang sering muncul") + "</h2>" + (m.jebakanPengantar ? '<p class="muted small" style="max-width:66ch">' + esc(m.jebakanPengantar) + "</p>" : "") + '<ul class="jebak">' + m.jebakan.map(function (j) { return "<li><b>" + esc(j[0]) + "</b>" + isiMateri(j[1]) + (j[2] ? '<p class="hindari"><b>Cara menghindari:</b> ' + esc(j[2]) + "</p>" : "") + "</li>"; }).join("") + "</ul></div>";   // v1.18
+  if (m.kamus) h += '<div class="sec"><h2>Kamus jebakan</h2><p class="muted small" style="max-width:66ch">Label yang dipakai di awal alasan pilihan salah. Bila jawabanmu salah, cocokkan labelnya dengan baris di sini.</p>' + isiMateri(m.kamus) + "</div>";   // v1.18
   if (m.tips) h += '<div class="sec"><h2>Cara cepat dan batasnya</h2>' + m.tips.map(function (t) { return '<div class="card"><p style="margin:0 0 4px"><b>' + esc(t.tip) + '</b></p><p class="muted small" style="margin:0">Batasnya: ' + esc(t.batas) + "</p></div>"; }).join("") + "</div>";
-  if (!pop && GEN[id] && GEN[id].v6) return h + '<div class="btns sec">' + ["Dasar", "Menengah", "Sulit"].map(function (t, k) { return '<button class="btn ' + (k ? "alt" : "red") + '" data-act="latih-lv" data-sub="' + id + '" data-lv="' + (k + 1) + '">Latihan ' + t.toLowerCase() + "</button>"; }).join("") + "</div>";
+  if (!pop && GEN[id] && GEN[id].v6) return h + '<div class="btns sec">' + ["Dasar", "Menengah", "Sulit"].map(function (t, k) { return '<button class="btn ' + (k ? "alt" : "red") + '" data-act="latih-lv" data-sub="' + id + '" data-lv="' + (k + 1) + '">Latihan ' + t.toLowerCase() + "</button>"; }).join("") + (GEN[id].v7 ? '<button class="btn alt" data-act="latih" data-sub="' + id + '" data-hots="1">Latihan model ikon</button>' : "") + "</div>";
   return pop ? h : h + '<div class="btns sec"><button class="btn red" data-act="latih" data-sub="' + id + '">Latihan ' + esc(s.nama.toLowerCase()) + "</button></div>";
 }
 
@@ -890,6 +925,12 @@ function materiPage(id, pop) {
 var LAPC = "semua", LAPD = "", LAPS = "";                // cakupan laporan: semua | to:<id> | lat:<id> | rentang (dari LAPD sampai LAPS)
 var MODE_LAT = { baru: 1, ulas: 1, ulang: 1 };
 function sesiLat() { return S.sesi.filter(function (x) { return MODE_LAT[x.mode]; }); }
+function adaHots(x) { return !!(x && x.det && x.det.some(function (d) { return /^(NAS|INT|BEL|EMP)-X\d/.test(d.id); })); }   // v1.18: paket TWK berisi soal kasus HOTS
+function adaIkon(x) { return !!(x && x.det && x.det.some(function (d) { return /^GFI_/.test(d.id); })); }   // v1.19: paket TIU berisi soal model ikon
+function catatanHots(a, b) {
+  if (adaHots(a) === adaHots(b)) return "";
+  return " TWK di " + namaSesi(adaHots(a) ? a : b) + " memuat lebih banyak soal kasus (versi 1.18), jadi selisih nilai TWK sebagian disebabkan bentuk soalnya." + (adaIkon(a) !== adaIkon(b) ? " Paket itu juga memuat 1 soal analogi gambar model ikon di TIU (versi 1.19)." : "");
+}
 function namaSesi(x) { return x.mode === "diag" ? "Diagnostik" : x.mode === "demo" ? "Demo" : "Tryout " + x.paket.slice(2); }
 function cakupanBar() {
   var tos = S.sesi.filter(function (x) { return x.det && x.mode !== "demo"; }), lat = sesiLat();
@@ -1092,7 +1133,7 @@ function simpulanUnggahan(R) {
     L.push("Tryout terakhir (" + namaSesi(x) + ", " + tgl(x.selesai) + "): nilai " + x.skor.total + " — " + l.t.toLowerCase() + (x._ulang ? ". Paket ini pernah dikerjakan, jadi nilainya cenderung lebih tinggi dari kemampuan sebenarnya" : "") + ".");
     if (R.pertama.length >= 2) {
       var a = R.pertama[0], b = R.pertama[R.pertama.length - 1], d = b.skor.total - a.skor.total, sd = Math.sqrt(Math.pow(seTO(a).total, 2) + Math.pow(seTO(b).total, 2));
-      L.push("Dari " + namaSesi(a) + " (" + a.skor.total + ") ke " + namaSesi(b) + " (" + b.skor.total + "): " + (d >= 0 ? "+" : "") + d + ". " + (Math.abs(d) < sd ? "Selisih ini masih dalam batas kebetulan (±" + Math.round(sd) + "), jadi belum bisa disebut naik atau turun." : d > 0 ? "Selisihnya lebih besar dari batas kebetulan (±" + Math.round(sd) + "), jadi kemungkinan kemajuan nyata." : "Selisihnya lebih besar dari batas kebetulan (±" + Math.round(sd) + "), jadi kemungkinan penurunan nyata. Cek kurang tidur, waktu, atau sub-materi yang jarang dilatih.") + " Tingkat kesulitan antarpaket belum disetarakan, jadi bandingkan juga per sub-materi di bawah.");
+      L.push("Dari " + namaSesi(a) + " (" + a.skor.total + ") ke " + namaSesi(b) + " (" + b.skor.total + "): " + (d >= 0 ? "+" : "") + d + ". " + (Math.abs(d) < sd ? "Selisih ini masih dalam batas kebetulan (±" + Math.round(sd) + "), jadi belum bisa disebut naik atau turun." : d > 0 ? "Selisihnya lebih besar dari batas kebetulan (±" + Math.round(sd) + "), jadi kemungkinan kemajuan nyata." : "Selisihnya lebih besar dari batas kebetulan (±" + Math.round(sd) + "), jadi kemungkinan penurunan nyata. Cek kurang tidur, waktu, atau sub-materi yang jarang dilatih.") + " Tingkat kesulitan antarpaket belum disetarakan, jadi bandingkan juga per sub-materi di bawah." + catatanHots(a, b));
     } else L.push("Baru ada satu paket tryout. Kerjakan paket lain untuk melihat perkembangan; mengulang paket yang sama tidak bisa dipakai mengukur kemajuan.");
   } else L.push("Belum ada tryout dalam data ini. Tanpa tryout, perkiraan nilai SKD belum bisa dibuat; ringkasan di bawah hanya dari latihan.");
   var lemah = pr.filter(function (x) { return x.gap > 0.05; }).sort(function (a, b) { return b.gap - a.gap; }).slice(0, 3);
@@ -1181,7 +1222,7 @@ var ACT = {
   modal: function (el) { var a = modalActs[+el.dataset.k]; closeModal(); if (a && a.fn) a.fn(); },
   "edit-profil": function () { editProfil = true; render(true); },
   "pakai-custom": function () { S.profil.mode = "custom"; save(); toast("Target disimpan: total " + target().total); render(true); },
-  latih: function (el) { startLatihan("baru", el.dataset.sub); },
+  latih: function (el) { startLatihan("baru", el.dataset.sub, null, el.dataset.hots === "1"); },
   "latih-lv": function (el) { S.lvl = S.lvl || {}; S.lvl[el.dataset.sub] = +el.dataset.lv; save(); startLatihan("baru", el.dataset.sub); },
   ulas: function () { startLatihan("ulas", null); },
   "ct-pilih": function (el) { var c = el.closest(".contoh"), key = c.dataset.sub + ":" + c.dataset.k; CT[key] = { p: +el.dataset.i, rev: true }; c.outerHTML = contohCard(c.dataset.sub, +c.dataset.k); },
