@@ -18,6 +18,8 @@ const terbaik = it => it.skor ? it.opsi[it.skor.indexOf(5)] : it.opsi[it.kunci];
 const situasi = it => it.tes === 'TKP' || /Sikap Anda|Usulan Anda|Sikap ini|Kebijakan ini|Kegiatan ini|mencerminkan|tecermin|menonjol/.test(it.stem);
 // Ditelaah 12 Des 2026: temanya bersinggungan, tetapi dilema atau jawaban terbaiknya berbeda.
 const TELAAH = new Set([
+  // v1.18: BEL-H16 (gugatan jalan tol, taat putusan) dan BEL-T405 (pemilu dan pajak) sama-sama berkunci "sadar berbangsa dan bernegara", tetapi kasusnya berbeda; pilihannya memang lima nilai dasar yang sama.
+  'BEL-H16~BEL-T405',
   'RAD-L37~RAD-T602', 'JEJ-L14~JEJ-T601', 'TIK-L35~TIK-T601', 'RAD-L43~RAD-T606', 'PEL-L42~PEL-T608', 'PRO-T508~PRO-T608',
   'SOS-L15~SOS-T606', 'SOS-L30~SOS-T205', 'JEJ-L16~JEJ-T405', 'JEJ-L10~JEJ-T405', 'JEJ-L31~JEJ-T404', 'JEJ-L06~JEJ-T606',
   'PEL-L07~PEL-T508', 'RAD-L32~RAD-T102', 'PEL-L09~PEL-T208', 'PEL-L34~PEL-T208', 'PEL-T208~PEL-T507', 'PRO-L43~PRO-T608',

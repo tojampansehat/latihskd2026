@@ -4,13 +4,28 @@
 // - contoh tulisan sendiri: format lengkap, skor TKP 1–5 masing-masing sekali, dan tidak mirip soal di bank
 // Pemakaian: node tests/cek-contoh.js
 global.window = globalThis; const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..') + '/';
-['js/gen-deret.js', 'js/gen-numerik.js', 'js/gen-verbal.js', 'js/gen-figural.js', 'js/gen-figural6.js', 'js/materi.js', 'js/materi-contoh.js', 'js/bank/core.js'].forEach(f => require(R + f));
+['js/gen-deret.js', 'js/gen-numerik.js', 'js/gen-verbal.js', 'js/gen-figural.js', 'js/gen-figural6.js', 'js/ikon.js', 'js/gen-ikon.js', 'js/materi.js', 'js/materi-contoh.js', 'js/bank/core.js'].forEach(f => require(R + f));
 fs.readdirSync(R + 'js/bank').filter(f => f !== 'core.js').forEach(f => require(R + 'js/bank/' + f));
 const N = GEN_NUMERIK, V = GEN_VERBAL, FG = GEN_FIGURAL;
 const GEN = { deret_angka: GEN_DERET, berhitung: N.berhitung, perbandingan_kuantitatif: N.perbandingan_kuantitatif, soal_cerita: N.soal_cerita, silogisme: V.silogisme, analitis: V.analitis, serial: FG.serial, analogi_gambar: FG.analogi_gambar, penalaran_matriks: FG.penalaran_matriks };
 const LET = 'ABCDE'; let gagal = 0, n = 0;
 // Pasangan yang sudah ditelaah manual (9 Des 2026): kata-katanya mirip, tetapi situasinya berbeda.
 const TELAAH = { 'pelayanan_publik #1': 'PEL-T101', 'jejaring_kerja #1': 'JEJ-T606' };
+const teksOk = x => typeof x === 'string' && x.trim().length > 0 && !/\s{2,}|\[object/.test(x);
+const blokOk = x => {
+  if (typeof x === 'string') return teksOk(x);
+  if (Array.isArray(x)) return x.length > 0 && x.every(blokOk);
+  if (!x || typeof x !== 'object') return false;
+  const kunci = Object.keys(x).filter(k => k !== 'judul'); if (kunci.length !== 1) return false;
+  if (x.judul != null && !teksOk(x.judul)) return false;
+  const k = kunci[0], v = x[k];
+  if (k === 'intinya' || k === 'catatan') return teksOk(v);
+  if (k === 'urut') return Array.isArray(v) && v.length > 0 && v.every(teksOk);
+  if (k === 'daftar') return Array.isArray(v) && v.length > 0 && v.every(b => teksOk(b) || (Array.isArray(b) && b.length === 2 && b.every(teksOk)));
+  if (k === 'linimasa') return Array.isArray(v) && v.length > 1 && v.every(b => Array.isArray(b) && b.length === 2 && b.every(teksOk));
+  if (k === 'tabel') return v && Array.isArray(v.kolom) && v.kolom.length > 1 && v.kolom.every(teksOk) && Array.isArray(v.baris) && v.baris.length > 0 && v.baris.every(r => Array.isArray(r) && r.length === v.kolom.length && r.every(teksOk));
+  return false;
+};
 const ok = (c, m) => { if (!c) { gagal++; console.log('GAGAL:', m); } };
 const kata = t => new Set(t.toLowerCase().replace(/[^a-z0-9à-ÿ ]/g, ' ').split(/\s+/).filter(w => w.length > 3));
 const mirip = (a, b) => { const A = kata(a), B = kata(b); let i = 0; A.forEach(w => { if (B.has(w)) i++; }); return i / Math.max(1, Math.min(A.size, B.size)); };
@@ -18,8 +33,11 @@ const mirip = (a, b) => { const A = kata(a), B = kata(b); let i = 0; A.forEach(w
 // (v1.10: koma yang hilang di materi perbandingan kuantitatif sempat membuat halamannya gagal tampil)
 for (const sub in MATERI) {
   const m = MATERI[sub];
-  (m.langkah || []).forEach((l, i) => ok(Array.isArray(l) && l.length >= 2 && l.every(x => typeof x === 'string' || Array.isArray(x) || typeof x === 'number'), sub + ': langkah #' + (i + 1) + ' rusak'));
-  (m.jebakan || []).forEach((l, i) => ok(Array.isArray(l) && l.length === 2, sub + ': jebakan #' + (i + 1) + ' rusak'));
+  // v1.18: isi boleh berupa blok (intinya, daftar, urut, tabel, linimasa, catatan); langkah [judul, isi, contoh?, penjelasan?] atau [judul, blok, blok, ...]
+  ok(m.inti && blokOk(m.inti), sub + ': inti rusak');
+  if (m.kamus) ok(blokOk(m.kamus), sub + ': kamus jebakan rusak');
+  (m.langkah || []).forEach((l, i) => ok(Array.isArray(l) && l.length >= 2 && typeof l[0] === 'string' && (typeof l[2] === 'string' ? blokOk(l[1]) && typeof l[3] === 'string' && l.slice(4).every(x => typeof x === 'string' || Array.isArray(x) || typeof x === 'number') : l.slice(1).every(blokOk)), sub + ': langkah #' + (i + 1) + ' rusak'));
+  (m.jebakan || []).forEach((l, i) => ok(Array.isArray(l) && (l.length === 2 || l.length === 3) && typeof l[0] === 'string' && blokOk(l[1]) && (l.length === 2 || (typeof l[2] === 'string' && l[2].length > 10)), sub + ': jebakan #' + (i + 1) + ' rusak'));
   (m.tips || []).forEach((t, i) => ok(t && t.tip && t.batas, sub + ': tips #' + (i + 1) + ' rusak'));
   (m.tingkat || []).forEach((t, i) => ok(['Dasar', 'Menengah', 'Sulit'][i] === t.level && t.judul && Array.isArray(t.langkah) && t.langkah.length && t.langkah.every(l => Array.isArray(l) && l.length === 2 && l.every(x => typeof x === 'string' && x.length > 5)), sub + ': bagian level #' + (i + 1) + ' rusak'));   // v1.17
 }

@@ -119,6 +119,8 @@ textarea{min-height:140px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace}
 .opt.fig .bub{margin:0}
 .opt.fig .why{font-size:12px;margin:0}
 .figwhy{list-style:none;padding:0;margin:10px 0 0;max-width:600px;font-size:14px;color:var(--mute)}.figwhy li{margin:3px 0}.figwhy b{color:var(--ink,inherit)}
+.figbox svg.ikon{max-width:420px}
+@media(max-width:600px){.opts.figs.ikon{grid-template-columns:repeat(3,minmax(0,1fr))}.opts.figs.ikon .opt.fig svg{max-width:112px}}
 @media(max-width:600px){.opts.figs{gap:5px}.opt.fig{padding:6px 2px}.opt.fig .bub{width:24px;height:24px;font-size:12px}}
 .fb{margin-top:16px;padding:14px 16px;border-radius:10px;background:var(--shade);border:1px solid var(--line);max-width:76ch}
 .fb h3{margin:0 0 6px}
@@ -155,8 +157,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* materi */
 .steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:12px}
-.steps li{counter-increment:s;position:relative;padding:14px 16px 14px 58px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:50%;border:2px solid var(--ljk);color:var(--ljk);display:grid;place-items:center;font:800 14px/1 var(--disp)}
+.steps>li{counter-increment:s;position:relative;padding:14px 16px 14px 58px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.steps>li::before{content:counter(s);position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:50%;border:2px solid var(--ljk);color:var(--ljk);display:grid;place-items:center;font:800 14px/1 var(--disp)}
 .ex{font-family:var(--disp);font-weight:600;font-size:18px;margin:6px 0 2px}
 
 /* dialog */
@@ -244,3 +246,22 @@ fieldset.lapor label{display:flex;gap:8px;align-items:center;font-size:.95rem}
   .stepper li.done::before{border-left-style:solid;border-color:var(--ink)}
   .stepper .isi{margin-top:0}
 }
+
+/* v1.18: isi materi terstruktur */
+.steps>li>p,.minti p{max-width:72ch}
+.steps>li h3{margin:0 0 6px}
+.mlist{margin:6px 0 8px;padding-left:1.25em;max-width:72ch}.mlist li{margin:3px 0}
+.mlist li::marker{color:var(--ljk)}
+.mjudul{margin:10px 0 2px;font-weight:600}
+.intinya{border-left:3px solid var(--ljk);padding:4px 0 4px 12px;margin:4px 0 8px;max-width:72ch}
+.mtab{margin:6px 0 10px;font-size:15px}.mtab td{vertical-align:top}.mtab td:first-child{white-space:nowrap;padding-right:14px}
+@media(max-width:600px){.mtab thead{display:none}.mtab tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}.mtab td{display:block;border:0;padding:2px 0}.mtab td:first-child{white-space:normal;padding-right:0}.mtab.k3 td[data-k]::before{content:attr(data-k) ": ";color:var(--mute)}}
+.linimasa{list-style:none;margin:8px 0 10px;padding:0 0 0 18px;border-left:2px solid var(--ljk);max-width:72ch}
+.linimasa li{position:relative;margin:0 0 12px;padding-left:4px}
+.linimasa li::before{content:"";position:absolute;left:-25px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--bg);border:2px solid var(--ljk)}
+.linimasa .lt{display:block;font-weight:700;font-variant-numeric:tabular-nums}
+.linimasa .le{display:block}
+.jebak{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.jebak>li{border:1px solid var(--line);border-left:3px solid var(--ljk);border-radius:10px;padding:12px 14px;background:var(--card)}
+.jebak>li>b{display:block;margin-bottom:2px}.jebak p{margin:4px 0;max-width:72ch}
+.hindari{font-size:15px}.hindari b{color:var(--ljk)}

@@ -95,7 +95,7 @@ async def main():
     s=await st(pg); cek("tunanetra otomatis nonaktif bila jenis kebutuhan bukan disabilitas", s["profil"]["tunanetra"] is False and s["profil"]["jenis"]=="umum", "")
     # 11. v1.1: baca materi dari pembahasan + laporkan soal + salin & kosongkan laporan
     await pg.goto(U+"#latihan"); await pg.wait_for_selector('[data-act="latih"][data-sub="nasionalisme"]')
-    await pg.click('[data-act="latih"][data-sub="nasionalisme"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
+    await pg.click('[data-act="latih"][data-sub="nasionalisme"]:not([data-hots])'); await pg.wait_for_selector('[data-act="l-pilih"]')
     await pg.click('[data-act="l-pilih"][data-i="0"]'); await pg.wait_for_selector(".fb .fb-act")
     await pg.click('.fb [data-act="m-pop"]'); await pg.wait_for_selector("#modal:not([hidden]) .pop")
     judul=await pg.inner_text("#modal-title"); isi=await pg.inner_text("#modal-body")
@@ -124,7 +124,7 @@ async def main():
     cek("kosongkan daftar laporan", (await st(pg)).get("lapor")==[], "")
     # 12. v1.2: latihan memakai tipe baru (soal kedua diambil dari ruang seed v2)
     await pg.goto(U+"#latihan"); await pg.click('.nav a[data-v="latihan"]'); await pg.wait_for_selector('[data-act="latih"][data-sub="serial"]')
-    await pg.click('[data-act="latih"][data-sub="serial"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
+    await pg.click('[data-act="latih"][data-sub="serial"]:not([data-hots])'); await pg.wait_for_selector('[data-act="l-pilih"]')
     await pg.click('[data-act="l-pilih"][data-i="0"]'); await pg.wait_for_selector('[data-act="l-next"]'); await pg.click('[data-act="l-next"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
     s=await st(pg); ids=[k for k in s["gen"] if k.startswith("GF")]
     cek("latihan serial hanya memakai soal gambar berlevel (v1.17)", s["seeds"].get("serial_v6",1)>1 and ids and all(k.startswith("GF6S") for k in ids), f"{len(ids)} soal")
@@ -132,7 +132,7 @@ async def main():
     # 13. v1.4: latihan berhitung, perbandingan kuantitatif, dan analitis memakai ruang seed tipe tambahan
     for sub in ["berhitung", "perbandingan_kuantitatif", "analitis", "penalaran_matriks"]:
       await pg.goto(U+"#latihan"); await pg.click('.nav a[data-v="latihan"]'); await pg.wait_for_selector(f'[data-act="latih"][data-sub="{sub}"]')
-      await pg.click(f'[data-act="latih"][data-sub="{sub}"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
+      await pg.click(f'[data-act="latih"][data-sub="{sub}"]:not([data-hots])'); await pg.wait_for_selector('[data-act="l-pilih"]')
       ruang = "_v6" if sub=="penalaran_matriks" else "_v2"
       s=await st(pg); cek(f"latihan {sub} mengambil soal dari ruang seed {ruang}", s["seeds"].get(sub+ruang,1)>1, str(s["seeds"].get(sub+ruang)))
       if sub=="perbandingan_kuantitatif": ids=await pg.evaluate("(function(n){var G=GEN_NUMERIK.perbandingan_kuantitatif,o=[];for(var k=1;k<n;k++){var it=G.make(G.v3+k);if(it)o.push(it.id)}return o})("+str(s["seeds"].get(sub+"_v3",1))+")"); cek("latihan PK mengambil soal tiga data versi v1.6 (GPK4)", s["seeds"].get(sub+"_v3",1)>1 and ids and all(k.startswith("GPK4_") for k in ids), str(ids[:2]))
@@ -228,7 +228,7 @@ async def main():
     # 21. v1.17: level soal gambar di latihan dan materi, alasan pengecoh gambar
     await pg.goto(U+"#latihan"); await pg.click('.nav a[data-v="latihan"]'); await pg.wait_for_selector('select.lvl-fig[data-sub="analogi_gambar"]')
     await pg.select_option('select.lvl-fig[data-sub="analogi_gambar"]', "3")
-    await pg.click('[data-act="latih"][data-sub="analogi_gambar"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
+    await pg.click('[data-act="latih"][data-sub="analogi_gambar"]:not([data-hots])'); await pg.wait_for_selector('[data-act="l-pilih"]')
     lv=[]; nw=0
     for q in range(4):
       lv.append((await pg.inner_text(".qhead")).split("·")[2].strip().split("\n")[0])
@@ -236,6 +236,14 @@ async def main():
       await pg.click('[data-act="l-next"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
     s=await st(pg)
     cek("latihan analogi level Sulit: semua soal Sulit, pilihan level tersimpan, alasan pengecoh tampil di bawah gambar", all(x.startswith("Sulit") for x in lv) and s.get("lvl",{}).get("analogi_gambar")==3 and s["seeds"].get("analogi_gambar_v6_L3",1)>1 and nw==4, f"{lv} {nw} {s.get('lvl')}")
+    # 22. v1.18–v1.19: tombol "Soal kasus" (TWK) dan "Model ikon" (analogi gambar) membuka mode khusus, tombol Latihan tetap mode biasa
+    await pg.goto(U+"#latihan"); await pg.click('.nav a[data-v="latihan"]'); await pg.wait_for_selector('[data-act="latih"][data-sub="analogi_gambar"][data-hots="1"]')
+    await pg.click('[data-act="latih"][data-sub="analogi_gambar"][data-hots="1"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
+    ikon=await pg.locator(".figbox svg.ikon").count(); s=await st(pg)
+    await pg.goto(U+"#latihan"); await pg.click('.nav a[data-v="latihan"]'); await pg.wait_for_selector('[data-act="latih"][data-sub="nasionalisme"][data-hots="1"]')
+    await pg.click('[data-act="latih"][data-sub="nasionalisme"][data-hots="1"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
+    stem=await pg.inner_text(".stem") if await pg.locator(".stem").count() else ""
+    cek("tombol Model ikon membuka soal model ikon; tombol Soal kasus membuka soal kasus", ikon==1 and any(k.startswith("analogi_gambar_ikon") for k in s.get("seeds",{})) and len(stem)>80, f"ikon={ikon} seeds={[k for k in s.get('seeds',{}) if 'ikon' in k]} stem={len(stem)}")
     await pg.click('.nav a[data-v="latihan"]')
     await pg.goto(U+"#materi"); await pg.wait_for_selector('[data-act="materi"][data-sub="serial"]'); await pg.click('[data-act="materi"][data-sub="serial"]'); await pg.wait_for_selector('[data-act="latih-lv"]')
     tv=await pg.inner_text("#view"); nt=await pg.locator(".card.tingkat").count(); nb=await pg.locator('[data-act="latih-lv"]').count(); nc=await pg.locator(".contoh").count()

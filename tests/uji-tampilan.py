@@ -23,7 +23,7 @@ async def main():
     await pg.screenshot(path=f"{OUT}/02-beranda.png",full_page=True)
     # latihan induktif
     await pg.goto("http://127.0.0.1:8765/index.html#latihan"); await pg.wait_for_selector(".subs")
-    await pg.click('[data-act="latih"][data-sub="penalaran_induktif"]')
+    await pg.click('[data-act="latih"][data-sub="penalaran_induktif"]:not([data-hots])')
     for i in range(10):
       await pg.wait_for_selector('[data-act="l-pilih"]')
       await pg.click(f'[data-act="l-pilih"][data-i="{i%5}"]')
@@ -40,7 +40,7 @@ async def main():
       await pg.click('[data-act="l-stop"]')
     # deret latihan via keyboard
     await pg.click('.nav a[data-v="latihan"]'); await pg.wait_for_selector(".subs")
-    await pg.click('[data-act="latih"][data-sub="deret_angka"]')
+    await pg.click('[data-act="latih"][data-sub="deret_angka"]:not([data-hots])')
     await pg.wait_for_selector(".deret, .tabel-angka")
     await pg.keyboard.press("b"); await pg.wait_for_selector(".fb"); await pg.keyboard.press("Enter")
     await pg.wait_for_selector(".deret, .tabel-angka"); print("deret soal2 qhead:", await pg.inner_text(".qhead"))
@@ -48,7 +48,7 @@ async def main():
     # numerik
     for sub in ["berhitung","perbandingan_kuantitatif","soal_cerita"]:
       await pg.click('.nav a[data-v="latihan"]'); await pg.wait_for_selector(".subs")
-      await pg.click(f'[data-act="latih"][data-sub="{sub}"]')
+      await pg.click(f'[data-act="latih"][data-sub="{sub}"]:not([data-hots])')
       for i in range(3):
         await pg.wait_for_selector('[data-act="l-pilih"]'); await pg.click('[data-act="l-pilih"][data-i="2"]'); await pg.wait_for_selector(".fb")
         if i==0: await pg.screenshot(path=f"{OUT}/15-{sub}.png",full_page=True)
@@ -95,7 +95,7 @@ async def main():
     print("mobile laporan scrollWidth", await mp.evaluate("document.documentElement.scrollWidth"))
     await mp.goto("http://127.0.0.1:8765/index.html#unggah"); await mp.wait_for_selector("#u-lokal"); await mp.check("#u-lokal"); await mp.wait_for_timeout(300); await mp.screenshot(path=f"{OUT}/13b-m-unggah-dark.png",full_page=True)
     print("mobile unggah scrollWidth", await mp.evaluate("document.documentElement.scrollWidth"))
-    await mp.goto("http://127.0.0.1:8765/index.html#latihan"); await mp.click('[data-act="latih"][data-sub="penalaran_induktif"]'); await mp.wait_for_selector('[data-act="l-pilih"]'); await mp.click('[data-act="l-pilih"][data-i="0"]'); await mp.screenshot(path=f"{OUT}/14-m-soal.png",full_page=True)
+    await mp.goto("http://127.0.0.1:8765/index.html#latihan"); await mp.click('[data-act="latih"][data-sub="penalaran_induktif"]:not([data-hots])'); await mp.wait_for_selector('[data-act="l-pilih"]'); await mp.click('[data-act="l-pilih"][data-i="0"]'); await mp.screenshot(path=f"{OUT}/14-m-soal.png",full_page=True)
     print("mobile soal scrollWidth", await mp.evaluate("document.documentElement.scrollWidth"))
     await b.close()
 try: asyncio.run(main())
