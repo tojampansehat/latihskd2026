@@ -4,7 +4,7 @@
 // - contoh tulisan sendiri: format lengkap, skor TKP 1–5 masing-masing sekali, dan tidak mirip soal di bank
 // Pemakaian: node tests/cek-contoh.js
 global.window = globalThis; const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..') + '/';
-['js/gen-deret.js', 'js/gen-numerik.js', 'js/gen-verbal.js', 'js/gen-figural.js', 'js/gen-figural6.js', 'js/ikon.js', 'js/gen-ikon.js', 'js/materi.js', 'js/materi-contoh.js', 'js/bank/core.js'].forEach(f => require(R + f));
+['js/gen-deret.js', 'js/gen-numerik.js', 'js/gen-verbal.js', 'js/gen-figural.js', 'js/gen-figural6.js', 'js/ikon.js', 'js/gen-ikon.js', 'js/ikon-materi.js', 'js/materi.js', 'js/materi-contoh.js', 'js/bank/core.js'].forEach(f => require(R + f));
 fs.readdirSync(R + 'js/bank').filter(f => f !== 'core.js').forEach(f => require(R + 'js/bank/' + f));
 const N = GEN_NUMERIK, V = GEN_VERBAL, FG = GEN_FIGURAL;
 const GEN = { deret_angka: GEN_DERET, berhitung: N.berhitung, perbandingan_kuantitatif: N.perbandingan_kuantitatif, soal_cerita: N.soal_cerita, silogisme: V.silogisme, analitis: V.analitis, serial: FG.serial, analogi_gambar: FG.analogi_gambar, penalaran_matriks: FG.penalaran_matriks };
@@ -23,6 +23,7 @@ const blokOk = x => {
   if (k === 'urut') return Array.isArray(v) && v.length > 0 && v.every(teksOk);
   if (k === 'daftar') return Array.isArray(v) && v.length > 0 && v.every(b => teksOk(b) || (Array.isArray(b) && b.length === 2 && b.every(teksOk)));
   if (k === 'linimasa') return Array.isArray(v) && v.length > 1 && v.every(b => Array.isArray(b) && b.length === 2 && b.every(teksOk));
+  if (k === 'gambar') return typeof v === 'string' && /^ikon-(posisi|kelompok|gerak|contoh)$/.test(v) && IKON_MATERI.buat(v).length > 500;   // v1.20
   if (k === 'tabel') return v && Array.isArray(v.kolom) && v.kolom.length > 1 && v.kolom.every(teksOk) && Array.isArray(v.baris) && v.baris.length > 0 && v.baris.every(r => Array.isArray(r) && r.length === v.kolom.length && r.every(teksOk));
   return false;
 };

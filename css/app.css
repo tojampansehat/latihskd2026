@@ -265,3 +265,18 @@ fieldset.lapor label{display:flex;gap:8px;align-items:center;font-size:.95rem}
 .jebak>li{border:1px solid var(--line);border-left:3px solid var(--ljk);border-radius:10px;padding:12px 14px;background:var(--card)}
 .jebak>li>b{display:block;margin-bottom:2px}.jebak p{margin:4px 0;max-width:72ch}
 .hindari{font-size:15px}.hindari b{color:var(--ljk)}
+/* v1.20: gambar penjelas materi model ikon */
+.mgambar{margin:10px 0 14px;color:var(--ink)}
+.mgambar svg.mfig{display:block;width:100%;height:auto;max-width:340px}
+.mgambar svg.mfig text{fill:currentColor;font-family:inherit}
+.mfig .bingkai{fill:none;stroke:currentColor;stroke-width:2}
+.mfig .sekat{fill:none;stroke:var(--line);stroke-width:1.5}
+.mfig .satu{fill:currentColor;opacity:.16}
+.mfig .cermin{fill:none;stroke:currentColor;stroke-width:2;stroke-dasharray:5 4;opacity:.75}
+.mfig .panah{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.mgerak{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.mgerak figure{margin:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--shade)}
+.mgerak figure svg.mfig{max-width:220px}
+.mgerak figcaption{font-size:13px;margin-top:6px;color:var(--mute)}
+.mcontoh-ikon .figbox.kecil svg{max-width:120px}
+.mcontoh-ikon .mtab{max-width:560px}

@@ -250,6 +250,18 @@ async def main():
     await pg.click('[data-act="latih-lv"][data-lv="1"]'); await pg.wait_for_selector('[data-act="l-pilih"]')
     lv1 = (await pg.inner_text(".qhead")).split("·")[2].strip().split("\n")[0]
     cek("materi serial: bagian Dasar/Menengah/Sulit, 3 contoh per level, tombol latihan per level", "Bertahap dari Dasar ke Sulit" in tv and nt==3 and nb==3 and nc==3 and lv1.startswith("Dasar"), f"{nt} {nb} {nc} {lv1}")
+    # 23. v1.20: unduh data jawaban tanpa identitas (pilihan pertama per soal) untuk menilai pengecoh
+    s=await st(pg); nama=(s.get("profil") or {}).get("nama") or ""
+    await pg.goto(U+"#laporan"); await pg.wait_for_selector('[data-act="j-unduh"]')
+    async with pg.expect_download() as dl3: await pg.click('[data-act="j-unduh"]')
+    tj=open(await (await dl3.value).path(), encoding="utf-8").read(); jj=json.loads(tj)
+    nilai=list(jj["j"].values()); p1=[k for k,h in s["hist"].items() if "p1" in h]
+    cek("unduh data jawaban: hanya nomor soal + pilihan pertama, tanpa nama/target/skor", jj["format"]=="latihskd26-jawaban" and len(nilai)>=len(p1)>0 and all(isinstance(v[0],int) and -1<=v[0]<=4 and isinstance(v[1],str) for v in nilai) and set(jj)=={"format","v","app","j","gen"} and (not nama or nama not in tj) and any(v[1]=="v1.20" for v in nilai), f"{len(nilai)} soal, {len(p1)} tercatat sejak v1.20")
+    # 24. v1.20: gambar penjelas di materi model ikon (peta posisi, kelompok dan warna, tujuh perpindahan, contoh langkah demi langkah)
+    await pg.goto(U+"#materi"); await pg.click('.nav a[data-v="materi"]'); await pg.wait_for_selector('[data-act="materi"][data-sub="analogi_gambar"]')
+    await pg.click('[data-act="materi"][data-sub="analogi_gambar"]'); await pg.wait_for_selector(".mgambar")
+    ng=await pg.locator(".mgambar").count(); nsvg=await pg.locator(".mgambar svg").count(); ngerak=await pg.locator(".mgerak figure").count()
+    cek("materi model ikon: 4 gambar penjelas, 7 diagram perpindahan, contoh beranotasi", ng==4 and ngerak==7 and nsvg>=11 and await pg.locator(".mcontoh-ikon table").count()==2, f"gambar={ng} svg={nsvg} gerak={ngerak}")
     await pg.click('.nav a[data-v="latihan"]')
     # 10. penyimpanan diblokir: aplikasi tetap jalan
     ctx2=await b.new_context(); p2=await ctx2.new_page(); p2.on("pageerror",lambda e: errs.append("blok: "+str(e)))
