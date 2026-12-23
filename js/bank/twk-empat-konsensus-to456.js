@@ -5,9 +5,9 @@
 
   /* ---------- Tryout 4 ---------- */
   Q("T401", "to4", 2, "Pada 18 Agustus 1945, tujuh kata dalam rumusan sila pertama Piagam Jakarta dihapus. Pertimbangan utama penghapusan itu adalah …",
-    ["menyesuaikan rumusan dengan permintaan pemerintah pendudukan Jepang", "menjaga persatuan bangsa yang majemuk agar seluruh wilayah tetap bergabung", "memenuhi syarat pengakuan kedaulatan dari Belanda", "mempersingkat rumusan agar mudah dihafalkan rakyat", "menyamakan rumusan dengan dasar negara bangsa lain"],
+    ["menyesuaikan rumusan dengan permintaan pemerintah pendudukan Jepang", "menjaga persatuan bangsa yang majemuk agar seluruh wilayah tetap bersatu", "memenuhi syarat pengakuan kedaulatan dari Belanda", "mengembalikan rumusan pada pidato Soekarno tanggal 1 Juni 1945", "memisahkan urusan agama dari urusan negara secara tegas sejak awal"],
     1, "Keberatan dari wakil Indonesia bagian timur ditanggapi demi persatuan; rumusan diubah menjadi \"Ketuhanan Yang Maha Esa\".",
-    ["Pengesahan oleh PPKI tidak didasarkan pada permintaan Jepang.", "", "Pengakuan kedaulatan dari Belanda baru terjadi tahun 1949.", "Alasan penghapusan bukan soal panjang rumusan.", "Pancasila digali dari nilai bangsa sendiri."]),
+    ["Pengesahan oleh PPKI tidak didasarkan pada permintaan Jepang.", "", "Pengakuan kedaulatan dari Belanda baru terjadi tahun 1949.", "Rumusan yang disahkan 18 Agustus 1945 tidak sama dengan pidato 1 Juni; perubahannya untuk menanggapi keberatan wakil dari Indonesia bagian timur.", "Penghapusan tujuh kata tidak menjadikan negara sekuler; sila pertama tetap Ketuhanan Yang Maha Esa."]),
   Q("T402", "to4", 1, "Menurut Pasal 1 ayat (1) UUD NRI 1945, bentuk negara dan bentuk pemerintahan Indonesia adalah …",
     ["negara serikat dan parlementer", "negara federasi dan republik", "negara kesatuan dan republik", "negara kesatuan dan parlementer", "negara kesatuan dan monarki konstitusional"],
     2, "Pasal 1 ayat (1): Negara Indonesia ialah Negara Kesatuan, yang berbentuk Republik.",
@@ -25,9 +25,9 @@
     4, "Pasal 37 ayat (1): usul perubahan diajukan sekurang-kurangnya 1/3 jumlah anggota MPR. Sidangnya dihadiri sekurang-kurangnya 2/3 anggota dan putusan disetujui 50% + 1 anggota.",
     ["Usul diajukan oleh anggota MPR, bukan DPR.", "Presiden tidak mengajukan usul perubahan UUD.", "Tidak disyaratkan seluruh fraksi.", "Dua pertiga adalah syarat kehadiran sidang, bukan pengajuan usul.", ""]),
   Q("T406", "to4", 3, "Sebuah kabupaten menerbitkan peraturan daerah yang isinya bertentangan dengan undang-undang. Mekanisme yang tepat untuk menguji peraturan daerah itu adalah …",
-    ["dibatalkan langsung oleh DPRD provinsi tanpa proses pengujian", "diajukan kepada Mahkamah Konstitusi karena menyangkut pertentangan peraturan", "dibatalkan oleh Komisi Yudisial karena menyangkut hukum", "diajukan uji materi ke Mahkamah Agung", "dibiarkan berlaku karena daerah memiliki otonomi seluas-luasnya"],
-    3, "Pasal 24A UUD: MA menguji peraturan di bawah undang-undang terhadap undang-undang. MK menguji undang-undang terhadap UUD.",
-    ["DPRD provinsi tidak berwenang membatalkan perda kabupaten.", "MK menguji undang-undang terhadap UUD, bukan perda terhadap undang-undang.", "KY berwenang terkait hakim, bukan menguji peraturan.", "", "Otonomi daerah tetap harus sesuai peraturan yang lebih tinggi."]),
+    ["dibatalkan oleh gubernur sebagai wakil pemerintah pusat", "diajukan uji materi ke Mahkamah Konstitusi", "diajukan gugatan ke Pengadilan Tata Usaha Negara", "diajukan permohonan uji materi ke Mahkamah Agung", "dibiarkan berlaku karena daerah memiliki otonomi luas"],
+    3, "Pasal 24A UUD: MA menguji peraturan di bawah undang-undang terhadap undang-undang, sedangkan MK menguji undang-undang terhadap UUD. Sejak Putusan MK No. 137/PUU-XIII/2015, gubernur dan menteri tidak lagi dapat membatalkan perda kabupaten/kota.",
+    ["Putusan MK No. 137/PUU-XIII/2015 menghapus kewenangan gubernur membatalkan perda kabupaten/kota; pengujiannya kini di Mahkamah Agung.", "MK menguji undang-undang terhadap UUD, bukan perda terhadap undang-undang.", "PTUN mengadili sengketa keputusan tata usaha negara, bukan menguji peraturan daerah terhadap undang-undang.", "", "Otonomi daerah tetap harus sesuai peraturan yang lebih tinggi."]),
 
   /* ---------- Tryout 5 ---------- */
   Q("T501", "to5", 2, "Pengakuan dan penghormatan negara terhadap kesatuan masyarakat hukum adat beserta hak-hak tradisionalnya diatur dalam UUD NRI 1945 …",
@@ -77,8 +77,8 @@
     4, "Pasal 20A UUD: DPR memiliki fungsi legislasi, anggaran, dan pengawasan. Meminta penjelasan atas pelaksanaan anggaran termasuk pengawasan.",
     ["Representasi daerah adalah ciri DPD.", "Legislasi adalah fungsi membentuk undang-undang.", "Fungsi anggaran dijalankan saat membahas dan menyetujui APBN, bukan mengawasi pelaksanaannya.", "DPR tidak menjalankan fungsi yudikatif.", ""]),
   Q("T606", "to6", 3, "Sebuah organisasi menyatakan menghormati UUD NRI 1945, tetapi menolak Pancasila dan menghendaki dasar negara yang lain. Analisis yang paling tepat adalah …",
-    ["sikap itu sah karena organisasi hanya terikat pada pasal-pasal UUD, bukan Pembukaannya", "sikap itu hanya bermasalah bila organisasi ikut pemilu", "bertentangan dengan UUD, karena Pancasila tercantum dalam Pembukaan UUD", "sikap itu tidak bermasalah karena Pancasila bukan bagian dari UUD", "sikap itu sah selama organisasi tidak melakukan kekerasan"],
+    ["sikap itu sah karena organisasi hanya terikat pada pasal-pasal UUD, bukan Pembukaannya", "bertentangan dengan UUD, karena Pancasila tercantum dalam Pasal 1 UUD", "bertentangan dengan UUD, karena Pancasila tercantum dalam Pembukaan UUD", "sikap itu tidak bermasalah karena Pancasila bukan bagian dari UUD", "sikap itu sah selama organisasi tidak melakukan kekerasan"],
     2, "Pancasila tercantum dalam alinea keempat Pembukaan UUD. Menolak Pancasila sama dengan menolak dasar negara yang ditetapkan UUD itu sendiri.",
-    ["Pembukaan adalah bagian UUD dan memuat dasar negara.", "Masalahnya ada pada penolakan dasar negara, bukan keikutsertaan pemilu.", "", "Pancasila tercantum dalam Pembukaan UUD.", "Ketiadaan kekerasan tidak membuat penolakan dasar negara menjadi sesuai konstitusi."])
+    ["Pembukaan adalah bagian UUD dan memuat dasar negara.", "Kesimpulannya benar, tetapi alasannya keliru: Pancasila tercantum dalam Pembukaan, bukan Pasal 1.", "", "Pancasila tercantum dalam Pembukaan UUD.", "Ketiadaan kekerasan tidak membuat penolakan dasar negara menjadi sesuai konstitusi."])
   ]);
 })();

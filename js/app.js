@@ -3,7 +3,7 @@
 (function () {
 "use strict";
 var K = window.KETENTUAN, A = window.ACUAN, M = window.MATERI || {}, B = window.SKD_BANK, G = window.GEN_DERET;
-var KEY = "latihskd26.v1", DAY = 864e5, LET = "ABCDE", VERSI = "v1.19";
+var KEY = "latihskd26.v1", DAY = 864e5, LET = "ABCDE", VERSI = "v1.20";
 var view = document.getElementById("view"), runbar = document.getElementById("runbar");
 
 /* ---------- utilitas ---------- */
@@ -229,6 +229,7 @@ function record(it, p, ms) {
   if (it.seed) S.gen[it.id] = [it.sub, it.seed];
   var st = S.stat[it.sub] || (S.stat[it.sub] = { n: 0, b: 0, ms: 0, rec: [] });
   if (h.n === 1) {                                         // v1.7: akurasi sub-materi hanya dari soal yang baru pertama kali dikerjakan
+    h.p1 = p == null ? -1 : p; h.v1 = VERSI;               // v1.20: pilihan pertama dicatat untuk "Unduh data jawaban" (menilai pengecoh)
     st.n++; if (ok) st.b++; st.ms += Math.min(ms || 0, 600000); st.rec.push(tkp ? skor / 5 : (ok ? 1 : 0)); if (st.rec.length > 20) st.rec.shift();
   }
   return { ok: ok, skor: skor };
@@ -563,7 +564,7 @@ function pickLatihan(sub, n, hots) {   // v1.18: hots = hanya soal kasus HOTS; v
       var k = fresh.length % ruang.length;
       if (ikon && lv && GEN[sub].levelV7 && GEN[sub].levelV7(ruang[k][1] + sd[k]) !== lv) { sd[k]++; continue; }   // v1.19: lewati seed yang levelnya lain tanpa membuat soalnya
       var it = genItem(sub, ruang[k][1] + sd[k]); sd[k]++;
-      if (it && !S.hist[it.id] && bukanTO(it) && !used[it.id] && (!lv || it.level === lv)) { fresh.push(it); used[it.id] = 1; }
+      if (it && !S.hist[it.id] && bukanTO(it) && !used[it.id] && (!lv || it.level === lv) && !(window.IKON_MATERI && IKON_MATERI.mirip(it))) { fresh.push(it); used[it.id] = 1; }   // v1.20: contoh materi model ikon tidak muncul lagi di latihan
     }
     ruang.forEach(function (x, k) { S.seeds[sub + x[0]] = sd[k]; });
   } else {
@@ -684,7 +685,7 @@ function askFinish() {                                   // v1.7: seperti CAT BK
 function vTryout() {
   if (S.run) return toSoal();
   var h = '<h1>Tryout SKD</h1><p class="muted" style="max-width:66ch">Format sama dengan SKD 2026: ' + K.skd.soal.total + " soal (TWK " + K.skd.soal.TWK + ", TIU " + K.skd.soal.TIU + ", TKP " + K.skd.soal.TKP + "), " + K.skd.menit + " menit (" + K.skd.menitTunanetra + " menit untuk pelamar disabilitas sensorik netra), dinilai dengan aturan resmi. Setiap paket memakai soal yang berbeda dan tidak dipakai di menu Latihan.</p><p class='note' style='max-width:66ch'>Seperti SKD sungguhan, <b>setiap paket hanya dinilai sekali</b>. Layar ujiannya mengikuti CAT BKN. Setelah selesai, pelajari pembahasannya dan ulangi soal yang salah.</p>";
-  h += '<p class="small muted" style="max-width:70ch">Saran: ' + esc(saranJarakTO()) + ' Semua paket memuat format kisi-kisi 2026: matriks operasi antar-kolom, kotak kosong yang berpindah, dan perbandingan kuantitatif tiga data. Paket 4–6 juga memuat tipe tambahan versi 1.2 dan 1.4.</p><p class="note" style="max-width:70ch"><b>Sejak versi 1.14,</b> bagian TIU setiap paket hanya memuat 4 soal mudah; sisanya soal sedang dan sulit, termasuk soal cerita dua langkah dan analitis dua dimensi. <b>Sejak versi 1.15,</b> bagian TWK setiap paket berisi 5 soal mudah, 15 sedang, dan 10 sulit (1, 3, dan 2 per aspek). Paket yang dikerjakan sebelum versi itu lebih mudah, jadi nilainya tidak sepenuhnya sebanding dengan paket yang dikerjakan sesudahnya. <b>Sejak versi 1.18,</b> TWK Tryout 4–6 memuat lebih banyak soal kasus: pasal atau peristiwa sejarah disebut di soal, lalu yang ditanya penerapannya. Karena itu, soal mudahnya hampir tidak ada. Tryout 1–3 tidak berubah, jadi nilai TWK-nya tidak sepenuhnya sebanding dengan Tryout 4–6. <b>Sejak versi 1.19,</b> TIU Tryout 4–6 juga memuat 1 soal analogi gambar model ikon (empat ikon benda dari dua kelompok) sebagai pengganti satu soal analogi gambar biasa yang setingkat.</p>';
+  h += '<p class="small muted" style="max-width:70ch">Saran: ' + esc(saranJarakTO()) + ' Semua paket memuat format kisi-kisi 2026: matriks operasi antar-kolom, kotak kosong yang berpindah, dan perbandingan kuantitatif tiga data. Paket 4–6 juga memuat tipe tambahan versi 1.2 dan 1.4.</p><p class="note" style="max-width:70ch"><b>Sejak versi 1.14,</b> bagian TIU setiap paket hanya memuat 4 soal mudah; sisanya soal sedang dan sulit, termasuk soal cerita dua langkah dan analitis dua dimensi. <b>Sejak versi 1.15,</b> bagian TWK setiap paket berisi 5 soal mudah, 15 sedang, dan 10 sulit (1, 3, dan 2 per aspek). Paket yang dikerjakan sebelum versi itu lebih mudah, jadi nilainya tidak sepenuhnya sebanding dengan paket yang dikerjakan sesudahnya. <b>Sejak versi 1.18,</b> TWK Tryout 4–6 memuat lebih banyak soal kasus: pasal atau peristiwa sejarah disebut di soal, lalu yang ditanya penerapannya. Karena itu, soal mudahnya hampir tidak ada. Tryout 1–3 tidak berubah, jadi nilai TWK-nya tidak sepenuhnya sebanding dengan Tryout 4–6. <b>Sejak versi 1.19,</b> TIU Tryout 4–6 juga memuat 1 soal analogi gambar model ikon (empat ikon benda dari dua kelompok) sebagai pengganti satu soal analogi gambar biasa yang setingkat. <b>Sejak versi 1.20,</b> pengecoh yang terlalu mudah dicoret di beberapa soal TWK dan penalaran induktif Tryout 4–6 diganti. Kunci jawabannya tetap di huruf yang sama, tetapi soal itu kini lebih sulit ditebak, jadi nilai Tryout 4–6 yang dikerjakan sebelum versi 1.20 tidak sepenuhnya sebanding.</p>';
   h += '<div class="g3">' + PAKET_TO.map(function (p, k) {
     var pk = paket(p), rs = resmiPaket(p), nSalah = rs ? soalSalah(rs).length : 0;
     return '<div class="card"><h3>Tryout ' + (k + 1) + " " + (pk.siap ? chip("siap", "ok") : chip("sedang disusun", "warn")) + "</h3>" + (k >= 3 ? '<p class="small" style="margin:-4px 0 8px">' + chip("TWK lebih banyak soal kasus", "new") + " " + chip("1 soal gambar model ikon", "new") + "</p>" : "") + ["TWK", "TIU", "TKP"].map(function (t) { return '<div class="meter"><span class="small">' + t + '</span><div class="bar' + (pk.ada[t] === K.skd.soal[t] ? " ok" : "") + '"><span style="width:' + pct(pk.ada[t], K.skd.soal[t]) + '%"></span></div><span class="small n">' + pk.ada[t] + "/" + K.skd.soal[t] + "</span></div>"; }).join("") +
@@ -900,6 +901,7 @@ function isiMateri(x) {                                   // v1.18: isi materi b
     x.tabel.baris.map(function (r) { return "<tr>" + r.map(function (c, i) { return i ? '<td data-k="' + esc(x.tabel.kolom[i]) + '">' + esc(c) + "</td>" : "<td><b>" + esc(c) + "</b></td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
   if (x.linimasa) return j + '<ol class="linimasa">' + x.linimasa.map(function (b) { return '<li><span class="lt">' + esc(b[0]) + '</span><span class="le">' + esc(b[1]) + "</span></li>"; }).join("") + "</ol>";
   if (x.catatan) return '<p class="note">' + esc(x.catatan) + "</p>";
+  if (x.gambar) return j + '<div class="mgambar">' + (window.IKON_MATERI ? IKON_MATERI.buat(x.gambar) : "") + "</div>";   // v1.20: gambar penjelas buatan aplikasi sendiri (js/ikon-materi.js)
   return "";
 }
 function materiPage(id, pop) {
@@ -1006,8 +1008,19 @@ function laporanSemua() {
   if (tos.length) h += '<div class="sec"><h2>Riwayat tryout</h2><table class="stack"><thead><tr><th>Tanggal</th><th>Paket</th><th class="n">TWK</th><th class="n">TIU</th><th class="n">TKP</th><th class="n">Total</th></tr></thead><tbody>' + tos.map(function (s) { return "<tr><td>" + tgl(s.selesai) + "</td><td>Tryout " + s.paket.slice(2) + '</td><td class="n">' + s.skor.TWK + '</td><td class="n">' + s.skor.TIU + '</td><td class="n">' + s.skor.TKP + '</td><td class="n"><b>' + s.skor.total + "</b></td></tr>"; }).join("") + "</tbody></table></div>";
   var nl = (S.lapor || []).length;
   h += '<div class="sec card noprint"><h2>Laporan soal</h2>' + (nl ? '<p>' + nl + ' soal kamu tandai bermasalah. Salin daftarnya lalu kirim ke pengelola aplikasi (misalnya lewat GitHub Issues atau pesan langsung) supaya bisa diperiksa dan diperbaiki.</p><ul class="small">' + S.lapor.slice(-5).reverse().map(function (x) { return '<li>' + esc(x.id) + ' — ' + esc(x.alasan) + '</li>'; }).join('') + '</ul><div class="btns"><button class="btn" data-act="lapor-salin">Salin laporan soal</button><button class="btn alt" data-act="lapor-hapus">Kosongkan daftar</button></div>' : '<p class="muted">Belum ada. Jika menemukan kunci yang keliru atau pembahasan yang membingungkan, tekan <b>Laporkan soal</b> di bawah pembahasannya.</p>') + '</div>';
+  var nj = Object.keys(dataJawaban().j).length;
+  h += '<div class="sec card noprint"><h2>Bantu menguji soal</h2><p>Pengecoh yang baik dipilih sebagian peserta. Pengecoh yang tidak pernah dipilih siapa pun perlu diganti, dan itu hanya bisa diketahui dari jawaban orang sungguhan. Kirim file ini ke pengelola aplikasi bila kamu bersedia.</p><p class="small muted">Isinya hanya nomor soal dan pilihan jawaban pertamamu (' + nj + ' soal). Tidak ada nama, target, skor, atau catatan waktu.</p><div class="btns"><button class="btn" data-act="j-unduh"' + (nj ? "" : " disabled") + '>Unduh data jawaban</button></div></div>';
   h += '<div class="sec card noprint"><h2>Cadangan data</h2><p>Progres hanya tersimpan di browser ini. Simpan cadangan supaya bisa dipindah ke perangkat lain atau dipulihkan kalau riwayat browser terhapus.</p><div class="btns"><button class="btn" data-act="b-unduh">Unduh cadangan</button><button class="btn alt" data-act="b-salin">Salin kode cadangan</button><button class="btn alt" data-act="b-pulih">Pulihkan</button><button class="btn ghost" data-act="b-reset">Hapus semua data</button></div>' + (storageOK ? "" : '<p class="note red">Browser ini tidak mengizinkan penyimpanan, jadi progres hilang saat halaman ditutup. Pakai cadangan.</p>') + "</div>";
   return h;
+}
+/* v1.20: data jawaban tanpa identitas untuk menilai pengecoh. Isinya hanya nomor soal, pilihan pertama (-1 = kosong),
+   dan versi aplikasi saat soal itu pertama dikerjakan; soal buatan generator disertai seed-nya supaya bisa dibuat ulang. */
+function dataJawaban() {
+  var j = {}, gen = {};
+  resmiTO().forEach(function (s) { (s.det || []).forEach(function (d) { if (!own(j, d.id)) j[d.id] = [d.p == null ? -1 : d.p, s.versi || ""]; }); });
+  Object.keys(S.hist).forEach(function (id) { var h = S.hist[id]; if (h && h.p1 != null) j[id] = [h.p1, h.v1 || ""]; });
+  Object.keys(j).forEach(function (id) { if (S.gen[id]) gen[id] = S.gen[id]; });
+  return { format: "latihskd26-jawaban", v: 1, app: VERSI, j: j, gen: gen };
 }
 function ringkasTeks() {
   if (LAPC !== "semua") {                                // laporan bercakupan: salin persis yang tampil, tanpa tombol dan pilihan cakupan
@@ -1265,6 +1278,7 @@ var ACT = {
   "r-copy": function () { copyText(ringkasTeks()); },
   "r-json": function () { var d = laporanData(), nm = d.cakupan === "semua" ? "semua" : d.cakupan === "rentang" ? "latihan-rentang" : d.cakupan === "to" ? (d.sesi[0] ? namaSesi(d.sesi[0]).toLowerCase().replace(/\s+/g, "") : "tryout") : "latihan"; unduh("laporan-latih-skd-" + nm + "-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify(d), "application/json"); },
   "u-copy": function () { var v = document.getElementById("u-isi"); if (!v) return; var c = v.cloneNode(true); c.querySelectorAll(".noprint").forEach(function (n) { n.remove(); }); c.style.cssText = "position:absolute;left:-10000px;top:0;width:800px"; document.body.appendChild(c); var t = c.innerText.replace(/\t/g, " | ").replace(/\n{3,}/g, "\n\n").trim(); c.remove(); copyText(t); },
+  "j-unduh": function () { unduh("jawaban-latih-skd-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify(dataJawaban()), "application/json"); },
   "b-unduh": function () { unduh("cadangan-latih-skd-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify(S), "application/json"); },
   "b-salin": function () { copyText(JSON.stringify(S)); },
   "b-pulih": function () {

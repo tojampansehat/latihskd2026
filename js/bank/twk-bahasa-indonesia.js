@@ -9,9 +9,9 @@
     4, "Bentuk baku menurut KBBI: aktivitas, analisis, apotek.",
     ["\"Apotik\" tidak baku; yang baku \"apotek\".", "\"Aktifitas\" dan \"apotik\" tidak baku.", "Ketiganya tidak baku.", "\"Analisa\" tidak baku; yang baku \"analisis\".", ""]),
   Q("L02", "latihan", 2, "Kalimat berikut yang efektif adalah …",
-    ["Kepada hadirin-hadirin dimohon untuk berdiri.", "Para hadirin dimohon berdiri.", "Para hadirin-hadirin dimohon berdiri.", "Hadirin dimohon berdiri.", "Bagi para hadirin dimohon agar supaya berdiri."],
+    ["Kepada hadirin-hadirin dimohon untuk berdiri.", "Hadirin dimohonkan berdiri.", "Para hadirin-hadirin dimohon berdiri.", "Hadirin dimohon berdiri.", "Bagi para hadirin dimohon agar supaya berdiri."],
     3, "\"Hadirin\" sudah bermakna jamak, jadi tidak perlu \"para\" atau bentuk ulang.",
-    ["Bentuk ulang \"hadirin-hadirin\" berlebihan.", "\"Para\" berlebihan karena \"hadirin\" sudah jamak.", "Penjamakan ganda: \"para\" dan bentuk ulang.", "", "\"Para\" berlebihan dan \"agar supaya\" bermakna ganda."]),
+    ["Bentuk ulang \"hadirin-hadirin\" berlebihan.", "Dimohonkan berarti sesuatu dimintakan, misalnya izin dimohonkan; untuk orang yang diminta berdiri, bentuk yang tepat adalah dimohon.", "Penjamakan ganda: \"para\" dan bentuk ulang.", "", "\"Para\" berlebihan dan \"agar supaya\" bermakna ganda."]),
   Q("L03", "latihan", 1, "Penulisan huruf kapital yang tepat terdapat pada kalimat …",
     ["Kami berlibur ke Danau toba Bulan lalu.", "Kami berlibur ke Danau Toba bulan lalu.", "Kami Berlibur ke Danau Toba bulan lalu.", "kami berlibur ke Danau Toba bulan lalu.", "Kami berlibur ke danau Toba bulan lalu."],
     1, "Unsur nama geografi yang diikuti nama diri ditulis kapital: Danau Toba. Kata lain di tengah kalimat ditulis huruf kecil.",
@@ -41,9 +41,9 @@
     1, "\"Mundur\" sudah berarti bergerak ke belakang, jadi \"ke belakang\" berlebihan.",
     ["Kalimat ini sudah efektif.", "", "Kalimat ini sudah efektif.", "Kalimat ini sudah efektif.", "Kalimat ini sudah efektif."]),
   Q("L10", "latihan", 3, "Bacalah paragraf berikut.\n\nSurvei di sebuah kota menunjukkan bahwa jumlah pengunjung perpustakaan umum naik setelah jam layanan diperpanjang hingga malam. Kenaikan terbesar terjadi pada pengunjung usia sekolah dan pekerja. Sebelumnya, banyak dari mereka tidak bisa datang karena jam layanan bersamaan dengan jam sekolah dan jam kerja.\n\nSimpulan yang tepat dari paragraf tersebut adalah …",
-    ["pekerja lebih rajin membaca daripada pelajar", "semua perpustakaan umum di Indonesia perlu buka hingga malam hari", "jam layanan lebih panjang memudahkan pelajar dan pekerja datang", "pengunjung perpustakaan menurun pada siang hari", "perpustakaan sebaiknya hanya buka pada malam hari"],
+    ["pekerja lebih rajin membaca daripada pelajar", "semua perpustakaan umum di Indonesia perlu buka hingga malam hari", "jam layanan lebih panjang memudahkan pelajar dan pekerja datang", "pengunjung perpustakaan menurun pada siang hari", "perpanjangan jam layanan paling banyak menarik pengunjung lanjut usia"],
     2, "Paragraf menjelaskan bahwa perpanjangan jam layanan membuat pelajar dan pekerja, yang sebelumnya terhalang jam sekolah dan kerja, bisa datang.",
-    ["Paragraf tidak membandingkan kerajinan membaca.", "Paragraf hanya membahas satu kota.", "", "Tidak ada data penurunan pengunjung siang hari.", "Paragraf tidak menyarankan buka hanya malam hari."]),
+    ["Paragraf tidak membandingkan kerajinan membaca.", "Paragraf hanya membahas satu kota.", "", "Tidak ada data penurunan pengunjung siang hari.", "Paragraf menyebut kenaikan terbesar pada pelajar dan pekerja, bukan pengunjung lanjut usia."]),
 
   /* ---------- Tryout 1 ---------- */
   Q("T101", "to1", 1, "Kelompok kata berikut yang semuanya baku adalah …",

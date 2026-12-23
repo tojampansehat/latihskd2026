@@ -25,7 +25,7 @@
     1, "Salam pembuka diawali huruf kapital hanya pada kata pertama dan diikuti tanda koma.",
     ["Salam pembuka diikuti koma, bukan titik.", "", "Kata pertama diawali huruf kapital.", "Kata kedua tidak diawali huruf kapital.", "Salam pembuka diikuti koma, bukan titik dua."]),
   Q("T406", "to4", 3, "Bacalah paragraf berikut.\n\nPada 2025, pengguna layanan administrasi kependudukan daring di Kabupaten Sukamaju naik dari 12.000 menjadi 30.000 orang. Kenaikan terbesar terjadi pada kelompok usia 20–35 tahun. Sebaliknya, pengguna berusia di atas 60 tahun hanya bertambah sedikit. Dinas setempat lalu membuka pojok pendampingan di kantor kecamatan untuk membantu warga lanjut usia.\n\nPernyataan yang TIDAK sesuai dengan isi paragraf tersebut adalah …",
-    ["Kenaikan pengguna paling banyak berasal dari kelompok usia 20–35 tahun.", "Pengguna layanan daring bertambah 18.000 orang dalam setahun.", "Pengguna layanan daring berusia di atas 60 tahun tetap bertambah.", "Dinas menyediakan pendampingan bagi warga lanjut usia.", "Warga lanjut usia menjadi penyumbang terbesar kenaikan pengguna layanan daring."],
+    ["Kenaikan pengguna paling banyak berasal dari kelompok usia 20–35 tahun.", "Pengguna layanan daring bertambah 18.000 orang dalam setahun.", "Pengguna layanan daring berusia di atas 60 tahun tetap bertambah.", "Dinas menyediakan pendampingan bagi warga lanjut usia.", "Warga lanjut usia menjadi penyumbang terbesar kenaikan pengguna."],
     4, "Paragraf menyebut kenaikan terbesar dari usia 20–35 tahun; warga di atas 60 tahun hanya bertambah sedikit.",
     ["Sesuai dengan kalimat kedua.", "Sesuai: 30.000 − 12.000 = 18.000.", "Sesuai: bertambah sedikit tetap bertambah.", "Sesuai dengan kalimat terakhir.", ""]),
 
@@ -51,7 +51,7 @@
     2, "Paragraf berisi ajakan (\"mari\", \"ayo\") disertai alasan, sehingga termasuk persuasi.",
     ["Eksposisi menjelaskan informasi tanpa mengajak.", "Deskripsi menggambarkan objek seolah-olah dilihat pembaca.", "", "Argumentasi meyakinkan dengan alasan dan bukti tanpa menekankan ajakan bertindak.", "Narasi menceritakan rangkaian peristiwa."]),
   Q("T506", "to5", 3, "Bacalah paragraf berikut.\n\nSetiap tahun, ribuan ton makanan layak konsumsi terbuang dari pusat perbelanjaan dan hotel. Padahal, di kota yang sama masih ada keluarga yang kesulitan memenuhi kebutuhan pangan. Bank pangan dapat menjadi jembatan: makanan berlebih dikumpulkan, diperiksa keamanannya, lalu disalurkan kepada yang membutuhkan. Sudah saatnya pemerintah kota dan pelaku usaha bekerja sama mewujudkannya.\n\nTujuan penulis paragraf tersebut adalah …",
-    ["melaporkan jumlah makanan yang terbuang setiap tahun", "mengkritik hotel yang membuang makanan layak konsumsi", "menjelaskan cara memeriksa keamanan makanan", "menggambarkan kehidupan keluarga yang kekurangan pangan", "mengajak pemerintah kota dan pelaku usaha membentuk bank pangan"],
+    ["melaporkan jumlah makanan layak konsumsi yang terbuang setiap tahun", "mengkritik hotel yang membuang makanan layak konsumsi", "menjelaskan cara memeriksa keamanan makanan", "menggambarkan kehidupan keluarga yang kekurangan pangan", "mengajak pemerintah kota dan pelaku usaha membentuk bank pangan"],
     4, "Paragraf menyajikan masalah, menawarkan bank pangan sebagai solusi, lalu ditutup dengan ajakan kerja sama.",
     ["Jumlah makanan terbuang adalah latar masalah, bukan tujuan.", "Penulis tidak berfokus mengkritik hotel.", "Pemeriksaan keamanan hanya disebut sebagai bagian proses.", "Keluarga yang kekurangan hanya disebut sebagai kontras.", ""]),
 
@@ -73,12 +73,12 @@
     1, "Efisien berarti hemat waktu atau sumber daya tanpa mengurangi hasil. Kalimat menekankan waktu yang singkat dengan hasil tetap baik.",
     ["Intensif berarti sungguh-sungguh dan terpusat.", "", "Efektif berarti mencapai tujuan; kalimat ini menekankan hemat waktu.", "Ekstensif berarti meluas.", "Eksklusif berarti terpisah dari yang lain."]),
   Q("T605", "to6", 2, "Kata \"mengemuka\" dalam kalimat \"Gagasan penambahan loket layanan mengemuka setelah banyak warga mengeluh\" bermakna …",
-    ["muncul dan menjadi bahan pembicaraan", "disembunyikan dari warga", "ditolak oleh sebagian besar peserta", "diputuskan secara sepihak", "dibatalkan karena tidak ada anggaran"],
+    ["muncul dan menjadi bahan pembicaraan", "disampaikan oleh pimpinan kepada warga", "ditolak oleh sebagian besar peserta", "diusulkan secara resmi dalam rapat dinas", "dibatalkan karena tidak ada anggaran"],
     0, "Mengemuka berarti muncul ke permukaan dan dibicarakan.",
-    ["", "Berlawanan dengan makna mengemuka.", "Tidak ada keterangan penolakan.", "Tidak ada keterangan keputusan.", "Tidak ada keterangan pembatalan."]),
+    ["", "Itu makna mengemukakan (menyampaikan); mengemuka berarti muncul dan dibicarakan.", "Tidak ada keterangan penolakan.", "Tidak ada keterangan usulan resmi; mengemuka berarti muncul dan menjadi bahan pembicaraan.", "Tidak ada keterangan pembatalan."]),
   Q("T606", "to6", 3, "Bacalah paragraf berikut.\n\nBanyak pegawai mengira rapat yang panjang menandakan pembahasan yang mendalam. (…) Rapat yang efektif justru ditandai oleh agenda yang jelas, waktu yang dibatasi, dan keputusan yang dicatat.\n\nKalimat yang paling tepat untuk mengisi bagian yang rumpang adalah …",
-    ["Oleh karena itu, rapat sebaiknya diadakan lebih lama.", "Selain itu, rapat biasanya diadakan setiap hari Senin.", "Rapat yang panjang selalu menghasilkan keputusan yang tepat.", "Pegawai sebaiknya tidak perlu menghadiri rapat.", "Anggapan itu tidak selalu benar."],
+    ["Karena itu, rapat sebaiknya dibuat lebih lama.", "Selain itu, rapat biasanya diadakan tiap Senin.", "Anggapan itu muncul karena rapat sering molor.", "Rapat yang mendalam memang membutuhkan waktu lama.", "Namun, anggapan seperti itu tidak selalu benar."],
     4, "Kalimat rumpang harus menghubungkan anggapan di awal dengan bantahan sesudahnya yang diawali \"justru\".",
-    ["Bertentangan dengan kalimat sesudahnya.", "Tidak berhubungan dengan gagasan paragraf.", "Bertentangan dengan kalimat sesudahnya.", "Tidak berhubungan dengan gagasan paragraf.", ""])
+    ["Bertentangan dengan kalimat sesudahnya.", "Tidak berhubungan dengan gagasan paragraf.", "Kalimat ini tidak membantah anggapan, padahal kalimat sesudahnya diawali \"justru\".", "Kalimat ini membenarkan anggapan, padahal kalimat sesudahnya membantahnya dengan kata \"justru\".", ""])
   ]);
 })();

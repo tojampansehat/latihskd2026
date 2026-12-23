@@ -5,9 +5,9 @@
 
   /* ---------- Latihan ---------- */
   Q("L01", "latihan", 1, "Nasionalisme yang sesuai dengan Pancasila adalah …",
-    ["mencintai bangsa sendiri dan menganggap bangsa lain lebih rendah", "mengutamakan kesetiaan pada kelompok sendiri", "menolak semua pengaruh budaya dari luar negeri", "mencintai bangsa sendiri sambil tetap menghormati bangsa dan negara lain", "mengutamakan kepentingan daerah asal di atas kepentingan nasional"],
+    ["mencintai bangsa sendiri dan menganggap bangsa lain lebih rendah", "mencintai bangsa sendiri dengan membenarkan tindakan negaranya", "mencintai bangsa sendiri dengan membatasi pengaruh budaya asing", "mencintai bangsa sendiri sambil menghormati bangsa dan negara lain", "mengutamakan kepentingan daerah asal di atas kepentingan nasional"],
     3, "Nasionalisme Pancasila adalah cinta tanah air yang tidak merendahkan bangsa lain. Ia sejalan dengan sila kedua (kemanusiaan) dan sila ketiga (persatuan).",
-    ["Ini chauvinisme: cinta bangsa yang berlebihan sampai merendahkan bangsa lain.", "Ini mengarah ke sukuisme atau fanatisme kelompok.", "Sikap yang tepat adalah selektif, bukan menolak semuanya.", "", "Ini primordialisme atau kedaerahan yang berlebihan."]),
+    ["Ini chauvinisme: cinta bangsa yang berlebihan sampai merendahkan bangsa lain.", "Membenarkan tindakan negara tanpa menilai benar salahnya bukan nasionalisme yang sesuai Pancasila.", "Sikap yang tepat adalah selektif terhadap budaya asing, bukan membatasinya.", "", "Ini primordialisme atau kedaerahan yang berlebihan."]),
   Q("L02", "latihan", 1, "Sikap memandang bahwa bangsa sendiri paling unggul sehingga bangsa lain pantas direndahkan disebut …",
     ["liberalisme", "patriotisme", "pluralisme", "kosmopolitanisme", "chauvinisme"],
     4, "Chauvinisme adalah cinta tanah air yang berlebihan sampai merendahkan bangsa lain. Sikap ini bertentangan dengan nasionalisme Pancasila.",
@@ -21,9 +21,9 @@
     4, "Bila mutu dan harga setara, memilih produk dalam negeri adalah wujud nasionalisme ekonomi tanpa mengorbankan kepentingan kantor.",
     ["Menunda tanpa alasan menghambat pekerjaan, dan tidak menunjukkan dukungan pada produk bangsa.", "Kecepatan penyedia tidak berkaitan dengan nasionalisme.", "Gengsi merek bukan alasan yang sah, apalagi bila mutunya setara.", "Membagi rata tidak menjawab pertanyaan tentang sikap nasionalisme.", ""]),
   Q("L05", "latihan", 2, "Di grup percakapan kantor, seorang rekan membagikan lelucon yang merendahkan warga dari daerah tertentu. Tanggapan yang paling tepat adalah …",
-    ["mengingatkan dengan sopan bahwa lelucon itu menyinggung rekan lain", "membalas dengan lelucon tentang daerah asal rekan tersebut", "keluar dari grup tanpa memberi penjelasan", "menyebarkan tangkapan layar ke media sosial agar viral", "ikut tertawa agar suasana grup tetap akrab"],
+    ["mengingatkan dengan sopan bahwa lelucon itu menyinggung rekan lain", "membalas dengan lelucon tentang daerah asal rekan tersebut", "keluar dari grup tanpa memberi penjelasan", "melaporkan rekan itu kepada atasan tanpa menegurnya lebih dulu", "ikut tertawa agar suasana grup tetap akrab"],
     0, "Mengingatkan dengan sopan menjaga persatuan tanpa mempermalukan orang lain. Ini sikap nasionalisme dalam pergaulan sehari-hari.",
-    ["", "Membalas justru memperuncing sentimen kedaerahan.", "Menghindar tidak memperbaiki keadaan.", "Memviralkan bisa mempermalukan orang dan memperluas perpecahan.", "Ikut tertawa berarti membiarkan sikap merendahkan daerah lain."]),
+    ["", "Membalas justru memperuncing sentimen kedaerahan.", "Menghindar tidak memperbaiki keadaan.", "Langsung melapor tanpa mengingatkan lebih dulu tidak memberi kesempatan rekan memperbaiki diri.", "Ikut tertawa berarti membiarkan sikap merendahkan daerah lain."]),
   Q("L06", "latihan", 2, "Rina ditugaskan menjadi pegawai di daerah terpencil yang jauh dari kampung halamannya. Sikap yang paling mencerminkan nasionalisme adalah …",
     ["menerima tugas dengan syarat diberi tunjangan tambahan", "menolak tugas karena berhak memilih tempat kerja", "menerima tugas tetapi membatasi pergaulan dengan warga setempat", "menerima tugas dan belajar memahami budaya setempat", "menerima tugas sambil terus mengajukan permohonan pindah"],
     3, "Bertugas di mana pun di wilayah Indonesia dan menyesuaikan diri dengan masyarakat setempat mencerminkan cinta tanah air dan semangat persatuan.",
@@ -41,9 +41,9 @@
     1, "Primordialisme adalah keterikatan berlebihan pada hal-hal yang dibawa sejak lahir, seperti suku, agama, atau daerah asal. Bila berlebihan, ia mengancam persatuan.",
     ["Patriotisme adalah rela berkorban untuk bangsa.", "", "Internasionalisme menekankan kerja sama antarbangsa.", "Humanisme menekankan nilai kemanusiaan.", "Nasionalisme justru mengutamakan kepentingan bangsa."]),
   Q("L10", "latihan", 2, "Seorang mahasiswa Indonesia yang belajar di luar negeri ingin menunjukkan nasionalisme. Tindakan yang paling tepat adalah …",
-    ["menghindari pergaulan dengan mahasiswa negara lain", "menolak mempelajari budaya negara tempat belajar", "memperkenalkan budaya Indonesia sambil menghormati budaya setempat", "membandingkan negara tempat belajar dengan Indonesia di media sosial", "selalu memakai bahasa Indonesia di kelas agar identitasnya terlihat"],
+    ["membatasi pergaulannya pada komunitas mahasiswa Indonesia", "meniru kebiasaan setempat supaya tidak dianggap berbeda", "memperkenalkan budaya Indonesia sambil menghormati budaya setempat", "membandingkan negara tempat belajar dengan Indonesia di media sosial", "selalu memakai bahasa Indonesia di kelas agar identitasnya terlihat"],
     2, "Nasionalisme di luar negeri tampak dari kebanggaan memperkenalkan budaya sendiri sambil tetap menghormati budaya tuan rumah.",
-    ["Menutup diri tidak menunjukkan nasionalisme dan merugikan diri sendiri.", "Mempelajari budaya lain tidak bertentangan dengan nasionalisme.", "", "Membanding-bandingkan di media sosial tidak menunjukkan cinta tanah air.", "Bahasa di kelas mengikuti ketentuan kampus. Memaksakan bahasa Indonesia mengganggu belajar."]),
+    ["Menutup diri tidak menunjukkan nasionalisme dan merugikan diri sendiri.", "Menghormati budaya setempat tidak berarti meninggalkan identitas sendiri.", "", "Membanding-bandingkan di media sosial tidak menunjukkan cinta tanah air.", "Bahasa di kelas mengikuti ketentuan kampus. Memaksakan bahasa Indonesia mengganggu belajar."]),
 
   /* ---------- Tryout 1 ---------- */
   Q("T101", "to1", 1, "Organisasi Budi Utomo yang berdiri pada 20 Mei 1908 dianggap sebagai tonggak …",

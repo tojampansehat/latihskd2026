@@ -827,7 +827,9 @@ window.MATERI = {
         ["Kelompokkan ikonnya dulu", { daftar: [
           "Setiap kotak memuat ikon dari dua kelompok, misalnya buah dan kendaraan, hewan dan tumbuhan, pakaian dan makanan, atau bangun datar dan cuaca/langit.",
           "Bendanya berganti di setiap kotak: apel bisa menjadi anggur, mobil menjadi pesawat. Jangan melacak bendanya. Yang dilacak adalah kelompok dan warnanya.",
-          "Tulis singkat isi keempat posisi, misalnya \"B-h\" untuk buah hitam dan \"K-p\" untuk kendaraan putih (putih berarti hanya garis tepi)."] }],
+          "Tulis singkat isi keempat posisi, misalnya \"B-h\" untuk buah hitam dan \"K-p\" untuk kendaraan putih (putih berarti hanya garis tepi)."] },
+          { judul: "Empat posisi dalam satu kotak", gambar: "ikon-posisi" },
+          { judul: "Contoh dua kelompok: bendanya berganti, yang dicatat kelompok dan warnanya", gambar: "ikon-kelompok" }],
         ["Cari perpindahan posisinya", { tabel: { kolom: ["Perpindahan", "Cara mengeceknya"], baris: [
           ["Putar 90° searah jarum jam", "Isi kiri atas pindah ke kanan atas, kanan atas ke kanan bawah, kanan bawah ke kiri bawah, kiri bawah ke kiri atas."],
           ["Putar 90° berlawanan arah", "Isi kiri atas pindah ke kiri bawah, kiri bawah ke kanan bawah, kanan bawah ke kanan atas, kanan atas ke kiri atas."],
@@ -835,6 +837,7 @@ window.MATERI = {
           ["Cermin kiri–kanan", "Kolom kiri dan kanan bertukar; baris tidak berubah."],
           ["Cermin atas–bawah", "Baris atas dan bawah bertukar; kolom tidak berubah."],
           ["Cermin diagonal", "Dua pojok pada satu diagonal tetap di tempatnya, dua pojok lainnya bertukar."]] } },
+          { judul: "Ketujuh perpindahan. Angka menunjukkan isi posisi semula; ikuti kotak yang diarsir (isi kiri atas). Garis putus-putus adalah garis cermin.", gambar: "ikon-gerak" },
           { catatan: "Karena kelompoknya hanya dua, beberapa perpindahan bisa menghasilkan susunan kelompok yang sama. Pakai warna untuk memastikan perpindahan mana yang benar." }],
         ["Cek aturan warnanya", { daftar: [
           ["Ikut ikonnya:", "warna hitam atau putih terbawa saat ikon berpindah. Ini aturan level Dasar."],
@@ -843,7 +846,8 @@ window.MATERI = {
         ["Terapkan pada gambar ketiga", { urut: [
           "Tulis isi keempat posisi gambar ketiga.",
           "Jalankan perpindahannya, lalu aturan warna, lalu tukar kelompok bila ada.",
-          "Cari pilihan yang kelompok dan warnanya sama di keempat posisi. Bendanya boleh apa saja."] }]
+          "Cari pilihan yang kelompok dan warnanya sama di keempat posisi. Bendanya boleh apa saja."] }],
+        ["Contoh langkah demi langkah", { gambar: "ikon-contoh" }]
       ],
       jebakan: [
         ["Melacak bendanya", "Mencari apel di gambar kedua tidak ada gunanya karena bendanya selalu berganti.", "Tulis kelompok dan warna di keempat posisi, lalu abaikan nama bendanya."],

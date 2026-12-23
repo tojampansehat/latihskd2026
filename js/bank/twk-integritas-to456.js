@@ -25,7 +25,7 @@
     4, "Hidup sesuai kemampuan dan tidak memaksakan gaya hidup mewah mencerminkan nilai sederhana, yang menutup salah satu pendorong korupsi.",
     ["Kepedulian berkaitan dengan perhatian kepada sesama.", "Keberanian berkaitan dengan sikap teguh menghadapi tekanan untuk berbuat salah.", "Kerja keras berkaitan dengan kesungguhan bekerja.", "Keadilan berkaitan dengan perlakuan yang seimbang terhadap orang lain.", ""]),
   Q("T406", "to4", 3, "Situasi berikut termasuk benturan kepentingan, KECUALI …",
-    ["pegawai pengadaan merangkap komisaris di perusahaan rekanan instansinya", "pegawai mengikuti seminar yang diselenggarakan instansinya sendiri sesuai surat tugas", "pegawai menerima hadiah dari pemohon izin yang berkasnya sedang ia periksa", "pegawai menilai proposal hibah yang diajukan yayasan milik kerabatnya", "pegawai memberi tahu perkiraan harga pengadaan kepada vendor kenalannya"],
+    ["pegawai pengadaan merangkap komisaris di perusahaan rekanan instansinya", "pegawai mengikuti seminar instansinya sendiri sesuai surat tugas", "pegawai menerima hadiah dari pemohon izin yang berkasnya sedang ia periksa", "pegawai menilai proposal hibah yang diajukan yayasan milik kerabatnya", "pegawai memberi tahu perkiraan harga pengadaan kepada vendor kenalannya"],
     1, "Benturan kepentingan terjadi bila kepentingan pribadi berpotensi memengaruhi keputusan jabatan. Mengikuti seminar dinas sesuai surat tugas tidak melibatkan kepentingan pribadi.",
     ["Rangkap jabatan di rekanan menimbulkan kepentingan ganda.", "", "Hadiah dari pihak yang sedang dilayani memengaruhi keputusan.", "Hubungan keluarga dengan pengusul memengaruhi objektivitas penilaian.", "Membocorkan perkiraan harga menguntungkan pihak tertentu."]),
 
@@ -47,13 +47,13 @@
     4, "Kuitansi kosong membuka peluang pemalsuan. Bukti pembelian harus diisi oleh penjual sesuai transaksi.",
     ["Menyimpan kuitansi kosong membuka peluang penyalahgunaan.", "Kesukarelaan penjual tidak membuat kuitansi kosong menjadi sah.", "Walaupun diisi jujur, kuitansi itu tidak dibuat penjual sehingga tidak sah sebagai bukti.", "Menggelembungkan nilai kuitansi adalah pemalsuan.", ""]),
   Q("T505", "to5", 2, "Penyedia yang kalah lelang mengajukan sanggahan sesuai jadwal. Atasan meminta panitia mengabaikannya karena pemenang sudah ditetapkan. Sikap panitia yang paling tepat adalah …",
-    ["membatalkan pemenang tanpa memeriksa sanggahan", "memproses sanggahan sesuai ketentuan pengadaan", "meminta penyedia menarik sanggahannya", "membalas sanggahan tanpa memeriksa isinya", "mengabaikan sanggahan sesuai permintaan atasan"],
+    ["memproses sanggahan, lalu menyerahkan keputusannya kepada atasan", "memproses sanggahan sesuai ketentuan pengadaan", "meminta penyedia menarik sanggahannya", "memproses sanggahan setelah kontrak ditandatangani agar jadwal tidak mundur", "mengabaikan sanggahan sesuai permintaan atasan"],
     1, "Sanggahan adalah hak peserta dan wajib dijawab sesuai ketentuan pengadaan. Proses yang terbuka menjaga akuntabilitas.",
-    ["Pembatalan tanpa dasar juga melanggar prosedur.", "", "Menekan penyedia menghilangkan haknya.", "Jawaban tanpa pemeriksaan tidak akuntabel.", "Permintaan atasan tidak menghapus kewajiban prosedur."]),
+    ["Sanggahan dijawab oleh panitia (pokja pemilihan) sesuai ketentuan; menyerahkan keputusannya kepada atasan yang meminta sanggahan diabaikan membuka intervensi.", "", "Menekan penyedia menghilangkan haknya.", "Sanggahan diproses sebelum kontrak ditandatangani; menundanya membuat sanggahan tidak berarti.", "Permintaan atasan tidak menghapus kewajiban prosedur."]),
   Q("T506", "to5", 3, "Instansi menerapkan pengadaan secara elektronik (e-procurement). Dari sudut pencegahan korupsi, manfaat utamanya adalah …",
-    ["menghapus kebutuhan pengawasan oleh aparat pengawas", "mengurangi tatap muka dengan penyedia dan meninggalkan jejak audit", "membuat semua pengadaan otomatis bebas dari korupsi", "memastikan penyedia dengan harga termurah selalu ditetapkan sebagai pemenang", "mempersingkat waktu pengadaan tanpa perlu dokumen"],
+    ["memperluas peluang usaha bagi penyedia kecil di daerah", "mengurangi tatap muka dengan penyedia dan merekam jejak proses", "mempercepat pengadaan sehingga anggaran cepat terserap", "mengutamakan penawaran harga terendah sebagai pemenang", "memindahkan tugas pengawasan dari aparat pengawas ke sistem"],
     1, "Sistem elektronik mengurangi peluang kesepakatan tatap muka dan merekam proses sehingga lebih transparan dan mudah diaudit.",
-    ["Pengawasan tetap diperlukan.", "", "Sistem elektronik mengurangi, bukan menghapus, peluang korupsi.", "Pemenang ditentukan oleh kriteria evaluasi, bukan hanya harga.", "Dokumen tetap diperlukan, hanya bentuknya elektronik."]),
+    ["Mungkin bermanfaat bagi penyedia, tetapi bukan manfaat utama dari sudut pencegahan korupsi.", "", "Kecepatan penyerapan anggaran bukan inti pencegahan korupsi.", "Pemenang ditentukan oleh kriteria evaluasi, bukan hanya harga; harga rendah pun tidak menjamin bebas korupsi.", "Pengawasan oleh aparat tetap diperlukan; sistem elektronik hanya mempermudahnya."]),
 
   /* ---------- Tryout 6 ---------- */
   Q("T601", "to6", 1, "Pernyataan atau janji tertulis untuk melaksanakan tugas sesuai aturan dan tidak melakukan korupsi, kolusi, dan nepotisme disebut …",

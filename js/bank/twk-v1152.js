@@ -25,9 +25,9 @@
     ["Kasus ini tidak menyangkut pengorbanan kepentingan pribadi.", "Kasus ini bukan soal menaati hukum, melainkan menolak penggantian dasar negara.", "Cinta tanah air lebih luas; inti kasus ini adalah kesetiaan pada ideologi negara.", "", "Kemampuan awal bela negara berkaitan dengan kesiapan fisik dan mental."]),
 
   BEL("L37", "latihan", 2, "Kelompok nelayan di sebuah desa pesisir rutin melaporkan kapal asing yang menangkap ikan secara ilegal kepada petugas pengawas perikanan. Kegiatan ini paling tepat dipandang sebagai …",
-    ["tugas pokok TNI Angkatan Laut yang tidak perlu dibantu warga", "partisipasi warga membantu aparat menjaga sumber daya laut Indonesia", "bentuk main hakim sendiri terhadap kapal asing", "kegiatan ekonomi biasa para nelayan yang sama sekali tidak berkaitan dengan bela negara", "ancaman nonmiliter terhadap keamanan laut"], 1,
+    ["tugas TNI Angkatan Laut yang diambil alih oleh nelayan setempat", "partisipasi warga membantu aparat menjaga sumber daya laut Indonesia", "bentuk main hakim sendiri para nelayan terhadap kapal asing", "upaya nelayan melindungi wilayah tangkap dan hasil tangkapannya sendiri", "ancaman nonmiliter terhadap keamanan laut"], 1,
     "Nelayan yang melaporkan pencurian ikan membantu aparat menjaga sumber daya laut Indonesia. Penindakan tetap menjadi tugas petugas yang berwenang.",
-    ["Warga dapat mendukung tugas aparat, misalnya dengan memberi informasi.", "", "Nelayan hanya melapor; penindakan tetap dilakukan petugas.", "Menjaga sumber daya laut dari pencurian ikut menjaga kepentingan negara.", "Yang menjadi ancaman adalah pencurian ikannya, bukan laporan nelayan."])
+    ["Tugas aparat tidak diambil alih; nelayan hanya memberi informasi kepada petugas.", "", "Nelayan hanya melapor; penindakan tetap dilakukan petugas.", "Laporan itu menjaga sumber daya laut negara, bukan hanya kepentingan nelayan sendiri.", "Yang menjadi ancaman adalah pencurian ikannya, bukan laporan nelayan."])
   ]);
   SKD_BANK.arsipkan(["EMP-L04", "EMP-L08", "BEL-L24", "BEL-L28"]);
 })();
